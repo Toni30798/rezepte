@@ -69,8 +69,8 @@ async function lesePdf(puffer) {
         if (d && typeof d === 'object' && !Array.isArray(d)) daten = d;
       } catch { /* beschädigter Datensatz: Karte trotzdem anzeigen */ }
     }
-    // ohne Aufbau in den Daten: automatisch ein kleines Bild der echten Karte
-    if (!schemaVon(daten)) bild = (await maleSeite(await pdf.getPage(1), 640)).toDataURL('image/jpeg', .82);
+    // ohne Zutaten in den Daten: automatisch ein kleines Bild der echten Karte
+    if (!grobVon(daten)) bild = (await maleSeite(await pdf.getPage(1), 640)).toDataURL('image/jpeg', .82);
     return { daten, bild };
   } finally { pdf.destroy(); }
 }
@@ -90,19 +90,38 @@ function schemaVon(d) {
     .filter(([a, b, c, e]) => a >= 0 && b > a && b <= zeilen && c >= 0 && e > c && e <= spalten.length);
   return zellen.length ? { spalten, zeilen, zellen } : null;
 }
+// Grobe Fassung für das Vorschaubild: je Gruppe ein Block, dahinter höchstens "zusammen", Ofen und Kühlen
+function grobVon(d) {
+  const s = schemaVon(d), gruppen = new Map();
+  const zaehle = g => gruppen.set(g, (gruppen.get(g) || 0) + 1);
+  let ende = [];
+  if (s) {
+    for (const [, , c, , art] of s.zellen) if (c === 0 && Number.isInteger(art)) zaehle(art);
+    // nur Schritte am Schluss oder über den Großteil der Karte, keine kleinen Zwischenschritte
+    const spaet = s.zellen.filter(([a, b, , e, art]) => typeof art === 'string' && (e === s.spalten.length || b - a > s.zeilen / 2));
+    ende = [...new Set(spaet.sort((x, y) => x[3] - y[3]).map(z => z[4]))];
+  }
+  if (!gruppen.size) {
+    // ältere Karten ohne Aufbau: aus Zutatengruppen und Backzeit ableiten
+    const namen = [];
+    for (const z of Array.isArray(d?.zutaten) ? d.zutaten : []) {
+      if (!txt(z?.name)) continue;
+      const name = z.gruppe ?? '';
+      if (!namen.includes(name)) namen.push(name);
+      zaehle(namen.indexOf(name));
+    }
+    ende = [...(gruppen.size > 1 ? ['zusammen'] : []), ...(zahl(d?.backzeit_min) ? ['hitze'] : [])];
+  }
+  return gruppen.size ? { gruppen: [...gruppen].slice(0, 5), ende } : null;
+}
 function modell(k) {
   const d = k.daten || {}, tags = listeVon(d.tags).map(t => t.toLowerCase());
   const ern = ERN.find(e => e.toLowerCase() === txt(d.ernaehrung).toLowerCase()) || ERN.find(e => tags.includes(e.toLowerCase())) || '';
   const summe = (zahl(d.arbeitszeit_min) || 0) + (zahl(d.backzeit_min) || 0);
-  const schema = schemaVon(d);
-  let farbe = 'y';
-  if (schema) {
-    const n = {};
-    for (const [a, b, , , g] of schema.zellen) if (Number.isInteger(g)) n[g] = (n[g] || 0) + (b - a);
-    farbe = 'ygbrp'[(Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || 0) % 5];
-  }
+  const grob = grobVon(d);
+  const farbe = grob ? 'ygbrp'[[...grob.gruppen].sort((a, b) => b[1] - a[1])[0][0] % 5] : 'y';
   return {
-    k, schema, farbe, ern, bild: k.bild, name: txt(d.titel) || k.datei.replace(/\.pdf$/i, ''), unter: txt(d.untertitel),
+    k, grob, farbe, ern, bild: k.bild, name: txt(d.titel) || k.datei.replace(/\.pdf$/i, ''), unter: txt(d.untertitel),
     zeit: zahl(d.gesamtzeit_min) || summe || null, gang: listeVon(d.gang), zub: listeVon(d.zubereitung),
     zutaten: [...new Set((Array.isArray(d.zutaten) ? d.zutaten : []).map(z => txt(z?.name)).filter(Boolean))],
   };
@@ -166,21 +185,34 @@ const anzahl = (n, e = 'Rezept', m = 'Rezepte') => `${n} ${n === 1 ? e : m}`;
 
 /* ---------- Bilder ---------- */
 const ZELLE = { 0: '#f4c84f', 1: '#7cc58a', 2: '#74aef0', 3: '#ee8a76', 4: '#b79be0', zusammen: 'var(--zell)', hitze: '#ee6a4c', kalt: 'var(--kalt)' };
-function schemaBild({ spalten, zeilen, zellen }) {
-  const B = 196, H = 138, g = zeilen > 10 ? 1.8 : 3.4, sum = spalten.reduce((a, b) => a + b, 0), x = [0];
-  for (const s of spalten) x.push(x.at(-1) + s / sum * B);
+function grobBild({ gruppen, ende }) {
+  const B = 196, H = 138, L = 7, summe = gruppen.reduce((a, [, n]) => a + n, 0);
   const s = document.createElementNS(NS, 'svg');
   s.setAttribute('viewBox', `0 0 ${B} ${H}`); s.setAttribute('aria-hidden', 'true');
-  for (const [a, b, c, e, art] of zellen) {
-    const r = document.createElementNS(NS, 'rect'), w = x[e] - x[c] - g, h = (b - a) * H / zeilen - g;
-    for (const [n, v] of Object.entries({ x: x[c] + g / 2, y: a * H / zeilen + g / 2, width: w, height: h, rx: Math.min(4, w / 3, h / 3) })) r.setAttribute(n, Math.max(0, v).toFixed(2));
+  const block = (x, y, w, h, art) => {
+    const r = document.createElementNS(NS, 'rect');
+    for (const [n, v] of Object.entries({ x, y, width: w, height: h, rx: Math.min(8, w / 2, h / 2) })) r.setAttribute(n, v.toFixed(2));
     r.style.fill = ZELLE[Number.isInteger(art) ? art % 5 : art] || ZELLE.zusammen;
     s.append(r);
-  }
+  };
+  // Zutaten als wenige Balken: zusammen rund sechs, jede Gruppe mindestens einer
+  const balken = gruppen.map(([, n]) => gruppen.length > 3 ? 1 : Math.max(1, Math.min(4, Math.round(n / summe * 6))));
+  const anz = balken.reduce((a, b) => a + b, 0), h = (H - L * (anz - 1)) / anz;
+  const breit = ende.map(art => art === 'zusammen' ? 20 : 40), rest = B - breit.reduce((a, b) => a + b + L, 0);
+  const links = (rest - L) * .56;
+  let y = 0;
+  gruppen.forEach(([art], i) => {
+    for (let j = 0; j < balken[i]; j++) block(0, y + j * (h + L), links, h, art);
+    const hoch = balken[i] * (h + L) - L;
+    block(links + L, y, rest - L - links, hoch, art);
+    y += hoch + L;
+  });
+  let x = rest + L;
+  ende.forEach((art, i) => { block(x, 0, breit[i], H, art); x += breit[i] + L; });
   return s;
 }
 function bildVon(r) {
-  if (r.schema) return el('div', { class: 'bild ' + r.farbe }, schemaBild(r.schema));
+  if (r.grob) return el('div', { class: 'bild ' + r.farbe }, grobBild(r.grob));
   if (r.bild) return el('div', { class: 'bild foto' }, el('img', { src: r.bild, alt: '' }));
   return el('div', { class: 'bild y' }, ikon('buch'));
 }
@@ -386,7 +418,7 @@ async function lade() {
 // Rezepte aus älteren Versionen bekommen ihr Bild nachträglich
 async function ergaenze() {
   let geaendert = false;
-  for (const k of await alle()) if (!k.bild && !schemaVon(k.daten)) {
+  for (const k of await alle()) if (!k.bild && !grobVon(k.daten)) {
     try { const { bild } = await lesePdf(k.inhalt); await sichern({ ...k, bild }); geaendert = true; } catch (e) { console.error(k.datei, e); }
   }
   if (geaendert) { const v = $('vorschlag').hidden; if (v) await lade(); }
