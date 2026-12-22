@@ -50,15 +50,11 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .kopf+.unter{margin-top:0}
 .unter{display:flex;justify-content:space-between;align-items:center;margin:16px 4px 8px;min-height:36px}
 .unter b{font-size:20px;letter-spacing:-.015em}.unter button{color:var(--ak);font-weight:500;padding:8px 0}
-.liste{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
-.zeile{display:flex;gap:14px;align-items:center;width:100%;background:var(--fl);border:1px solid var(--rand);border-radius:24px;padding:9px 14px 9px 9px}
-.zeile>.ic{width:18px;height:18px;color:var(--le)}
 .bild{border-radius:17px;overflow:hidden;display:grid;place-items:center}
 .bild svg,.bild img{display:block;width:100%}.bild svg{overflow:visible}
 .bild.y{background:var(--y)}.bild.g{background:var(--g)}.bild.b{background:var(--b)}.bild.r{background:var(--r)}.bild.p{background:var(--p)}.bild.foto{background:#fff}
-.zeile .bild{width:94px;flex:none;padding:9px}.zeile .bild.foto{padding:3px}
-.tx{flex:1;min-width:0}.tx b,.kachel b{display:block;font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:anywhere}.tx span,.kachel span{color:var(--le);font-size:15px}
-.raster{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}
+.kachel b{display:block;font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:anywhere}.kachel span{color:var(--le)}
+.raster{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 @media (max-width:350px){.seg button{padding:0 4px}.box{padding:17px 12px}}
 .kachel{background:var(--fl);border:1px solid var(--rand);border-radius:24px;padding:8px 8px 14px;align-self:stretch;display:flex;flex-direction:column}
 .kachel .bild{padding:13px}.kachel .bild.foto{padding:4px}
@@ -84,7 +80,11 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .unten{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:var(--unten);width:min(calc(100% - 36px),420px);height:62px;display:flex;gap:8px}
 .unten.tastatur{bottom:calc(var(--tast) + 8px)}
 .gewaehlt{position:absolute;left:0;right:0;bottom:70px;height:40px;border-radius:20px;display:flex;color:var(--ak)}
-#gText{flex:1;min-width:0;padding:0 4px 0 16px;font-size:14.500px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gMarken{flex:1;min-width:0;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 12px 0 2px;border-radius:20px 0 0 20px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
+#gMarken::-webkit-scrollbar{display:none}
+.marke{flex:none;height:100%;padding:0 3px;display:flex;align-items:center}
+.marke span{height:30px;border-radius:15px;padding:0 9px 0 12px;display:flex;align-items:center;gap:5px;font-size:14px;font-weight:500;white-space:nowrap;background:color-mix(in srgb,var(--ak) 14%,transparent)}
+.marke .ic{width:13px;height:13px;stroke-width:2.6;opacity:.75}
 #gWeg{flex:none;width:46px;display:grid;place-items:center;position:relative}#gWeg::before{content:"";position:absolute;width:32px;height:32px;right:3px;border-radius:50%;background:var(--fu)}#gWeg .ic{width:18px;height:18px;margin-left:8px;stroke-width:2.2;position:relative}
 body:has(#gewaehlt:not([hidden])){--streifen:48px}
 .blase{flex:none;width:66px;border-radius:31px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--ak)}
@@ -146,7 +146,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 <section id="s-rezepte">
   <div class="kopf"><h1>Rezepte</h1></div>
   <div class="unter"><b id="z-rezepte" role="status"></b><button data-sort="rezepte"></button></div>
-  <div class="liste" id="l-rezepte"></div>
+  <div class="raster" id="l-rezepte"></div>
 </section>
 <section id="s-gang" hidden>
   <div class="kopf"><h1>Gang</h1></div>
@@ -169,7 +169,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 </main>
 <div class="schleier" id="schleier"></div>
 <div class="unten" id="unten">
-  <div class="gewaehlt glas" id="gewaehlt" hidden><button data-tu="filter" id="gText"></button><button id="gWeg" aria-label="Alle Filter zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button></div>
+  <div class="gewaehlt glas" id="gewaehlt" hidden><div id="gMarken" role="group" aria-label="Gewählte Filter"></div><button id="gWeg" aria-label="Alle Filter zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button></div>
   <button class="blase glas" id="modus" aria-expanded="false" aria-controls="wahl"></button>
   <div class="haupt glas" id="haupt">
     <label class="such"><svg class="ic"><use href="#i-such"/></svg><input id="suche" type="search" placeholder="Suchen" aria-label="Rezepte durchsuchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button id="sucheWeg" hidden aria-label="Suche löschen"><svg class="ic"><use href="#i-x"/></svg></button></label>
@@ -213,7 +213,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.5. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.6. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
