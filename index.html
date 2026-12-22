@@ -28,7 +28,7 @@ html{-webkit-text-size-adjust:100%;background:var(--bg)}
 html:has(dialog[open]){overflow:hidden}
 body{color:var(--tx);font:16px/1.35 -apple-system,system-ui,sans-serif;min-height:100dvh}
 .grund{position:fixed;inset:0;z-index:-1;background:radial-gradient(420px 380px at 100% 0,var(--v1),transparent 70%),radial-gradient(420px 420px at 0 45%,var(--v2),transparent 70%),radial-gradient(420px 380px at 100% 100%,var(--v3),transparent 72%),var(--bg)}
-main{overflow-x:clip;max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) calc(var(--unten) + 92px) max(18px,env(safe-area-inset-left))}
+main{overflow-x:clip;max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) calc(var(--unten) + 92px + var(--streifen,0px)) max(18px,env(safe-area-inset-left))}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0;text-align:inherit}
 :focus-visible{outline:3px solid #3f86d8;outline-offset:2px}
@@ -44,11 +44,10 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .such:focus-within{outline:3px solid #3f86d8}
 .such button{width:36px;height:36px;display:grid;place-items:center}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips.aktiv{margin-top:12px}.kopf+.chips.aktiv{margin-top:0}
 .chip{min-height:40px;padding:0 15px;border-radius:20px;display:inline-flex;gap:5px;align-items:center;background:var(--fu);font-weight:500;font-size:15.500px}
 .chip .ic{width:15px;height:15px;stroke-width:2.600}
 .chip.an{background:var(--akf);color:#fff}.chip.pl{color:var(--ak);font-weight:600}
-.kopf+.chips[hidden]+.unter{margin-top:0}
+.kopf+.unter{margin-top:0}
 .unter{display:flex;justify-content:space-between;align-items:center;margin:16px 4px 8px;min-height:36px}
 .unter b{font-size:20px;letter-spacing:-.015em}.unter button{color:var(--ak);font-weight:500;padding:8px 0}
 .liste{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
@@ -84,6 +83,10 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .glas{background:var(--leiste);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid var(--rand);box-shadow:0 8px 30px var(--schatten)}
 .unten{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:var(--unten);width:min(calc(100% - 36px),420px);height:62px;display:flex;gap:8px}
 .unten.tastatur{bottom:calc(var(--tast) + 8px)}
+.gewaehlt{position:absolute;left:0;right:0;bottom:70px;height:40px;border-radius:20px;display:flex;color:var(--ak)}
+#gText{flex:1;min-width:0;padding:0 4px 0 16px;font-size:14.500px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gWeg{flex:none;width:46px;display:grid;place-items:center;position:relative}#gWeg::before{content:"";position:absolute;width:32px;height:32px;right:3px;border-radius:50%;background:var(--fu)}#gWeg .ic{width:18px;height:18px;margin-left:8px;stroke-width:2.2;position:relative}
+body:has(#gewaehlt:not([hidden])){--streifen:48px}
 .blase{flex:none;width:66px;border-radius:31px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--ak)}
 .blase .ic{width:25px;height:25px}
 .haupt{flex:1;min-width:0;border-radius:31px;padding:6px;display:flex;gap:5px;align-items:center}
@@ -111,7 +114,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 .meldung{min-height:1.4em;color:var(--le);margin:12px 4px}.meldung.fehler{color:var(--ak);font-weight:600}
 .status{color:var(--le);font-size:15px;display:grid;gap:3px;margin:4px}.status b{color:var(--tx);font-weight:600}
 .gesp{list-style:none;padding:0}.gesp li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px}.gesp li+li{border-top:1px solid var(--li)}.gesp span{min-width:0;overflow-wrap:anywhere}.gesp button{color:var(--ak);padding:10px 0 10px 10px}
-.toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--unten) + 78px);width:min(calc(100% - 36px),420px);background:var(--blatt);border:1px solid var(--li);border-radius:22px;padding:8px 10px 8px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 30px var(--schatten)}.toast button{color:var(--ak);font-weight:600;padding:12px}
+.toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--unten) + 78px + var(--streifen,0px));width:min(calc(100% - 36px),420px);background:var(--blatt);border:1px solid var(--li);border-radius:22px;padding:8px 10px 8px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 30px var(--schatten)}.toast button{color:var(--ak);font-weight:600;padding:12px}
 #anzeige{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
 .wischt{will-change:transform}#anzeige.wischt{box-shadow:0 0 30px var(--schatten)}
 .leiste{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
@@ -126,6 +129,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 <symbol id="i-such" viewBox="0 0 24 24"><path d="M10.5 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13ZM15.500 15.500 20 20"/></symbol>
 <symbol id="i-neu" viewBox="0 0 24 24"><path d="M19.500 11a7.600 7.600 0 1 0-1.600 5.500M19.500 5.500V11H14"/></symbol>
 <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4.500 7.500h15M7.500 12h9M10.500 16.500h3"/></symbol>
+<symbol id="i-filterweg" viewBox="0 0 24 24"><path d="M4 7h16M7 12h6M10 17h2M15.500 13.500l5 5M20.500 13.500l-5 5"/></symbol>
 <symbol id="i-buch" viewBox="0 0 24 24"><path d="M5 4.500h11a3 3 0 0 1 3 3v12.500H8a3 3 0 0 1-3-3V4.500ZM9 9h6M9 13h4"/></symbol>
 <symbol id="i-gang" viewBox="0 0 24 24"><path d="M6 3.500v5a3 3 0 0 0 6 0v-5M9 3.500v17M17.500 20.500v-17c-2.600 1.200-3.500 4-3.500 6.800 0 2 1 3 3.500 3"/></symbol>
 <symbol id="i-stern" viewBox="0 0 24 24"><path d="M11 4l1.900 5.600L18.500 11.500l-5.600 1.900L11 19l-1.900-5.600L3.500 11.500l5.600-1.900L11 4ZM18.500 3.500v4M16.500 5.500h4"/></symbol>
@@ -141,14 +145,12 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 <main id="main">
 <section id="s-rezepte">
   <div class="kopf"><h1>Rezepte</h1></div>
-  <div class="chips aktiv" data-aktiv></div>
   <div class="unter"><b id="z-rezepte" role="status"></b><button data-sort="rezepte"></button></div>
   <div class="liste" id="l-rezepte"></div>
 </section>
 <section id="s-gang" hidden>
   <div class="kopf"><h1>Gang</h1></div>
   <div class="seg" id="segGang" role="group" aria-label="Gang"></div>
-  <div class="chips aktiv" data-aktiv></div>
   <div class="unter"><b id="z-gang" role="status"></b><button data-sort="gang"></button></div>
   <div class="raster" id="l-gang"></div>
 </section>
@@ -167,6 +169,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 </main>
 <div class="schleier" id="schleier"></div>
 <div class="unten" id="unten">
+  <div class="gewaehlt glas" id="gewaehlt" hidden><button data-tu="filter" id="gText"></button><button id="gWeg" aria-label="Alle Filter zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button></div>
   <button class="blase glas" id="modus" aria-expanded="false" aria-controls="wahl"></button>
   <div class="haupt glas" id="haupt">
     <label class="such"><svg class="ic"><use href="#i-such"/></svg><input id="suche" type="search" placeholder="Suchen" aria-label="Rezepte durchsuchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button id="sucheWeg" hidden aria-label="Suche löschen"><svg class="ic"><use href="#i-x"/></svg></button></label>
@@ -210,7 +213,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.4. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.5. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">

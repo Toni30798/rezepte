@@ -1,4 +1,4 @@
-// Rezepte – Version 2.4
+// Rezepte – Version 2.5
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -242,22 +242,13 @@ function leer() {
 }
 
 /* ---------- Ansichten zeichnen ---------- */
-function filterChips() {
-  const z = [];
-  for (const e of F.ern) z.push(chipWeg(e, () => { F.ern.delete(e); zeichne(); }));
-  if (F.zeit) z.push(chipWeg(`bis ${F.zeit} min`, () => { F.zeit = null; zeichne(); }));
-  for (const e of F.zub) z.push(chipWeg(e, () => { F.zub.delete(e); zeichne(); }));
-  for (const m of F.mit) z.push(chipWeg('mit ' + m, () => { F.mit = F.mit.filter(x => x !== m); zeichne(); }));
-  for (const o of F.ohne) z.push(chipWeg('ohne ' + o, () => { F.ohne = F.ohne.filter(x => x !== o); zeichne(); }));
-  if (z.length) z.push(el('button', { class: 'chip pl', 'aria-label': 'Alle Filter zurücksetzen', text: 'Zurücksetzen', klick: filterWeg }));
-  return z;
-}
+const filterTexte = () => [...F.ern, ...(F.zeit ? [`bis ${F.zeit} min`] : []), ...F.zub, ...F.mit.map(m => 'mit ' + m), ...F.ohne.map(o => 'ohne ' + o)];
 const MODUS = { rezepte: ['buch', 'Rezepte'], gang: ['gang', 'Gang'], kochen: ['stern', 'Kochen'] };
 function zeichne() {
   for (const t of ['rezepte', 'gang', 'kochen']) $('s-' + t).hidden = Z.tab !== t;
   for (const b of $$('[data-tab]')) b.dataset.tab === Z.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   const n = filterZahl();
-  for (const b of $$('[data-tu=filter]')) {
+  for (const b of $$('#haupt [data-tu=filter]')) {
     b.classList.toggle('an', n > 0); b.setAttribute('aria-label', n ? `Filter, ${n} aktiv` : 'Filter');
     b.replaceChildren(ikon('filter'), ...(n ? [el('u', { text: n })] : []));
   }
@@ -265,7 +256,8 @@ function zeichne() {
   $('modus').replaceChildren(ikon(symbol), name); $('modus').setAttribute('aria-label', `Modus: ${name}. Wechseln`);
   $('haupt').hidden = Z.tab === 'kochen'; $('kLos').hidden = Z.tab !== 'kochen' || !$('vorschlag').hidden;
   $('sucheWeg').hidden = !Z.suche;
-  for (const c of $$('[data-aktiv]')) { c.replaceChildren(...filterChips()); c.hidden = !n; }
+  $('gewaehlt').hidden = !n || Z.tab === 'kochen'; $('gText').textContent = filterTexte().join(' · ');
+  $('gText').setAttribute('aria-label', `Gewählte Filter: ${filterTexte().join(', ')}. Ändern`);
   for (const b of $$('[data-sort]')) b.textContent = Z.sort[b.dataset.sort] === 'name' ? 'A bis Z' : 'Schnellste zuerst';
   if (Z.tab === 'rezepte') {
     const l = auswahl('rezepte');
@@ -381,7 +373,7 @@ for (const b of $$('[data-tu=einlesen]')) b.addEventListener('click', () => { me
 for (const b of $$('[data-sort]')) b.addEventListener('click', () => { const t = b.dataset.sort; Z.sort[t] = Z.sort[t] === 'name' ? 'zeit' : 'name'; zeichne(); });
 for (const b of $$('[data-zu]')) b.addEventListener('click', () => b.closest('dialog').close());
 for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
-$('fWeg').addEventListener('click', filterWeg);
+for (const id of ['fWeg', 'gWeg']) $(id).addEventListener('click', filterWeg);
 $('suche').addEventListener('input', e => { Z.suche = e.target.value; zeichne(); scrollTo(0, 0); });
 $('suche').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 // Fokus im Suchfeld lassen, sonst rutscht der Knopf beim Antippen weg
