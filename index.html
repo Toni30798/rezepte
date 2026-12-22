@@ -28,7 +28,7 @@ html{-webkit-text-size-adjust:100%;background:var(--bg)}
 html:has(dialog[open]){overflow:hidden}
 body{color:var(--tx);font:16px/1.35 -apple-system,system-ui,sans-serif;min-height:100dvh}
 .grund{position:fixed;inset:0;z-index:-1;background:radial-gradient(420px 380px at 100% 0,var(--v1),transparent 70%),radial-gradient(420px 420px at 0 45%,var(--v2),transparent 70%),radial-gradient(420px 380px at 100% 100%,var(--v3),transparent 72%),var(--bg)}
-main{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) calc(var(--unten) + 92px) max(18px,env(safe-area-inset-left))}
+main{overflow-x:clip;max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) calc(var(--unten) + 92px) max(18px,env(safe-area-inset-left))}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0;text-align:inherit}
 :focus-visible{outline:3px solid #3f86d8;outline-offset:2px}
@@ -97,6 +97,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 .gesp{list-style:none;padding:0}.gesp li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px}.gesp li+li{border-top:1px solid var(--li)}.gesp span{min-width:0;overflow-wrap:anywhere}.gesp button{color:var(--ak);padding:10px 0 10px 10px}
 .toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--unten) + 78px);width:min(calc(100% - 36px),420px);background:var(--blatt);border:1px solid var(--li);border-radius:22px;padding:8px 10px 8px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 30px var(--schatten)}.toast button{color:var(--ak);font-weight:600;padding:12px}
 #anzeige{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
+.wischt{will-change:transform}#anzeige.wischt{box-shadow:0 0 30px var(--schatten)}
 .leiste{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
 .leiste b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}.leiste>:last-child{justify-self:end}
 .leiste .fbtn{padding:0 16px}
@@ -185,7 +186,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.0. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.1. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
