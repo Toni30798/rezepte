@@ -1,4 +1,4 @@
-// Rezepte – Version 2.5
+// Rezepte – Version 2.6
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -233,7 +233,6 @@ function segment(ziel, werte, wert, klick) {
   ziel.replaceChildren(...werte.map(([t, w]) => el('button', { 'aria-pressed': String(w === wert), text: t, klick: () => klick(w) })));
   if (fokus >= 0) ziel.children[fokus]?.focus({ preventScroll: true });
 }
-const zeile = r => el('button', { class: 'zeile', klick: () => zeige(r) }, bildVon(r), el('div', { class: 'tx' }, el('b', { text: r.name }), el('span', { text: infoText(r) })), ikon('vor'));
 const kachel = r => el('button', { class: 'kachel', klick: () => zeige(r) }, bildVon(r), el('b', { text: r.name }), el('span', { text: infoText(r) }));
 function leer() {
   if (!R.length) return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Rezepte' }), 'Wähle deinen Rezeptordner aus, dann erscheinen sie hier.', el('button', { class: 'gross', text: 'Rezepte einlesen', klick: () => $('dEinlesen').showModal() }));
@@ -242,7 +241,18 @@ function leer() {
 }
 
 /* ---------- Ansichten zeichnen ---------- */
-const filterTexte = () => [...F.ern, ...(F.zeit ? [`bis ${F.zeit} min`] : []), ...F.zub, ...F.mit.map(m => 'mit ' + m), ...F.ohne.map(o => 'ohne ' + o)];
+function zeigeKacheln(id, l) { $(id).className = l.length ? 'raster' : ''; $(id).replaceChildren(...(l.length ? l.map(kachel) : [leer()])); }
+// Gewählte Filter: Antippen wählt ab
+function filterMarken() {
+  const marke = (t, weg) => el('button', { class: 'marke', 'aria-label': `${t} entfernen`, klick: () => { weg(); zeichne(); } }, el('span', {}, t, ikon('x')));
+  return [
+    ...[...F.ern].map(e => marke(e, () => F.ern.delete(e))),
+    ...(F.zeit ? [marke(`bis ${F.zeit} min`, () => { F.zeit = null; })] : []),
+    ...[...F.zub].map(e => marke(e, () => F.zub.delete(e))),
+    ...F.mit.map(m => marke('mit ' + m, () => { F.mit = F.mit.filter(x => x !== m); })),
+    ...F.ohne.map(o => marke('ohne ' + o, () => { F.ohne = F.ohne.filter(x => x !== o); })),
+  ];
+}
 const MODUS = { rezepte: ['buch', 'Rezepte'], gang: ['gang', 'Gang'], kochen: ['stern', 'Kochen'] };
 function zeichne() {
   for (const t of ['rezepte', 'gang', 'kochen']) $('s-' + t).hidden = Z.tab !== t;
@@ -256,16 +266,17 @@ function zeichne() {
   $('modus').replaceChildren(ikon(symbol), name); $('modus').setAttribute('aria-label', `Modus: ${name}. Wechseln`);
   $('haupt').hidden = Z.tab === 'kochen'; $('kLos').hidden = Z.tab !== 'kochen' || !$('vorschlag').hidden;
   $('sucheWeg').hidden = !Z.suche;
-  $('gewaehlt').hidden = !n || Z.tab === 'kochen'; $('gText').textContent = filterTexte().join(' · ');
-  $('gText').setAttribute('aria-label', `Gewählte Filter: ${filterTexte().join(', ')}. Ändern`);
+  $('gewaehlt').hidden = !n || Z.tab === 'kochen';
+  const rolle = $('gMarken').scrollLeft;
+  $('gMarken').replaceChildren(...filterMarken()); $('gMarken').scrollLeft = rolle;
   for (const b of $$('[data-sort]')) b.textContent = Z.sort[b.dataset.sort] === 'name' ? 'A bis Z' : 'Schnellste zuerst';
   if (Z.tab === 'rezepte') {
     const l = auswahl('rezepte');
-    $('z-rezepte').textContent = anzahl(l.length); $('l-rezepte').replaceChildren(...(l.length ? l.map(zeile) : [leer()]));
+    $('z-rezepte').textContent = anzahl(l.length); zeigeKacheln('l-rezepte', l);
   } else if (Z.tab === 'gang') {
     segment($('segGang'), GAENGE.map(g => [g, g]), Z.gang, g => { Z.gang = g; zeichne(); });
     const l = auswahl('gang');
-    $('z-gang').textContent = anzahl(l.length); $('l-gang').className = l.length ? 'raster' : ''; $('l-gang').replaceChildren(...(l.length ? l.map(kachel) : [leer()]));
+    $('z-gang').textContent = anzahl(l.length); zeigeKacheln('l-gang', l);
   } else zeichneFragen();
   if ($('dFilter').open) zeichneFilter();
 }
