@@ -36,21 +36,19 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation;padding
 .kopf{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;margin-bottom:14px}
 h1{font-size:33px;letter-spacing:-.025em;line-height:1.1}
 h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere}
-.kn{display:flex;gap:9px}
 .rund{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--glas);border:1px solid var(--rand);flex:none}
 .fbtn{height:44px;border-radius:22px;padding:0 16px 0 13px;display:flex;gap:7px;align-items:center;font-weight:600;background:var(--glas);border:1px solid var(--rand)}
-.fbtn.an{background:var(--akf);color:#fff;border-color:transparent;padding-right:10px}
-.fbtn u{text-decoration:none;background:#fff;color:#b03a17;border-radius:12px;min-width:24px;height:24px;display:grid;place-items:center;font-size:14px}
 .such{display:flex;gap:8px;align-items:center;height:48px;border-radius:24px;padding:0 6px 0 15px;background:var(--fu);color:var(--le)}
 .such input{flex:1;min-width:0;border:0;background:none;outline:0;height:100%;font-size:17px;color:var(--tx);-webkit-appearance:none;appearance:none}
 .such input::placeholder{color:var(--le);opacity:1}.such input::-webkit-search-cancel-button{display:none}
 .such:focus-within{outline:3px solid #3f86d8}
 .such button{width:36px;height:36px;display:grid;place-items:center}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips.aktiv{margin-top:12px}
+.chips.aktiv{margin-top:12px}.kopf+.chips.aktiv{margin-top:0}
 .chip{min-height:40px;padding:0 15px;border-radius:20px;display:inline-flex;gap:5px;align-items:center;background:var(--fu);font-weight:500;font-size:15.500px}
 .chip .ic{width:15px;height:15px;stroke-width:2.600}
 .chip.an{background:var(--akf);color:#fff}.chip.pl{color:var(--ak);font-weight:600}
+.kopf+.chips[hidden]+.unter{margin-top:0}
 .unter{display:flex;justify-content:space-between;align-items:center;margin:16px 4px 8px;min-height:36px}
 .unter b{font-size:20px;letter-spacing:-.015em}.unter button{color:var(--ak);font-weight:500;padding:8px 0}
 .liste{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
@@ -83,9 +81,27 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .vor .bild{border-radius:22px;padding:20px}.vor .bild.foto{padding:6px}
 .vor h2{margin:16px 8px 3px}.vor p{display:flex;gap:6px;align-items:center;color:var(--le);margin:0 8px 12px}.vor p .ic{width:18px;height:18px}
 .hab{display:flex;gap:12px;align-items:center;border-top:1px solid var(--li);margin:0 8px;padding:11px 0;font-weight:600}.hab span{display:block;font-weight:400;color:var(--le);font-size:14.500px}.hab .ic{color:var(--ak);width:20px;height:20px;stroke-width:2.600}.hab.ja .ic{color:var(--ja)}
-.tabs{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:var(--unten);width:min(calc(100% - 36px),420px);height:66px;border-radius:33px;padding:5px;display:grid;grid-template-columns:repeat(3,1fr);background:var(--leiste);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid var(--rand);box-shadow:0 8px 30px var(--schatten)}
-.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11.500px;font-weight:600;border-radius:28px;white-space:nowrap}
+.glas{background:var(--leiste);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid var(--rand);box-shadow:0 8px 30px var(--schatten)}
+.unten{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:var(--unten);width:min(calc(100% - 36px),420px);height:62px;display:flex;gap:8px}
+.unten.tastatur{bottom:calc(var(--tast) + 8px)}
+.blase{flex:none;width:66px;border-radius:31px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--ak)}
+.blase .ic{width:25px;height:25px}
+.haupt{flex:1;min-width:0;border-radius:31px;padding:6px;display:flex;gap:5px;align-items:center}
+.haupt .such{flex:1;min-width:0;background:none;padding:0 0 0 12px}.haupt .such:focus-within{outline:0}
+.haupt .rund{width:48px;height:48px;background:var(--fu);border:0;position:relative}
+.haupt .rund.an{background:var(--akf);color:#fff}
+.haupt .rund u{position:absolute;top:-5px;right:-4px;text-decoration:none;background:#fff;color:#b03a17;border-radius:12px;min-width:22px;height:22px;display:grid;place-items:center;font-size:13px;font-weight:600;box-shadow:0 1px 5px #0005}
+.unten:has(#suche:focus) :is(.blase,[data-tu=einlesen]){display:none}
+.unten .gross{flex:1;width:auto;min-width:0;border-radius:31px;box-shadow:0 8px 30px var(--schatten)}
+.unten .gross[disabled]{background:var(--leiste);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+.tabs{position:absolute;left:0;top:0;height:100%;width:66px;border-radius:31px;padding:5px;overflow:hidden;opacity:0;visibility:hidden;display:grid;grid-template-columns:repeat(3,1fr);background:var(--leiste);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid var(--rand);box-shadow:0 8px 30px var(--schatten);transition:width .28s cubic-bezier(.2,.9,.3,1),opacity .16s,visibility 0s .28s}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11.500px;font-weight:600;border-radius:26px;white-space:nowrap;min-width:0}
 .tabs .ic{width:25px;height:25px}.tabs [aria-current=page]{color:var(--ak);background:var(--fu)}
+.offen .tabs{width:100%;opacity:1;visibility:visible;transition-delay:0s}
+.unten>:not(.tabs){transition:opacity .16s}.offen>:not(.tabs){opacity:0;pointer-events:none}
+.schleier{position:fixed;inset:0;z-index:4;background:#14141830;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
+.schleier:has(+.offen){opacity:1;visibility:visible;transition-delay:0s}
+@media (prefers-reduced-motion:reduce){.tabs,.schleier,.unten>*{transition:none!important}}
 dialog{border:0;padding:0;margin:auto auto 6px;width:min(calc(100% - 12px),520px);max-width:none;max-height:calc(100dvh - env(safe-area-inset-top) - 20px);border-radius:38px;background:var(--blatt);color:var(--tx);overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#14141866}
 .innen{padding:10px 14px calc(16px + env(safe-area-inset-bottom) / 2)}
@@ -124,14 +140,13 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 <div class="grund"></div>
 <main id="main">
 <section id="s-rezepte">
-  <div class="kopf"><h1>Rezepte</h1><div class="kn"><button class="rund" data-tu="einlesen" aria-label="Rezepte neu einlesen"><svg class="ic"><use href="#i-neu"/></svg></button><button class="fbtn" data-tu="filter"></button></div></div>
-  <label class="such"><svg class="ic"><use href="#i-such"/></svg><input id="suche" type="search" placeholder="Name oder Zutat" aria-label="Rezepte durchsuchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button id="sucheWeg" hidden aria-label="Suche löschen"><svg class="ic"><use href="#i-x"/></svg></button></label>
+  <div class="kopf"><h1>Rezepte</h1></div>
   <div class="chips aktiv" data-aktiv></div>
   <div class="unter"><b id="z-rezepte" role="status"></b><button data-sort="rezepte"></button></div>
   <div class="liste" id="l-rezepte"></div>
 </section>
 <section id="s-gang" hidden>
-  <div class="kopf"><h1>Gang</h1><div class="kn"><button class="fbtn" data-tu="filter"></button></div></div>
+  <div class="kopf"><h1>Gang</h1></div>
   <div class="seg" id="segGang" role="group" aria-label="Gang"></div>
   <div class="chips aktiv" data-aktiv></div>
   <div class="unter"><b id="z-gang" role="status"></b><button data-sort="gang"></button></div>
@@ -146,16 +161,25 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
       <div class="fr"><b>Was darf rein?</b><div class="seg" id="kErn" role="group" aria-label="Was darf rein?"></div></div>
     </div>
     <div class="box"><div class="fr"><b>Was hast du da?</b><div class="chips" id="kVorrat"></div><small>Salz, Pfeffer, Öl und Wasser gelten immer als vorhanden.</small></div></div>
-    <button class="gross" id="kLos"></button>
   </div>
   <div id="vorschlag" hidden></div>
 </section>
 </main>
-<nav class="tabs" aria-label="Bereiche">
-  <button data-tab="rezepte"><svg class="ic"><use href="#i-buch"/></svg>Rezepte</button>
-  <button data-tab="gang"><svg class="ic"><use href="#i-gang"/></svg>Gang</button>
-  <button data-tab="kochen"><svg class="ic"><use href="#i-stern"/></svg>Was koche ich?</button>
-</nav>
+<div class="schleier" id="schleier"></div>
+<div class="unten" id="unten">
+  <button class="blase glas" id="modus" aria-expanded="false" aria-controls="wahl"></button>
+  <div class="haupt glas" id="haupt">
+    <label class="such"><svg class="ic"><use href="#i-such"/></svg><input id="suche" type="search" placeholder="Suchen" aria-label="Rezepte durchsuchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button id="sucheWeg" hidden aria-label="Suche löschen"><svg class="ic"><use href="#i-x"/></svg></button></label>
+    <button class="rund" data-tu="einlesen" aria-label="Rezepte neu einlesen"><svg class="ic"><use href="#i-neu"/></svg></button>
+    <button class="rund" data-tu="filter"></button>
+  </div>
+  <button class="gross" id="kLos" hidden></button>
+  <nav class="tabs" id="wahl" aria-label="Bereiche" inert>
+    <button data-tab="rezepte"><svg class="ic"><use href="#i-buch"/></svg>Rezepte</button>
+    <button data-tab="gang"><svg class="ic"><use href="#i-gang"/></svg>Gang</button>
+    <button data-tab="kochen"><svg class="ic"><use href="#i-stern"/></svg>Was koche ich?</button>
+  </nav>
+</div>
 <div class="toast" id="toast" hidden role="status"><span>Neue Version ist bereit.</span><button id="toastNeu">Neu laden</button></div>
 
 <dialog id="dFilter" aria-labelledby="tFilter"><div class="innen"><div class="griff"></div>
@@ -186,7 +210,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.1. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.2. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
