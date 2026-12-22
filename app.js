@@ -242,6 +242,7 @@ function filterChips() {
   for (const e of F.zub) z.push(chipWeg(e, () => { F.zub.delete(e); zeichne(); }));
   for (const m of F.mit) z.push(chipWeg('mit ' + m, () => { F.mit = F.mit.filter(x => x !== m); zeichne(); }));
   for (const o of F.ohne) z.push(chipWeg('ohne ' + o, () => { F.ohne = F.ohne.filter(x => x !== o); zeichne(); }));
+  if (z.length) z.push(el('button', { class: 'chip pl', 'aria-label': 'Alle Filter zurücksetzen', text: 'Zurücksetzen', klick: filterWeg }));
   return z;
 }
 const MODUS = { rezepte: ['buch', 'Rezepte'], gang: ['gang', 'Gang'], kochen: ['stern', 'Kochen'] };
