@@ -144,13 +144,6 @@ $('seiten').onclick = e => {
 addEventListener('resize', () => { if (!$('anzeige').hidden) passeAn(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('anzeige').hidden) zurueck(); });
 
-/* ---------- Symbol passend zum Modus ---------- */
-// iOS übernimmt das Symbol einmalig beim Hinzufügen zum Home-Bildschirm
-const dunkel = matchMedia('(prefers-color-scheme: dark)');
-const waehleSymbol = () => { document.querySelector('link[rel="apple-touch-icon"]').href = dunkel.matches ? 'icon-dunkel.png' : 'icon.png?v=2'; };
-waehleSymbol();
-dunkel.addEventListener('change', waehleSymbol);
-
 /* ---------- Start ---------- */
 const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const alsApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
