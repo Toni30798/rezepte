@@ -1,4 +1,4 @@
-// Rezepte – Version 2.3
+// Rezepte – Version 2.4
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -90,16 +90,22 @@ function schemaVon(d) {
     .filter(([a, b, c, e]) => a >= 0 && b > a && b <= zeilen && c >= 0 && e > c && e <= spalten.length);
   return zellen.length ? { spalten, zeilen, zellen } : null;
 }
-// Grobe Fassung für das Vorschaubild: je Gruppe ein Block, dahinter höchstens "zusammen", Ofen und Kühlen
+// Grobe Fassung für das Vorschaubild. Je Gruppe [Farbe, Zutaten, Zwischenschritte], dahinter Zusammenfügen, Ofen und Kühlen
 function grobVon(d) {
   const s = schemaVon(d), gruppen = new Map();
   const zaehle = g => gruppen.set(g, (gruppen.get(g) || 0) + 1);
+  const schritte = new Map();
   let ende = [];
   if (s) {
     for (const [, , c, , art] of s.zellen) if (c === 0 && Number.isInteger(art)) zaehle(art);
     // nur Schritte am Schluss oder über den Großteil der Karte, keine kleinen Zwischenschritte
     const spaet = s.zellen.filter(([a, b, , e, art]) => typeof art === 'string' && (e === s.spalten.length || b - a > s.zeilen / 2));
-    ende = [...new Set(spaet.sort((x, y) => x[3] - y[3]).map(z => z[4]))];
+    // "zusammen" je Schritt einmal (höchstens drei), Ofen und Kühlen nur einmal
+    const schluessel = new Map(spaet.sort((x, y) => x[3] - y[3]).map(z => [z[4] === 'zusammen' ? z[4] + z[3] : z[4], z[4]]));
+    let zus = 0;
+    ende = [...schluessel.values()].filter(art => art !== 'zusammen' || ++zus <= 3);
+    // Schritte, die in derselben Spalte enden, zählen als einer
+    for (const [, , c, e, art] of s.zellen) if (c > 0 && Number.isInteger(art)) schritte.set(art, (schritte.get(art) || new Set()).add(e));
   }
   if (!gruppen.size) {
     // ältere Karten ohne Aufbau: aus Zutatengruppen und Backzeit ableiten
@@ -112,7 +118,7 @@ function grobVon(d) {
     }
     ende = [...(gruppen.size > 1 ? ['zusammen'] : []), ...(zahl(d?.backzeit_min) ? ['hitze'] : [])];
   }
-  return gruppen.size ? { gruppen: [...gruppen].slice(0, 5), ende } : null;
+  return gruppen.size ? { gruppen: [...gruppen].slice(0, 5).map(([g, n]) => [g, n, schritte.get(g)?.size || 1]), ende } : null;
 }
 function modell(k) {
   const d = k.daten || {}, tags = listeVon(d.tags).map(t => t.toLowerCase());
@@ -186,7 +192,7 @@ const anzahl = (n, e = 'Rezept', m = 'Rezepte') => `${n} ${n === 1 ? e : m}`;
 /* ---------- Bilder ---------- */
 const ZELLE = { 0: '#f4c84f', 1: '#7cc58a', 2: '#74aef0', 3: '#ee8a76', 4: '#b79be0', zusammen: 'var(--zell)', hitze: '#ee6a4c', kalt: 'var(--kalt)' };
 function grobBild({ gruppen, ende }) {
-  const B = 196, H = 138, L = 7, summe = gruppen.reduce((a, [, n]) => a + n, 0);
+  const B = 196, H = 138, L = 6, summe = gruppen.reduce((a, [, n]) => a + n, 0);
   const s = document.createElementNS(NS, 'svg');
   s.setAttribute('viewBox', `0 0 ${B} ${H}`); s.setAttribute('aria-hidden', 'true');
   const block = (x, y, w, h, art) => {
@@ -195,16 +201,17 @@ function grobBild({ gruppen, ende }) {
     r.style.fill = ZELLE[Number.isInteger(art) ? art % 5 : art] || ZELLE.zusammen;
     s.append(r);
   };
-  // Zutaten als wenige Balken: zusammen rund sechs, jede Gruppe mindestens einer
-  const balken = gruppen.map(([, n]) => gruppen.length > 3 ? 1 : Math.max(1, Math.min(4, Math.round(n / summe * 6))));
+  // ein Balken für etwa zwei Zutaten, ein Block für etwa zwei Schritte; insgesamt höchstens rund zehn Balken
+  const balken = gruppen.map(([, n]) => Math.max(1, Math.round(n / Math.max(2, summe / 10))));
   const anz = balken.reduce((a, b) => a + b, 0), h = (H - L * (anz - 1)) / anz;
-  const breit = ende.map(art => art === 'zusammen' ? 20 : 40), rest = B - breit.reduce((a, b) => a + b + L, 0);
-  const links = (rest - L) * .56;
+  const breit = ende.map(art => art === 'zusammen' ? 15 : 34), rest = B - breit.reduce((a, b) => a + b + L, 0);
+  const links = (rest - L) * .5;
   let y = 0;
-  gruppen.forEach(([art], i) => {
+  gruppen.forEach(([art, , schritte], i) => {
     for (let j = 0; j < balken[i]; j++) block(0, y + j * (h + L), links, h, art);
     const hoch = balken[i] * (h + L) - L;
-    block(links + L, y, rest - L - links, hoch, art);
+    const k = Math.min(4, Math.ceil(schritte / 2)), w = (rest - links - L * k) / k;
+    for (let j = 0; j < k; j++) block(links + L + j * (w + L), y, w, hoch, art);
     y += hoch + L;
   });
   let x = rest + L;
