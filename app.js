@@ -1,4 +1,4 @@
-// Rezepte – Version 2.2
+// Rezepte – Version 2.3
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -180,7 +180,7 @@ function filterPasst(r) {
 const filterZahl = () => F.ern.size + (F.zeit ? 1 : 0) + F.zub.size + F.mit.length + F.ohne.length;
 const suchePasst = r => worte(Z.suche).every(w => glatt([r.name, r.unter, r.ern, ...r.gang].join(' ')).includes(w) || r.zutaten.some(z => enthaelt(w, z)));
 const SORT = { name: (a, b) => a.name.localeCompare(b.name, 'de'), zeit: (a, b) => (a.zeit ?? 1e9) - (b.zeit ?? 1e9) || a.name.localeCompare(b.name, 'de') };
-const auswahl = tab => R.filter(r => filterPasst(r) && (tab === 'gang' ? r.gang.includes(Z.gang) : suchePasst(r))).sort(SORT[Z.sort[tab]]);
+const auswahl = tab => R.filter(r => filterPasst(r) && suchePasst(r) && (tab !== 'gang' || r.gang.includes(Z.gang))).sort(SORT[Z.sort[tab]]);
 const anzahl = (n, e = 'Rezept', m = 'Rezepte') => `${n} ${n === 1 ? e : m}`;
 
 /* ---------- Bilder ---------- */
@@ -231,7 +231,7 @@ const kachel = r => el('button', { class: 'kachel', klick: () => zeige(r) }, bil
 function leer() {
   if (!R.length) return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Rezepte' }), 'Wähle deinen Rezeptordner aus, dann erscheinen sie hier.', el('button', { class: 'gross', text: 'Rezepte einlesen', klick: () => $('dEinlesen').showModal() }));
   if (filterZahl()) return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), 'Mit diesen Filtern passt kein Rezept.', el('button', { class: 'gross hell', text: 'Filter zurücksetzen', klick: filterWeg }));
-  return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), Z.tab === 'gang' ? `Für „${Z.gang}“ gibt es noch kein Rezept.` : 'Versuche einen anderen Namen oder eine Zutat.');
+  return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), Z.tab === 'gang' && !Z.suche ? `Für „${Z.gang}“ gibt es noch kein Rezept.` : 'Versuche einen anderen Namen oder eine Zutat.');
 }
 
 /* ---------- Ansichten zeichnen ---------- */
@@ -242,22 +242,27 @@ function filterChips() {
   for (const e of F.zub) z.push(chipWeg(e, () => { F.zub.delete(e); zeichne(); }));
   for (const m of F.mit) z.push(chipWeg('mit ' + m, () => { F.mit = F.mit.filter(x => x !== m); zeichne(); }));
   for (const o of F.ohne) z.push(chipWeg('ohne ' + o, () => { F.ohne = F.ohne.filter(x => x !== o); zeichne(); }));
+  if (z.length) z.push(el('button', { class: 'chip pl', 'aria-label': 'Alle Filter zurücksetzen', text: 'Zurücksetzen', klick: filterWeg }));
   return z;
 }
+const MODUS = { rezepte: ['buch', 'Rezepte'], gang: ['gang', 'Gang'], kochen: ['stern', 'Kochen'] };
 function zeichne() {
   for (const t of ['rezepte', 'gang', 'kochen']) $('s-' + t).hidden = Z.tab !== t;
   for (const b of $$('[data-tab]')) b.dataset.tab === Z.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   const n = filterZahl();
   for (const b of $$('[data-tu=filter]')) {
     b.classList.toggle('an', n > 0); b.setAttribute('aria-label', n ? `Filter, ${n} aktiv` : 'Filter');
-    b.replaceChildren(ikon('filter'), 'Filter', ...(n ? [el('u', { text: n })] : []));
+    b.replaceChildren(ikon('filter'), ...(n ? [el('u', { text: n })] : []));
   }
+  const [symbol, name] = MODUS[Z.tab];
+  $('modus').replaceChildren(ikon(symbol), name); $('modus').setAttribute('aria-label', `Modus: ${name}. Wechseln`);
+  $('haupt').hidden = Z.tab === 'kochen'; $('kLos').hidden = Z.tab !== 'kochen' || !$('vorschlag').hidden;
+  $('sucheWeg').hidden = !Z.suche;
   for (const c of $$('[data-aktiv]')) { c.replaceChildren(...filterChips()); c.hidden = !n; }
   for (const b of $$('[data-sort]')) b.textContent = Z.sort[b.dataset.sort] === 'name' ? 'A bis Z' : 'Schnellste zuerst';
   if (Z.tab === 'rezepte') {
     const l = auswahl('rezepte');
     $('z-rezepte').textContent = anzahl(l.length); $('l-rezepte').replaceChildren(...(l.length ? l.map(zeile) : [leer()]));
-    $('sucheWeg').hidden = !Z.suche;
   } else if (Z.tab === 'gang') {
     segment($('segGang'), GAENGE.map(g => [g, g]), Z.gang, g => { Z.gang = g; zeichne(); });
     const l = auswahl('gang');
@@ -336,15 +341,33 @@ function zeichneVorschlag() {
       !mit && fehlt.length ? punkt(false, fehlt.join(', '), 'brauchst du') : null),
     el('button', { class: 'gross', text: 'Rezept öffnen', klick: () => zeige(r) }),
     reihe.length > 1 ? el('button', { class: 'zweit', klick: () => { stelle = (stelle + 1) % reihe.length; zeichneVorschlag(); } }, ikon('wurf'), 'Anderer Vorschlag') : '');
-  $('fragen').hidden = true; $('vorschlag').hidden = false; scrollTo(0, 0);
+  $('fragen').hidden = true; $('vorschlag').hidden = false; $('kLos').hidden = true; scrollTo(0, 0);
 }
-function zuFragen() { $('vorschlag').hidden = true; $('fragen').hidden = false; scrollTo(0, 0); }
+function zuFragen() { $('vorschlag').hidden = true; $('fragen').hidden = false; $('kLos').hidden = Z.tab !== 'kochen'; scrollTo(0, 0); }
 $('kLos').addEventListener('click', losGehts);
 
 /* ---------- Bedienung ---------- */
+// Modus-Blase: zieht sich beim Antippen zur Leiste mit den drei Bereichen auf
+function modusOffen(offen) {
+  $('unten').classList.toggle('offen', offen); $('modus').setAttribute('aria-expanded', String(offen));
+  $('wahl').inert = !offen; $('main').inert = offen;
+  (offen ? $$('[aria-current=page]', $('wahl'))[0] : $('modus'))?.focus({ preventScroll: true });
+}
+$('modus').addEventListener('click', () => modusOffen(true));
+$('schleier').addEventListener('click', () => modusOffen(false));
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('unten').classList.contains('offen')) modusOffen(false); });
+// Suchleiste über der Bildschirmtastatur halten
+if (window.visualViewport) {
+  const v = visualViewport, setze = () => {
+    const h = v.scale > 1.01 ? 0 : Math.round(innerHeight - v.height - v.offsetTop), auf = h > 80 && document.activeElement === $('suche');
+    $('unten').classList.toggle('tastatur', auf); $('unten').style.setProperty('--tast', h + 'px');
+  };
+  for (const e of ['resize', 'scroll']) v.addEventListener(e, setze);
+  for (const e of ['focus', 'blur']) $('suche').addEventListener(e, setze);
+}
 for (const b of $$('[data-tab]')) b.addEventListener('click', () => {
   if (Z.tab === b.dataset.tab && Z.tab === 'kochen') { $('vorschlag').hidden = true; $('fragen').hidden = false; }
-  Z.tab = b.dataset.tab; zeichne(); scrollTo(0, 0);
+  Z.tab = b.dataset.tab; zeichne(); modusOffen(false); scrollTo(0, 0);
 });
 for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => { zeichneFilter(); $('dFilter').showModal(); });
 for (const b of $$('[data-tu=einlesen]')) b.addEventListener('click', () => { melde(''); $('dEinlesen').showModal(); });
@@ -352,8 +375,10 @@ for (const b of $$('[data-sort]')) b.addEventListener('click', () => { const t =
 for (const b of $$('[data-zu]')) b.addEventListener('click', () => b.closest('dialog').close());
 for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
 $('fWeg').addEventListener('click', filterWeg);
-$('suche').addEventListener('input', e => { Z.suche = e.target.value; zeichne(); });
+$('suche').addEventListener('input', e => { Z.suche = e.target.value; zeichne(); scrollTo(0, 0); });
 $('suche').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+// Fokus im Suchfeld lassen, sonst rutscht der Knopf beim Antippen weg
+$('sucheWeg').addEventListener('mousedown', e => e.preventDefault());
 $('sucheWeg').addEventListener('click', e => { e.preventDefault(); Z.suche = $('suche').value = ''; zeichne(); $('suche').focus(); });
 
 /* ---------- Einlesen ---------- */
@@ -445,7 +470,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !$('anzeige').hidde
 const RAND = 28; // so nah am Rand muss der Finger starten (px)
 let wisch = null;
 function wischZiel() {
-  if (document.querySelector('dialog[open]')) return null;
+  if (document.querySelector('dialog[open], .offen')) return null;
   if (!$('anzeige').hidden) return { was: $('anzeige'), tu: zurueck };
   if (Z.tab === 'kochen' && !$('vorschlag').hidden) return { was: $('vorschlag'), tu: zuFragen };
   return null;
