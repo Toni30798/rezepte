@@ -57,7 +57,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .zeile{display:flex;gap:14px;align-items:center;width:100%;background:var(--fl);border:1px solid var(--rand);border-radius:24px;padding:9px 14px 9px 9px}
 .zeile>.ic{width:18px;height:18px;color:var(--le)}
 .bild{border-radius:17px;overflow:hidden;display:grid;place-items:center}
-.bild svg,.bild img{display:block;width:100%}
+.bild svg,.bild img{display:block;width:100%}.bild svg{overflow:visible}
 .bild.y{background:var(--y)}.bild.g{background:var(--g)}.bild.b{background:var(--b)}.bild.r{background:var(--r)}.bild.p{background:var(--p)}.bild.foto{background:#fff}
 .zeile .bild{width:94px;flex:none;padding:9px}.zeile .bild.foto{padding:3px}
 .tx{flex:1;min-width:0}.tx b,.kachel b{display:block;font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:anywhere}.tx span,.kachel span{color:var(--le);font-size:15px}
@@ -186,7 +186,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.1. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.2. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
