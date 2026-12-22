@@ -1,4 +1,4 @@
-// Rezepte – Version 2.0
+// Rezepte – Version 2.1
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -296,7 +296,7 @@ function zeichneVorschlag() {
   const { r, da, fehlt } = v, mit = K.vorrat.length > 0;
   const punkt = (ja, t, u) => el('div', { class: 'hab' + (ja ? ' ja' : '') }, ikon(ja ? 'ok' : 'plus'), el('div', {}, t, el('span', { text: u })));
   $('vorschlag').replaceChildren(
-    el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück zu den Fragen', klick: () => { $('vorschlag').hidden = true; $('fragen').hidden = false; scrollTo(0, 0); } }, ikon('zurueck')), el('b', { text: `Vorschlag ${stelle + 1} von ${reihe.length}`, role: 'status' }), el('span', { style: 'width:44px' })),
+    el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück zu den Fragen', klick: zuFragen }, ikon('zurueck')), el('b', { text: `Vorschlag ${stelle + 1} von ${reihe.length}`, role: 'status' }), el('span', { style: 'width:44px' })),
     el('div', { class: 'vor' }, bildVon(r), el('h2', { text: r.name }), el('p', {}, r.zeit ? ikon('uhr') : null, infoText(r)),
       mit && da.length ? punkt(true, da.join(', '), 'hast du da') : null,
       mit && fehlt.length ? punkt(false, fehlt.join(', '), 'fehlt noch') : null,
@@ -306,6 +306,7 @@ function zeichneVorschlag() {
     reihe.length > 1 ? el('button', { class: 'zweit', klick: () => { stelle = (stelle + 1) % reihe.length; zeichneVorschlag(); } }, ikon('wurf'), 'Anderer Vorschlag') : '');
   $('fragen').hidden = true; $('vorschlag').hidden = false; scrollTo(0, 0);
 }
+function zuFragen() { $('vorschlag').hidden = true; $('fragen').hidden = false; scrollTo(0, 0); }
 $('kLos').addEventListener('click', losGehts);
 
 /* ---------- Bedienung ---------- */
@@ -407,6 +408,60 @@ $('seiten').addEventListener('click', e => {
 });
 addEventListener('resize', () => { if (!$('anzeige').hidden) passeAn(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('anzeige').hidden) zurueck(); });
+
+/* ---------- Vom linken Rand wischen = zurück ---------- */
+const RAND = 28; // so nah am Rand muss der Finger starten (px)
+let wisch = null;
+function wischZiel() {
+  if (document.querySelector('dialog[open]')) return null;
+  if (!$('anzeige').hidden) return { was: $('anzeige'), tu: zurueck };
+  if (Z.tab === 'kochen' && !$('vorschlag').hidden) return { was: $('vorschlag'), tu: zuFragen };
+  return null;
+}
+async function wischEnde(fertig) {
+  const w = wisch;
+  if (!w || w.endet) return;
+  if (!w.zieht) { wisch = null; return; }
+  w.endet = true;
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try {
+    await w.was.animate([{ transform: `translateX(${w.dx}px)` }, { transform: `translateX(${fertig ? innerWidth : 0}px)` }],
+      { duration: ruhig ? 0 : 200, easing: 'ease-out', fill: 'none' }).finished;
+  } catch { /* Animation abgebrochen: trotzdem aufräumen */ }
+  if (fertig && !w.was.hidden) w.tu();
+  w.was.style.transform = ''; w.was.classList.remove('wischt'); wisch = null;
+}
+document.addEventListener('touchstart', e => {
+  if (wisch) { if (e.touches.length > 1) wischEnde(false); return; }
+  const t = e.touches[0];
+  if (e.touches.length > 1 || t.clientX > RAND || (window.visualViewport?.scale ?? 1) > 1.01) return;
+  const ziel = wischZiel();
+  if (ziel) wisch = { ...ziel, x: t.clientX, y: t.clientY, dx: 0, tempo: 0, zeit: e.timeStamp, zieht: false };
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  const w = wisch;
+  if (!w) return;
+  if (w.endet) { if (e.cancelable) e.preventDefault(); return; }
+  const t = e.touches[0], dx = t.clientX - w.x, dy = t.clientY - w.y;
+  if (!w.zieht) {
+    if (Math.hypot(dx, dy) < 5) return;
+    // senkrecht, nach links oder schon am Scrollen: kein Zurück
+    if (dx <= Math.abs(dy) || !e.cancelable) { wisch = null; return; }
+    w.zieht = true; w.was.classList.add('wischt');
+  }
+  if (e.cancelable) e.preventDefault();
+  const neu = Math.max(0, dx), dt = e.timeStamp - w.zeit;
+  if (dt > 0) w.tempo = (neu - w.dx) / dt;
+  w.dx = neu; w.zeit = e.timeStamp;
+  w.was.style.transform = `translateX(${neu}px)`;
+}, { passive: false });
+document.addEventListener('touchend', e => {
+  if (!wisch) return;
+  // weit genug gezogen oder kurz und schnell gewischt; wer anhält oder zurückzieht, bleibt
+  const { dx } = wisch, tempo = e.timeStamp - wisch.zeit > 80 ? 0 : wisch.tempo;
+  wischEnde(tempo > -.2 && (dx > innerWidth * .35 || (dx > 30 && tempo > .4)));
+});
+document.addEventListener('touchcancel', () => wischEnde(false));
 
 /* ---------- Start ---------- */
 const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
