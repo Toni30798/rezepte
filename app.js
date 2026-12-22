@@ -1,10 +1,30 @@
-// Rezepte – Testversion 1
-// Liest PDF-Karten ein, speichert sie nur auf diesem Gerät und zeigt sie an.
+// Rezepte – Version 2.0
+// Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
 
 const $ = id => document.getElementById(id);
-const melde = (text, fehler = false) => { $('meldung').textContent = text; $('meldung').classList.toggle('fehler', fehler); };
+const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+const NS = 'http://www.w3.org/2000/svg';
+const GAENGE = ['Frühstück', 'Hauptgang', 'Dessert', 'Snack'];
+const ERN = ['Vegan', 'Vegetarisch', 'Fleisch', 'Fisch'];
+const ZUB = ['Ofen', 'Herd', 'Ohne Kochen'];
+
+function el(tag, eig = {}, ...kinder) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(eig)) {
+    if (k === 'klick') n.addEventListener('click', v);
+    else if (k === 'text') n.textContent = v;
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
+  }
+  n.append(...kinder.filter(k => k != null && k !== false));
+  return n;
+}
+function ikon(name) {
+  const s = document.createElementNS(NS, 'svg'), u = document.createElementNS(NS, 'use');
+  s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#i-' + name); s.append(u);
+  return s;
+}
 
 /* ---------- Speicher auf dem Gerät ---------- */
 const db = new Promise((ok, nein) => {
@@ -24,134 +44,381 @@ async function speicher(art, tu) {
 const alle = () => speicher('readonly', s => s.getAll());
 const sichern = k => speicher('readwrite', s => s.put(k));
 const loeschen = n => speicher('readwrite', s => s.delete(n));
+const merke = (k, v) => { try { localStorage.setItem('rezepte.' + k, JSON.stringify(v)); } catch { /* nur Komfort */ } };
+const erinnere = (k, sonst) => { try { return JSON.parse(localStorage.getItem('rezepte.' + k)) ?? sonst; } catch { return sonst; } };
 
 /* ---------- PDF lesen ---------- */
 // pdf.js übernimmt den Puffer, deshalb immer eine Kopie übergeben
 const oeffnePdf = puffer => pdfjs.getDocument({ data: new Uint8Array(puffer.slice(0)), isEvalSupported: false }).promise;
 
-async function leseDaten(puffer) {
+async function maleSeite(seite, breite) {
+  const roh = seite.getViewport({ scale: 1 }), sicht = seite.getViewport({ scale: breite / Math.max(roh.width, roh.height) });
+  const c = document.createElement('canvas');
+  c.width = Math.round(sicht.width); c.height = Math.round(sicht.height);
+  await seite.render({ canvasContext: c.getContext('2d'), viewport: sicht }).promise;
+  return c;
+}
+async function lesePdf(puffer) {
   const pdf = await oeffnePdf(puffer);
   try {
+    let daten = null, bild = null;
     const anhang = Object.values(await pdf.getAttachments() || {}).find(a => a.filename === 'rezept.json');
     if (anhang) {
       try {
         const d = JSON.parse(new TextDecoder().decode(anhang.content));
-        if (d && typeof d === 'object') return d;
+        if (d && typeof d === 'object' && !Array.isArray(d)) daten = d;
       } catch { /* beschädigter Datensatz: Karte trotzdem anzeigen */ }
     }
-    return null;
+    // ohne Aufbau in den Daten: automatisch ein kleines Bild der echten Karte
+    if (!schemaVon(daten)) bild = (await maleSeite(await pdf.getPage(1), 640)).toDataURL('image/jpeg', .82);
+    return { daten, bild };
   } finally { pdf.destroy(); }
 }
 
-async function einlesen(liste) {
-  const pdfs = [...liste].filter(f => /\.pdf$/i.test(f.name) && !f.name.startsWith('.'));
-  if (!pdfs.length) return melde(liste.length ? 'In der Auswahl war kein PDF.' : 'Es wurde nichts ausgewählt.', true);
-  let gut = 0; const schlecht = [];
+/* ---------- Rezeptdaten vereinheitlichen ---------- */
+const txt = v => typeof v === 'string' ? v.trim() : '';
+const zahl = v => Number.isFinite(v) && v > 0 ? v : null;
+const listeVon = v => (Array.isArray(v) ? v : v ? [v] : []).map(txt).filter(Boolean);
+const gross = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+function schemaVon(d) {
+  const s = d?.schema;
+  if (!s || !Array.isArray(s.spalten) || !Array.isArray(s.zellen)) return null;
+  const spalten = s.spalten.map(Number), zeilen = Math.floor(Number(s.zeilen));
+  if (!spalten.length || spalten.length > 20 || spalten.some(x => !(x > 0)) || !(zeilen > 0 && zeilen <= 60) || !s.zellen.length || s.zellen.length > 200) return null;
+  const zellen = s.zellen.filter(z => Array.isArray(z) && z.length === 5).map(z => [...z.slice(0, 4).map(Number), z[4]])
+    .filter(([a, b, c, e]) => a >= 0 && b > a && b <= zeilen && c >= 0 && e > c && e <= spalten.length);
+  return zellen.length ? { spalten, zeilen, zellen } : null;
+}
+function modell(k) {
+  const d = k.daten || {}, tags = listeVon(d.tags).map(t => t.toLowerCase());
+  const ern = ERN.find(e => e.toLowerCase() === txt(d.ernaehrung).toLowerCase()) || ERN.find(e => tags.includes(e.toLowerCase())) || '';
+  const summe = (zahl(d.arbeitszeit_min) || 0) + (zahl(d.backzeit_min) || 0);
+  const schema = schemaVon(d);
+  let farbe = 'y';
+  if (schema) {
+    const n = {};
+    for (const [a, b, , , g] of schema.zellen) if (Number.isInteger(g)) n[g] = (n[g] || 0) + (b - a);
+    farbe = 'ygbrp'[(Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || 0) % 5];
+  }
+  return {
+    k, schema, farbe, ern, bild: k.bild, name: txt(d.titel) || k.datei.replace(/\.pdf$/i, ''), unter: txt(d.untertitel),
+    zeit: zahl(d.gesamtzeit_min) || summe || null, gang: listeVon(d.gang), zub: listeVon(d.zubereitung),
+    zutaten: [...new Set((Array.isArray(d.zutaten) ? d.zutaten : []).map(z => txt(z?.name)).filter(Boolean))],
+  };
+}
+const zeitText = m => m >= 120 && m % 60 === 0 ? `${m / 60} Std.` : m > 120 ? `${Math.floor(m / 60)} Std. ${m % 60} min` : `${m} min`;
+const infoText = r => [r.zeit && zeitText(r.zeit), r.ern].filter(Boolean).join(' · ') || r.unter || 'PDF';
+
+/* ---------- Zutaten vergleichen ---------- */
+const glatt = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
+const stamm = w => {
+  if (w === 'eier' || w === 'ei') return 'ei';
+  for (let vor = ''; vor !== w;) { vor = w; for (const e of ['en', 'er', 'n', 'e', 's']) if (w.endsWith(e) && w.length - e.length >= 3) { w = w.slice(0, -e.length); break; } }
+  return w;
+};
+const worte = s => glatt(s).split(/[^a-z0-9]+/).filter(Boolean);
+const GRUPPE = { pilz: ['champignon', 'pfifferling', 'steinpilz', 'austernpilz', 'shiitake'], nuss: ['mandel', 'haselnuss', 'walnuss', 'cashew', 'pistazie', 'erdnuss', 'pekannuss'] };
+const gruppe = t => GRUPPE[{ pilze: 'pilz', pilz: 'pilz', nusse: 'nuss', nuss: 'nuss', nussen: 'nuss' }[t]] || [];
+const BASIS = new Set(['salz', 'pfeffer', 'ol', 'olivenol', 'rapsol', 'sonnenblumenol', 'pflanzenol', 'wasser']);
+const istBasis = z => { const w = worte(z); return w.length > 0 && w.every(x => BASIS.has(x) || ['oder', 'und', 'zum', 'braten', 'etwas'].includes(x)); };
+
+// genau: für den Vorrat ("Käse" ist nicht automatisch "Schafskäse")
+function passt(vorrat, zutat) {
+  const v = worte(vorrat).map(stamm), z = worte(zutat).map(stamm);
+  if (!v.length) return false;
+  if (v.every(a => z.some(b => a === b || (a.length >= 5 && b.startsWith(a))))) return true;
+  return gruppe(glatt(vorrat)).some(g => z.includes(stamm(g)));
+}
+// weit: für Suche und "ohne" ("Käse" findet auch "Schafskäse")
+function enthaelt(begriff, zutat) {
+  const z = glatt(zutat), b = glatt(begriff).trim();
+  if (!b) return true;
+  if (passt(begriff, zutat) || (b.length >= 3 && z.includes(b))) return true;
+  const s = worte(begriff).map(stamm);
+  return s.length > 0 && s.every(x => x.length >= 4 && z.includes(x));
+}
+
+/* ---------- Zustand ---------- */
+let R = [];
+const F = { ern: new Set(), zeit: null, zub: new Set(), mit: [], ohne: [] };
+const Z = { tab: 'rezepte', suche: '', gang: 'Hauptgang', sort: { rezepte: 'name', gang: 'zeit' } };
+const K = Object.assign({ gang: 'Hauptgang', zeit: null, ern: 'Alles', vorrat: [] }, erinnere('kochen', {}));
+if (!GAENGE.includes(K.gang)) K.gang = 'Hauptgang';
+if (!Array.isArray(K.vorrat)) K.vorrat = [];
+K.vorrat = K.vorrat.map(txt).filter(Boolean);
+
+const ernPasst = (r, w) => w === r.ern || (w === 'Vegetarisch' && r.ern === 'Vegan');
+function filterPasst(r) {
+  if (F.ern.size && ![...F.ern].some(w => ernPasst(r, w))) return false;
+  if (F.zeit && !(r.zeit && r.zeit <= F.zeit)) return false;
+  if (F.zub.size && ![...F.zub].some(z => r.zub.includes(z))) return false;
+  if (!F.mit.every(m => r.zutaten.some(z => enthaelt(m, z)))) return false;
+  // ohne bekannte Zutaten lässt sich "ohne …" nicht zusagen
+  if (F.ohne.length && !r.zutaten.length) return false;
+  return !F.ohne.some(o => r.zutaten.some(z => enthaelt(o, z)));
+}
+const filterZahl = () => F.ern.size + (F.zeit ? 1 : 0) + F.zub.size + F.mit.length + F.ohne.length;
+const suchePasst = r => worte(Z.suche).every(w => glatt([r.name, r.unter, r.ern, ...r.gang].join(' ')).includes(w) || r.zutaten.some(z => enthaelt(w, z)));
+const SORT = { name: (a, b) => a.name.localeCompare(b.name, 'de'), zeit: (a, b) => (a.zeit ?? 1e9) - (b.zeit ?? 1e9) || a.name.localeCompare(b.name, 'de') };
+const auswahl = tab => R.filter(r => filterPasst(r) && (tab === 'gang' ? r.gang.includes(Z.gang) : suchePasst(r))).sort(SORT[Z.sort[tab]]);
+const anzahl = (n, e = 'Rezept', m = 'Rezepte') => `${n} ${n === 1 ? e : m}`;
+
+/* ---------- Bilder ---------- */
+const ZELLE = { 0: '#f4c84f', 1: '#7cc58a', 2: '#74aef0', 3: '#ee8a76', 4: '#b79be0', zusammen: 'var(--zell)', hitze: '#ee6a4c', kalt: 'var(--kalt)' };
+function schemaBild({ spalten, zeilen, zellen }) {
+  const B = 196, H = 138, g = zeilen > 10 ? 1.8 : 3.4, sum = spalten.reduce((a, b) => a + b, 0), x = [0];
+  for (const s of spalten) x.push(x.at(-1) + s / sum * B);
+  const s = document.createElementNS(NS, 'svg');
+  s.setAttribute('viewBox', `0 0 ${B} ${H}`); s.setAttribute('aria-hidden', 'true');
+  for (const [a, b, c, e, art] of zellen) {
+    const r = document.createElementNS(NS, 'rect'), w = x[e] - x[c] - g, h = (b - a) * H / zeilen - g;
+    for (const [n, v] of Object.entries({ x: x[c] + g / 2, y: a * H / zeilen + g / 2, width: w, height: h, rx: Math.min(4, w / 3, h / 3) })) r.setAttribute(n, Math.max(0, v).toFixed(2));
+    r.style.fill = ZELLE[Number.isInteger(art) ? art % 5 : art] || ZELLE.zusammen;
+    s.append(r);
+  }
+  return s;
+}
+function bildVon(r) {
+  if (r.schema) return el('div', { class: 'bild ' + r.farbe }, schemaBild(r.schema));
+  if (r.bild) return el('div', { class: 'bild foto' }, el('img', { src: r.bild, alt: '' }));
+  return el('div', { class: 'bild y' }, ikon('buch'));
+}
+
+/* ---------- Bausteine ---------- */
+const chip = (t, an, klick) => el('button', { class: 'chip' + (an ? ' an' : ''), 'aria-pressed': String(!!an), text: t, klick });
+const chipWeg = (t, klick) => el('button', { class: 'chip an', 'aria-label': `${t} entfernen`, klick }, t, ikon('x'));
+const chipPlus = klick => el('button', { class: 'chip pl', klick }, ikon('plus'), 'Zutat');
+function segment(ziel, werte, wert, klick) {
+  const fokus = ziel.contains(document.activeElement) ? $$('button', ziel).indexOf(document.activeElement) : -1;
+  ziel.replaceChildren(...werte.map(([t, w]) => el('button', { 'aria-pressed': String(w === wert), text: t, klick: () => klick(w) })));
+  if (fokus >= 0) ziel.children[fokus]?.focus({ preventScroll: true });
+}
+const zeile = r => el('button', { class: 'zeile', klick: () => zeige(r) }, bildVon(r), el('div', { class: 'tx' }, el('b', { text: r.name }), el('span', { text: infoText(r) })), ikon('vor'));
+const kachel = r => el('button', { class: 'kachel', klick: () => zeige(r) }, bildVon(r), el('b', { text: r.name }), el('span', { text: infoText(r) }));
+function leer() {
+  if (!R.length) return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Rezepte' }), 'Wähle deinen Rezeptordner aus, dann erscheinen sie hier.', el('button', { class: 'gross', text: 'Rezepte einlesen', klick: () => $('dEinlesen').showModal() }));
+  if (filterZahl()) return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), 'Mit diesen Filtern passt kein Rezept.', el('button', { class: 'gross hell', text: 'Filter zurücksetzen', klick: filterWeg }));
+  return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), Z.tab === 'gang' ? `Für „${Z.gang}“ gibt es noch kein Rezept.` : 'Versuche einen anderen Namen oder eine Zutat.');
+}
+
+/* ---------- Ansichten zeichnen ---------- */
+function filterChips() {
+  const z = [];
+  for (const e of F.ern) z.push(chipWeg(e, () => { F.ern.delete(e); zeichne(); }));
+  if (F.zeit) z.push(chipWeg(`bis ${F.zeit} min`, () => { F.zeit = null; zeichne(); }));
+  for (const e of F.zub) z.push(chipWeg(e, () => { F.zub.delete(e); zeichne(); }));
+  for (const m of F.mit) z.push(chipWeg('mit ' + m, () => { F.mit = F.mit.filter(x => x !== m); zeichne(); }));
+  for (const o of F.ohne) z.push(chipWeg('ohne ' + o, () => { F.ohne = F.ohne.filter(x => x !== o); zeichne(); }));
+  return z;
+}
+function zeichne() {
+  for (const t of ['rezepte', 'gang', 'kochen']) $('s-' + t).hidden = Z.tab !== t;
+  for (const b of $$('[data-tab]')) b.dataset.tab === Z.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  const n = filterZahl();
+  for (const b of $$('[data-tu=filter]')) {
+    b.classList.toggle('an', n > 0); b.setAttribute('aria-label', n ? `Filter, ${n} aktiv` : 'Filter');
+    b.replaceChildren(ikon('filter'), 'Filter', ...(n ? [el('u', { text: n })] : []));
+  }
+  for (const c of $$('[data-aktiv]')) { c.replaceChildren(...filterChips()); c.hidden = !n; }
+  for (const b of $$('[data-sort]')) b.textContent = Z.sort[b.dataset.sort] === 'name' ? 'A bis Z' : 'Schnellste zuerst';
+  if (Z.tab === 'rezepte') {
+    const l = auswahl('rezepte');
+    $('z-rezepte').textContent = anzahl(l.length); $('l-rezepte').replaceChildren(...(l.length ? l.map(zeile) : [leer()]));
+    $('sucheWeg').hidden = !Z.suche;
+  } else if (Z.tab === 'gang') {
+    segment($('segGang'), GAENGE.map(g => [g, g]), Z.gang, g => { Z.gang = g; zeichne(); });
+    const l = auswahl('gang');
+    $('z-gang').textContent = anzahl(l.length); $('l-gang').className = l.length ? 'raster' : ''; $('l-gang').replaceChildren(...(l.length ? l.map(kachel) : [leer()]));
+  } else zeichneFragen();
+  if ($('dFilter').open) zeichneFilter();
+}
+const filterWeg = () => { F.ern.clear(); F.zub.clear(); F.zeit = null; F.mit = []; F.ohne = []; zeichne(); };
+const kippe = (menge, w) => { menge.has(w) ? menge.delete(w) : menge.add(w); zeichne(); };
+function zeichneFilter() {
+  $('fErn').replaceChildren(...ERN.map(e => chip(e, F.ern.has(e), () => kippe(F.ern, e))));
+  $('fZub').replaceChildren(...ZUB.map(e => chip(e, F.zub.has(e), () => kippe(F.zub, e))));
+  segment($('fZeit'), [['30 min', 30], ['60 min', 60], ['Egal', null]], F.zeit, z => { F.zeit = z; zeichne(); });
+  for (const [id, art] of [['fMit', 'mit'], ['fOhne', 'ohne']])
+    $(id).replaceChildren(...F[art].map(z => chipWeg(z, () => { F[art] = F[art].filter(x => x !== z); zeichne(); })), chipPlus(() => waehleZutat(art === 'mit' ? 'Mit dieser Zutat' : 'Ohne diese Zutat', () => F[art], l => { F[art] = l; zeichne(); })));
+  const n = auswahl(Z.tab === 'gang' ? 'gang' : 'rezepte').length;
+  $('fLos').textContent = n ? `${anzahl(n)} anzeigen` : 'Kein Rezept passt';
+}
+
+/* ---------- Zutat auswählen ---------- */
+let zutatZiel = null;
+function waehleZutat(titel, lies, setze) {
+  zutatZiel = { lies, setze }; $('tZutat').textContent = titel; $('zEin').value = ''; zeichneZutaten(); $('dZutat').showModal();
+}
+function nimmZutat(name) {
+  const n = gross(name.trim().replace(/\s+/g, ' ')); if (!n) return;
+  const l = zutatZiel.lies();
+  if (!l.some(x => glatt(x) === glatt(n))) zutatZiel.setze([...l, n]);
+  $('zEin').value = ''; zeichneZutaten();
+}
+function zeichneZutaten() {
+  const da = zutatZiel.lies(), ein = glatt($('zEin').value.trim());
+  const bekannt = [...new Map(R.flatMap(r => r.zutaten).filter(z => !istBasis(z)).map(z => [worte(z).map(stamm).join(' '), z])).values()].sort((a, b) => a.localeCompare(b, 'de'));
+  const frei = bekannt.filter(z => !da.some(d => glatt(d) === glatt(z)) && glatt(z).includes(ein)).slice(0, 40);
+  $('zWahl').replaceChildren(
+    ...(ein ? [] : da.map(d => chipWeg(d, () => { zutatZiel.setze(zutatZiel.lies().filter(x => x !== d)); zeichneZutaten(); }))),
+    ...(ein && !bekannt.some(z => glatt(z) === ein) ? [el('button', { class: 'chip pl', klick: () => nimmZutat($('zEin').value) }, ikon('plus'), `„${$('zEin').value.trim()}“ hinzufügen`)] : []),
+    ...frei.map(z => chip(z, false, () => nimmZutat(z))));
+}
+$('zEin').addEventListener('input', zeichneZutaten);
+$('zEin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nimmZutat(e.target.value); } });
+$('dZutat').addEventListener('close', () => { if ($('zEin').value.trim()) nimmZutat($('zEin').value); });
+
+/* ---------- Was koche ich? ---------- */
+let reihe = [], stelle = 0;
+const kPasst = () => R.filter(r => r.gang.includes(K.gang) && (!K.zeit || (r.zeit && r.zeit <= K.zeit)) && (K.ern === 'Alles' || ernPasst(r, K.ern)));
+const kSetze = (k, v) => { K[k] = v; merke('kochen', K); zeichneFragen(); };
+function zeichneFragen() {
+  segment($('kGang'), GAENGE.map(g => [g, g]), K.gang, g => kSetze('gang', g));
+  segment($('kZeit'), [['30 min', 30], ['60 min', 60], ['Egal', null]], K.zeit, z => kSetze('zeit', z));
+  segment($('kErn'), [['Alles', 'Alles'], ['Vegetarisch', 'Vegetarisch'], ['Vegan', 'Vegan']], K.ern, e => kSetze('ern', e));
+  $('kVorrat').replaceChildren(...K.vorrat.map(z => chipWeg(z, () => kSetze('vorrat', K.vorrat.filter(x => x !== z)))), chipPlus(() => waehleZutat('Was hast du da?', () => K.vorrat, l => kSetze('vorrat', l))));
+  const n = kPasst().length;
+  $('kLos').disabled = !n; $('kLos').textContent = n ? `${anzahl(n)} ${n === 1 ? 'passt' : 'passen'}` : R.length ? 'Kein Rezept passt' : 'Noch keine Rezepte';
+}
+function vergleiche(r) {
+  const z = r.zutaten.filter(x => !istBasis(x)), da = z.filter(x => K.vorrat.some(v => passt(v, x)));
+  return { r, da, fehlt: z.filter(x => !da.includes(x)) };
+}
+function losGehts() {
+  reihe = kPasst().map(r => ({ ...vergleiche(r), zufall: Math.random() }));
+  // mit Vorrat: am wenigsten fehlt zuerst, sonst gemischt
+  reihe.sort((a, b) => (K.vorrat.length ? a.fehlt.length - b.fehlt.length || b.da.length - a.da.length : 0) || a.zufall - b.zufall);
+  stelle = 0; zeichneVorschlag();
+}
+function zeichneVorschlag() {
+  const v = reihe[stelle]; if (!v) return;
+  const { r, da, fehlt } = v, mit = K.vorrat.length > 0;
+  const punkt = (ja, t, u) => el('div', { class: 'hab' + (ja ? ' ja' : '') }, ikon(ja ? 'ok' : 'plus'), el('div', {}, t, el('span', { text: u })));
+  $('vorschlag').replaceChildren(
+    el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück zu den Fragen', klick: () => { $('vorschlag').hidden = true; $('fragen').hidden = false; scrollTo(0, 0); } }, ikon('zurueck')), el('b', { text: `Vorschlag ${stelle + 1} von ${reihe.length}`, role: 'status' }), el('span', { style: 'width:44px' })),
+    el('div', { class: 'vor' }, bildVon(r), el('h2', { text: r.name }), el('p', {}, r.zeit ? ikon('uhr') : null, infoText(r)),
+      mit && da.length ? punkt(true, da.join(', '), 'hast du da') : null,
+      mit && fehlt.length ? punkt(false, fehlt.join(', '), 'fehlt noch') : null,
+      mit && !fehlt.length && r.zutaten.length ? punkt(true, 'Alles da', 'du kannst sofort loslegen') : null,
+      !mit && fehlt.length ? punkt(false, fehlt.join(', '), 'brauchst du') : null),
+    el('button', { class: 'gross', text: 'Rezept öffnen', klick: () => zeige(r) }),
+    reihe.length > 1 ? el('button', { class: 'zweit', klick: () => { stelle = (stelle + 1) % reihe.length; zeichneVorschlag(); } }, ikon('wurf'), 'Anderer Vorschlag') : '');
+  $('fragen').hidden = true; $('vorschlag').hidden = false; scrollTo(0, 0);
+}
+$('kLos').addEventListener('click', losGehts);
+
+/* ---------- Bedienung ---------- */
+for (const b of $$('[data-tab]')) b.addEventListener('click', () => {
+  if (Z.tab === b.dataset.tab && Z.tab === 'kochen') { $('vorschlag').hidden = true; $('fragen').hidden = false; }
+  Z.tab = b.dataset.tab; zeichne(); scrollTo(0, 0);
+});
+for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => { zeichneFilter(); $('dFilter').showModal(); });
+for (const b of $$('[data-tu=einlesen]')) b.addEventListener('click', () => { melde(''); $('dEinlesen').showModal(); });
+for (const b of $$('[data-sort]')) b.addEventListener('click', () => { const t = b.dataset.sort; Z.sort[t] = Z.sort[t] === 'name' ? 'zeit' : 'name'; zeichne(); });
+for (const b of $$('[data-zu]')) b.addEventListener('click', () => b.closest('dialog').close());
+for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
+$('fWeg').addEventListener('click', filterWeg);
+$('suche').addEventListener('input', e => { Z.suche = e.target.value; zeichne(); });
+$('suche').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('sucheWeg').addEventListener('click', e => { e.preventDefault(); Z.suche = $('suche').value = ''; zeichne(); $('suche').focus(); });
+
+/* ---------- Einlesen ---------- */
+const melde = (t, fehler = false) => { $('meldung').textContent = t; $('meldung').classList.toggle('fehler', fehler); };
+async function einlesen(dateien, ordner) {
+  const pdfs = dateien.filter(f => /\.pdf$/i.test(f.name) && !f.name.startsWith('.'));
+  if (!pdfs.length) return melde(dateien.length ? 'In der Auswahl war kein PDF.' : 'Es wurde nichts ausgewählt.', true);
+  const vorher = new Map((await alle()).map(k => [k.datei, k])), gesehen = new Set(), schlecht = [];
+  let gut = 0, neu = 0, weg = 0;
   for (const [i, f] of pdfs.entries()) {
     melde(`Lese ${i + 1} von ${pdfs.length} …`);
+    const datei = f.name.normalize('NFC'); gesehen.add(datei);
     try {
-      const inhalt = await f.arrayBuffer();
-      const daten = await leseDaten(inhalt);
-      await sichern({ datei: f.name.normalize('NFC'), inhalt, daten });
-      gut++;
+      const inhalt = await f.arrayBuffer(), { daten, bild } = await lesePdf(inhalt);
+      await sichern({ datei, inhalt, daten, bild, ordner });
+      gut++; if (!vorher.has(datei)) neu++;
     } catch (e) { console.error(f.name, e); schlecht.push(f.name); }
   }
+  // Ordner einlesen gleicht ab: Was dort nicht mehr liegt, verschwindet auch hier
+  if (ordner && gut) for (const k of vorher.values()) if (!gesehen.has(k.datei) && k.ordner !== false) { await loeschen(k.datei); weg++; }
   navigator.storage?.persist?.().catch(() => {});
-  await zeichneListe();
-  if (schlecht.length) melde(`${gut} eingelesen. Nicht lesbar: ${schlecht.join(', ')}`, true);
-  else melde(gut === 1 ? '1 Rezept eingelesen.' : `${gut} Rezepte eingelesen.`);
+  await lade();
+  const t = [`${anzahl(gut)} eingelesen`, neu && neu !== gut ? `${neu} neu` : '', weg ? `${weg} entfernt` : ''].filter(Boolean).join(', ') + '.';
+  schlecht.length ? melde(`${t} Nicht lesbar: ${schlecht.join(', ')}`, true) : melde(t);
 }
-for (const id of ['ordner', 'dateien']) {
-  $(id).addEventListener('change', async e => {
-    const f = [...e.target.files];
-    try { await einlesen(f); } catch (x) { console.error(x); melde('Speichern hat nicht geklappt: ' + (x?.message || x), true); }
-    e.target.value = '';
-  });
+for (const id of ['ordner', 'dateien']) $(id).addEventListener('change', async e => {
+  const f = [...e.target.files];
+  try { await einlesen(f, id === 'ordner'); } catch (x) { console.error(x); melde('Speichern hat nicht geklappt: ' + (x?.message || x), true); }
+  e.target.value = '';
+});
+async function lade() {
+  R = (await alle()).map(modell);
+  $('gespBox').hidden = !R.length;
+  $('gesp').replaceChildren(...[...R].sort(SORT.name).map(r => el('li', {}, el('span', { text: r.name }), el('button', { text: 'Entfernen', 'aria-label': `${r.name} entfernen`, klick: async () => { await loeschen(r.k.datei); await lade(); melde('Entfernt. Das PDF in deinem Ordner bleibt erhalten.'); } }))));
+  $('vorschlag').hidden = true; $('fragen').hidden = false;
+  zeichne();
 }
-
-/* ---------- Liste ---------- */
-const text = (el, t, klasse) => { const n = document.createElement(el); n.textContent = t; if (klasse) n.className = klasse; return n; };
-const name = k => String(k.daten?.titel || k.datei.replace(/\.pdf$/i, ''));
-
-async function zeichneListe() {
-  const karten = (await alle()).sort((a, b) => name(a).localeCompare(name(b), 'de'));
-  $('stAnzahl').textContent = karten.length === 1 ? '1 Rezept' : `${karten.length} Rezepte`;
-  $('karten').replaceChildren(...karten.map(k => {
-    const li = document.createElement('li'), auf = text('button', '', 'karte'), weg = text('button', 'Entfernen', 'weg');
-    auf.append(text('strong', name(k)));
-    const d = k.daten;
-    if (d) {
-      if (d.untertitel) auf.append(text('span', d.untertitel));
-      const zeit = [d.arbeitszeit_min && `${d.arbeitszeit_min} min Arbeit`, d.backzeit_min && `${d.backzeit_min} min backen`].filter(Boolean).join(', ');
-      if (zeit) auf.append(text('span', zeit));
-      if (Array.isArray(d.tags) && d.tags.length) { const t = text('div', '', 'tags'); t.append(...d.tags.map(x => text('i', x))); auf.append(t); }
-    } else auf.append(text('span', 'PDF ohne Rezeptdaten'));
-    auf.onclick = () => zeige(k);
-    weg.setAttribute('aria-label', `${name(k)} von diesem Gerät entfernen`);
-    weg.onclick = async () => { await loeschen(k.datei); await zeichneListe(); melde('Entfernt. Das PDF in deinem Ordner bleibt erhalten.'); };
-    li.append(auf, weg);
-    return li;
-  }));
+// Rezepte aus älteren Versionen bekommen ihr Bild nachträglich
+async function ergaenze() {
+  let geaendert = false;
+  for (const k of await alle()) if (!k.bild && !schemaVon(k.daten)) {
+    try { const { bild } = await lesePdf(k.inhalt); await sichern({ ...k, bild }); geaendert = true; } catch (e) { console.error(k.datei, e); }
+  }
+  if (geaendert) { const v = $('vorschlag').hidden; if (v) await lade(); }
 }
 
-/* ---------- Anzeige ---------- */
-let gross = false, lauf = 0;
+/* ---------- Karte anzeigen ---------- */
+let weit = false, lauf = 0, zurueckZu = null;
 function passeAn(px = .5, py = .5) {
   const b = $('blatt'), st = getComputedStyle(b);
   const w = b.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
   const h = b.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom);
   for (const c of $('seiten').children) {
-    const v = c.width / c.height;
-    const ganz = Math.min(w, h * v);
-    // groß: Schrift gut lesbar, mindestens doppelt so breit wie die Übersicht
-    const breite = gross ? Math.max(ganz * 2, 900) : ganz;
+    const v = c.width / c.height, ganz = Math.min(w, h * v), breite = weit ? Math.max(ganz * 2, 900) : ganz;
     c.style.width = breite + 'px'; c.style.height = breite / v + 'px';
   }
-  $('zoom').textContent = gross ? 'Ganze Karte' : 'Größer';
+  $('zoom').textContent = weit ? 'Ganze Karte' : 'Größer';
   b.scrollLeft = b.scrollWidth * px - b.clientWidth / 2;
   b.scrollTop = b.scrollHeight * py - b.clientHeight / 2;
 }
-async function zeige(k) {
-  const nr = ++lauf;
-  gross = false;
-  $('titel').textContent = name(k);
-  $('seiten').replaceChildren();
-  $('liste').hidden = true; $('anzeige').hidden = false; $('zurueck').focus();
+async function zeige(r) {
+  const nr = ++lauf; weit = false; zurueckZu = document.activeElement;
+  $('titel').textContent = r.name; $('seiten').replaceChildren(); $('anzeige').hidden = false; $('main').inert = true; $('zurueck').focus({ preventScroll: true });
   let pdf;
   try {
-    pdf = await oeffnePdf(k.inhalt);
+    pdf = await oeffnePdf(r.k.inhalt);
     for (let i = 1; i <= pdf.numPages; i++) {
-      const s = await pdf.getPage(i), roh = s.getViewport({ scale: 1 });
-      const sicht = s.getViewport({ scale: 2600 / Math.max(roh.width, roh.height) });
-      const c = document.createElement('canvas');
-      c.width = Math.round(sicht.width); c.height = Math.round(sicht.height);
-      await s.render({ canvasContext: c.getContext('2d'), viewport: sicht }).promise;
+      const c = await maleSeite(await pdf.getPage(i), 2600);
       if (nr !== lauf) return;
       $('seiten').append(c); passeAn();
     }
   } catch (e) {
     console.error(e);
-    if (nr === lauf) { zurueck(); melde('Die Karte ließ sich nicht anzeigen: ' + (e?.message || e), true); }
+    if (nr === lauf) $('seiten').replaceChildren(el('p', { class: 'leer', text: 'Diese Karte lässt sich nicht anzeigen. Lies den Ordner neu ein.' }));
   } finally { pdf?.destroy(); }
 }
-function zurueck() { lauf++; $('anzeige').hidden = true; $('liste').hidden = false; $('seiten').replaceChildren(); }
-$('zurueck').onclick = zurueck;
-$('zoom').onclick = () => { gross = !gross; passeAn(0, 0); };
-$('seiten').onclick = e => {
+function zurueck() { lauf++; $('anzeige').hidden = true; $('main').inert = false; $('seiten').replaceChildren(); zurueckZu?.focus?.({ preventScroll: true }); }
+$('zurueck').addEventListener('click', zurueck);
+$('zoom').addEventListener('click', () => { weit = !weit; passeAn(0, 0); });
+$('seiten').addEventListener('click', e => {
+  if (!(e.target instanceof HTMLCanvasElement)) return;
   const r = e.currentTarget.getBoundingClientRect();
-  gross = !gross; passeAn((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
-};
+  weit = !weit; passeAn((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+});
 addEventListener('resize', () => { if (!$('anzeige').hidden) passeAn(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('anzeige').hidden) zurueck(); });
 
 /* ---------- Start ---------- */
 const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const alsApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-$('installieren').hidden = !iPhone || alsApp;
+for (const h of $$('[data-installieren]')) h.hidden = !iPhone || alsApp;
 
-zeichneListe().catch(e => { console.error(e); $('stAnzahl').textContent = 'Speicher nicht verfügbar'; });
+lade().then(ergaenze).catch(e => { console.error(e); zeichne(); melde('Der Speicher auf diesem Gerät ist nicht verfügbar.', true); });
 
 if ('serviceWorker' in navigator && isSecureContext) {
+  const hatteAlte = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hatteAlte) $('toast').hidden = false; });
+  $('toastNeu').addEventListener('click', () => location.reload());
   navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready)
     .then(() => { $('stOffline').textContent = 'bereit'; })
     .catch(e => { console.error(e); $('stOffline').textContent = navigator.onLine ? 'hat nicht geklappt' : 'nicht bereit, einmal mit Internet öffnen'; });
