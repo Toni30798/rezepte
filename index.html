@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="de" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rezepte">
+<meta name="theme-color" content="#f6f4ee">
+<title>Rezepte</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{--papier:#f6f4ee;--flaeche:#fff;--tinte:#1f2a30;--leise:#51606a;--linie:#d5d6d0;--ofen:#b5412a;--gruen:#e0efdb;--gelb:#fbf0d3}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--papier);color:var(--tinte);font:17px/1.45 -apple-system,system-ui,sans-serif;min-height:100dvh;
+  padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+main{max-width:640px;margin:0 auto;display:grid;gap:20px}
+h1{font-size:32px;line-height:1.1;letter-spacing:-.02em}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,label:focus-within{outline:3px solid #2b6ea8;outline-offset:2px}
+.knopf{display:block;position:relative;text-align:center;padding:14px 18px;border-radius:12px;font-weight:600;min-height:50px;cursor:pointer}
+.haupt{background:var(--ofen);color:#fff}
+.neben{background:var(--flaeche);border:1px solid var(--linie)}
+.knopf input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.knoepfe{display:grid;gap:10px}
+.hinweis{background:var(--gelb);border-radius:12px;padding:14px 16px}
+.hinweis b{display:block}
+.meldung{min-height:1.45em;color:var(--leise)}
+.meldung.fehler{color:var(--ofen);font-weight:600}
+ul{list-style:none;padding:0;display:grid;gap:10px}
+li{display:flex;background:var(--flaeche);border:1px solid var(--linie);border-radius:12px;overflow:hidden}
+.karte{flex:1;min-width:0;text-align:left;padding:14px 16px}
+.karte strong{display:block;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+.karte span{color:var(--leise);display:block}
+.karte .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.karte .tags i{font-style:normal;font-size:14px;background:var(--gruen);color:var(--tinte);border-radius:6px;padding:2px 8px}
+.weg{padding:0 16px;color:var(--leise);border-left:1px solid var(--linie);font-size:15px}
+.status{font-size:15px;color:var(--leise);display:grid;gap:4px;border-top:1px solid var(--linie);padding-top:14px}
+.status b{color:var(--tinte);font-weight:600}
+#anzeige{position:fixed;inset:0;background:#e6e5df;display:flex;flex-direction:column}
+.leiste{display:flex;align-items:center;gap:8px;background:var(--flaeche);border-bottom:1px solid var(--linie);
+  padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}
+.leiste button{padding:12px;min-height:48px;font-weight:600;color:var(--ofen);white-space:nowrap}
+.leiste p{flex:1;min-width:0;text-align:center;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blatt{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#seiten{margin:auto;display:grid;gap:8px;flex:none}
+canvas{display:block;background:#fff;box-shadow:0 1px 6px #0003}
+</style>
+</head>
+<body>
+<main id="liste">
+  <h1>Rezepte</h1>
+  <div class="hinweis" id="installieren" hidden><b>Erst auf den Home-Bildschirm legen</b>Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Öffne danach die neue App und lies die Rezepte erst dort ein.</div>
+  <ul id="karten"></ul>
+  <div class="knoepfe">
+    <label class="knopf haupt" id="lblOrdner">Rezeptordner einlesen<input type="file" id="ordner" webkitdirectory multiple></label>
+    <label class="knopf neben">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
+  </div>
+  <p class="meldung" id="meldung" role="status"></p>
+  <div class="status">
+    <div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div>
+    <div>Auf diesem Gerät gespeichert: <b id="stAnzahl">–</b></div>
+    <div>Testversion 1. Deine Rezepte bleiben auf diesem Gerät.</div>
+  </div>
+</main>
+<div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
+  <div class="leiste"><button id="zurueck">Zurück</button><p id="titel"></p><button id="zoom">Größer</button></div>
+  <div class="blatt" id="blatt"><div id="seiten"></div></div>
+</div>
+<noscript>Diese Seite braucht JavaScript. Öffne sie über ihre Internetadresse in Safari, nicht aus der Dateien-App.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
