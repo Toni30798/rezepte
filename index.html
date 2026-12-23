@@ -140,10 +140,11 @@ body:has(#gewaehlt:not([hidden])){--streifen:48px}
 .suchend #suchblatt{opacity:1;visibility:visible;transition-delay:0s}
 .sinnen{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left))}
 #sPillen{display:flex;flex-wrap:wrap;gap:8px;max-height:30dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}#sPillen::-webkit-scrollbar{display:none}
-#sPillen .chip{max-width:100%;text-align:left;animation:pille .22s cubic-bezier(.2,.8,.2,1)}@keyframes pille{from{opacity:0;transform:translateY(10px) scale(.9)}}
+#sPillen .chip{max-width:100%;text-align:left;animation:pille .22s cubic-bezier(.2,.8,.2,1)}@keyframes pille{from{opacity:0;transform:scale(.85)}}
 #sZahl{color:var(--le);font-size:15px;margin:10px 4px 0}
 #sVor{position:absolute;left:0;right:0;bottom:70px;border-radius:26px;padding:4px;display:flex;flex-direction:column-reverse;overflow:hidden;max-height:min(238px,calc(100dvh - var(--tast,0px) - env(safe-area-inset-top) - 190px))}
 #sVor button{flex:none;display:flex;align-items:center;gap:11px;height:46px;padding:0 14px;border-radius:22px;font-size:17px}#sVor button:active{background:var(--fu)}
+#sVor .ern{width:19px;height:19px;margin:0 -1px}#sPillen .ern{width:17px;height:17px}
 #sVor .ic{width:17px;height:17px;stroke-width:2.6;color:var(--ak)}#sVor span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sVor small{color:var(--le);font-size:14px}
 #sLos,.suchend [data-tu=filter]{display:none}.suchend #sLos{display:grid}.suchend .gewaehlt{display:none}
 .such>.ic{transition:margin .28s cubic-bezier(.2,.8,.2,1),opacity .15s}.suchend .haupt .such>.ic{margin-left:-30px;opacity:0}

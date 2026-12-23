@@ -668,39 +668,76 @@ $('gWeg').addEventListener('click', filterWeg);
 // Im Fenster zurück auf den Anfang, im Bereich "Gang" also wieder Hauptgang
 $('fWeg').addEventListener('click', () => { if (Z.tab === 'gang') Z.gang.gang = new Set(['Hauptgang']); filterWeg(); });
 // Suche: Zutaten antippen oder Wörter mit der Eingabetaste sammeln, die Lupe übernimmt alles in den Filter (F.mit)
+// Ernährung und Gang werden mit erkannt und landen dort im Filter. Rechts andere Schreibweisen, die dasselbe meinen
+const SUCHARTEN = [
+  ...[['Vegan', 'vegane veganes veganer'], ['Vegetarisch', 'veggie vegetarier vegetarische vegetarisches'], ['Fleisch', 'fleischgericht'], ['Fisch', 'fischgericht'], [PROTEIN, 'high-protein|protein|proteinreich|eiweiß|eiweißreich']].map(([wert, auch]) => ({ art: 'Ernährung', wert, auch })),
+  ...[['Frühstück', ''], ['Hauptgang', 'hauptgericht hauptspeise mittagessen abendessen'], ['Dessert', 'nachtisch nachspeise desserts'], ['Backen', 'gebäck'], ['Snack', 'snacks']].map(([wert, auch]) => ({ art: 'Gang', wert, auch })),
+].map(s => ({ ...s, namen: [s.wert, ...s.auch.split(/[ |]/).filter(Boolean)].map(n => worte(n).join(' ')), bild: () => s.art === 'Gang' ? ikon('gang') : ernIkon(s.wert, s.wert === PROTEIN ? 'protein' : undefined) }));
+const artAn = s => s.wert === PROTEIN ? F.protein : (s.art === 'Gang' ? gangFilter() : F.ern).has(s.wert);
+function setzeArt(s, an) {
+  if (s.wert === PROTEIN) { F.protein = an; return; }
+  const m = s.art === 'Gang' ? gangFilter() : F.ern;
+  // Im Bereich "Gang" ersetzt der gesuchte Gang den vorgewählten Hauptgang
+  if (an && s.art === 'Gang' && Z.tab === 'gang' && [...m].join() === 'Hauptgang') m.clear();
+  an ? m.add(s.wert) : m.delete(s.wert);
+}
+// Alles, was als Pille oben steht
+const suchPillen = () => [
+  ...SUCHARTEN.filter(artAn).map(s => ({ id: s.art + ':' + s.wert, text: kurz(s.wert), bild: s.bild(), weg: () => setzeArt(s, false) })),
+  ...F.mit.map(m => ({ id: 'Mit:' + m, text: m, weg: () => { F.mit = F.mit.filter(x => x !== m); } })),
+];
+const suchStand = () => suchPillen().map(p => p.id).join('|');
 let sucheVorher = '';
 const suchtGerade = () => document.body.classList.contains('suchend');
 function sucheAuf() {
   if (suchtGerade()) return;
-  sucheVorher = F.mit.join('|'); document.body.classList.add('suchend');
-  $('suchblatt').removeAttribute('aria-hidden'); $('main').inert = true; $('suche').placeholder = 'Zutat oder Wort'; zeichneSuche();
+  sucheVorher = suchStand(); document.body.classList.add('suchend');
+  $('suchblatt').removeAttribute('aria-hidden'); $('main').inert = true; $('suche').placeholder = 'Zutat, Gang, vegan …'; zeichneSuche();
 }
 function sucheZu() {
   if (!suchtGerade()) return;
   $('suche').value = ''; $('suche').blur(); document.body.classList.remove('suchend');
   $('suchblatt').setAttribute('aria-hidden', 'true'); $('main').inert = false; $('suche').placeholder = 'Suchen'; zeichneSuche(); zeichne();
-  if (F.mit.join('|') !== sucheVorher) { TAST.start = 0; scrollTo(0, 0); }
+  if (suchStand() !== sucheVorher) { TAST.start = 0; scrollTo(0, 0); }
 }
-function nimmSuchwort(text) {
-  const wort = text.trim().replace(/\s+/g, ' '); if (!worte(wort).length) return;
+function nimmSuchwort(wort) {
   // eine bekannte Zutat in ihrer Schreibweise übernehmen, auch bei Einzahl oder Kleinschreibung
   const n = bekannteZutaten().find(z => zutatSchluessel(z) === zutatSchluessel(wort)) || gross(wort), gleich = x => zutatSchluessel(x) === zutatSchluessel(n);
   if (!F.mit.some(gleich)) F.mit = [...F.mit, n];
   F.ohne = F.ohne.filter(x => !gleich(x));
-  $('suche').value = ''; zeichne(); zeichneSuche(); $('sPillen').scrollTop = 1e5;
 }
+// Eingabetaste oder Lupe: "veganes Frühstück" wird zu zwei Pillen, der Rest bleibt ein Suchwort
+function nimmEingabe() {
+  let rest = $('suche').value.trim().replace(/\s+/g, ' ').split(' ').filter(w => worte(w).length);
+  if (!rest.length) return;
+  if (!/^(ohne|kein)/i.test(rest[0])) for (const s of SUCHARTEN) for (const name of s.namen) {
+    // Eiweiß kann auch eine Zutat sein: dann gilt die Zutat
+    if (name !== s.namen[0] && istZutat(name)) continue;
+    const l = name.split(' ').length, i = rest.findIndex((_, i) => rest.slice(i, i + l).map(w => worte(w).join(' ')).join(' ') === name);
+    if (i >= 0) { rest.splice(i, l); setzeArt(s, true); }
+  }
+  if (rest.length) nimmSuchwort(rest.join(' '));
+  nachWahl();
+}
+function nachWahl() { $('suche').value = ''; zeichne(); zeichneSuche(); $('sPillen').scrollTop = 1e5; }
 function zeichneSuche() {
-  const text = $('suche').value.trim(), ein = glatt(text), alt = new Set([...$('sPillen').children].map(c => c.dataset.wort));
+  const text = $('suche').value.trim(), ein = glatt(text), pillen = suchPillen(), da = new Set([...$('sPillen').children].map(c => c.dataset.wort));
   $('sucheWeg').hidden = !text;
   // nur neue Pillen einblenden, die anderen stehen lassen
-  for (const c of [...$('sPillen').children]) if (!F.mit.includes(c.dataset.wort)) c.remove();
-  for (const m of F.mit) if (!alt.has(m)) $('sPillen').append(el('button', { class: 'chip an', 'data-wort': m, 'aria-label': `${m} entfernen`, klick: () => { F.mit = F.mit.filter(x => x !== m); zeichne(); zeichneSuche(); } }, m, ikon('x')));
+  for (const c of [...$('sPillen').children]) if (!pillen.some(p => p.id === c.dataset.wort)) c.remove();
+  for (const p of pillen) if (!da.has(p.id)) { p.bild?.setAttribute('aria-hidden', 'true'); $('sPillen').append(el('button', { class: 'chip an', 'data-wort': p.id, 'aria-label': `${p.text} entfernen`, klick: () => { p.weg(); zeichne(); zeichneSuche(); } }, p.bild, p.text, ikon('x'))); }
   const n = auswahl(Z.tab === 'gang' ? 'gang' : 'rezepte').length;
-  $('sZahl').textContent = F.mit.length ? (n ? `${anzahl(n)} ${n === 1 ? 'passt' : 'passen'}` : 'Kein Rezept passt') : '';
+  $('sZahl').textContent = pillen.length ? (n ? `${anzahl(n)} ${n === 1 ? 'passt' : 'passen'}` : 'Kein Rezept passt') : '';
   const rang = z => { const g = glatt(z); return g.startsWith(ein) ? 0 : worte(z).some(w => w.startsWith(ein)) ? 1 : 2; };
-  const treffer = ein ? bekannteZutaten().filter(z => glatt(z).includes(ein) && !F.mit.some(m => zutatSchluessel(m) === zutatSchluessel(z))).sort((x, y) => rang(x) - rang(y)).slice(0, 5) : [];
-  $('sVor').hidden = !treffer.length;
-  $('sVor').replaceChildren(...treffer.map(z => el('button', { 'aria-label': `${z} hinzufügen`, klick: () => nimmSuchwort(z) }, ikon('plus'), el('span', { text: z }), el('small', { text: anzahl(R.filter(r => r.zutaten.some(x => enthaelt(z, x))).length) }))));
+  // Ernährung und Gang zuerst, dann die Zutaten
+  const arten = ein ? SUCHARTEN.filter(s => !artAn(s) && s.namen.some(x => x.startsWith(worte(ein).join(' ')))) : [];
+  const zutaten = ein ? bekannteZutaten().filter(z => glatt(z).includes(ein) && !F.mit.some(m => zutatSchluessel(m) === zutatSchluessel(z))).sort((x, y) => rang(x) - rang(y)) : [];
+  const zeile = (bild, name, info, klick) => { bild.setAttribute('aria-hidden', 'true'); return el('button', { 'aria-label': `${name} hinzufügen`, klick: () => { klick(); nachWahl(); } }, bild, el('span', { text: name }), el('small', { text: info })); };
+  const zeilen = [
+    ...arten.map(s => zeile(s.bild(), kurz(s.wert), s.art, () => setzeArt(s, true))),
+    ...zutaten.slice(0, 5).map(z => zeile(ikon('plus'), z, anzahl(R.filter(r => r.zutaten.some(x => enthaelt(z, x))).length), () => nimmSuchwort(z))),
+  ].slice(0, 5);
+  $('sVor').hidden = !zeilen.length; $('sVor').replaceChildren(...zeilen);
   kuerzeVorschlaege();
 }
 // Auf kleinen Bildschirmen nur so viele Vorschläge zeigen, wie ganz zwischen Pillen und Leiste passen
@@ -712,9 +749,9 @@ $('suche').addEventListener('input', zeichneSuche);
 $('suche').addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.stopPropagation(); sucheZu(); }
   if (e.key !== 'Enter' || e.isComposing) return;
-  e.preventDefault(); e.target.value.trim() ? nimmSuchwort(e.target.value) : sucheZu();
+  e.preventDefault(); e.target.value.trim() ? nimmEingabe() : sucheZu();
 });
-$('sLos').addEventListener('click', () => { nimmSuchwort($('suche').value); sucheZu(); });
+$('sLos').addEventListener('click', () => { nimmEingabe(); sucheZu(); });
 $('suchblatt').addEventListener('click', e => { if (!e.target.closest('button')) sucheZu(); });
 // Tastatur offen lassen, wenn Vorschläge, Pillen oder Knöpfe angetippt werden
 for (const id of ['sucheWeg', 'sVor', 'sPillen', 'sLos']) $(id).addEventListener('mousedown', e => e.preventDefault());
