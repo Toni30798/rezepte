@@ -1,4 +1,4 @@
-// Rezepte – Version 2.23
+// Rezepte – Version 2.24
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -349,7 +349,25 @@ const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.von
 const ZEIT_OFFEN = 100; // letzte Stufe des Reglers: ohne Grenze, auch über 1,5 Stunden
 
 // Fenster nur rollen lassen, wenn der Inhalt wirklich nicht passt (sehr kleiner Bildschirm)
-const filterHoehe = () => { const d = $('dFilter'); d.classList.toggle('lang', d.scrollHeight > d.clientHeight + 4); };
+// Verteilt Menü und Filter auf den vorhandenen Bildschirm: sucht die größte Dichte --d, bei der alles ohne Scrollen passt
+function verteile(wo, passt, hoechstens) {
+  const setze = d => wo.style.setProperty('--d', d.toFixed(3));
+  setze(hoechstens); if (passt()) return true;
+  let eng = 0, weit = hoechstens;
+  for (let i = 0; i < 7; i++) { const d = (eng + weit) / 2; setze(d); if (passt()) eng = d; else weit = d; }
+  setze(eng); return eng > 0 || passt();
+}
+const iPadQuer = matchMedia('(orientation:landscape) and (min-width:900px) and (min-height:600px)');
+function filterHoehe() {
+  const d = $('dFilter'); if (!d.open) return;
+  d.classList.remove('lang'); d.classList.toggle('lang', !verteile(d, () => d.scrollHeight <= d.clientHeight + 1, iPadQuer.matches ? 1.4 : 1));
+}
+function fragenHoehe() {
+  const f = $('fragen'); if (!f.offsetHeight) return;
+  const platz = $('unten').getBoundingClientRect().top - 12 - f.getBoundingClientRect().top - scrollY;
+  verteile(f, () => f.offsetHeight <= platz, innerWidth >= 700 ? 2.4 : 1.6);
+}
+addEventListener('resize', () => { filterHoehe(); fragenHoehe(); });
 addEventListener('resize', filterHoehe);
 // Gemeinsame Auswahl für das Filterfenster (v = 'f') und "Was koche ich?" (v = 'k'); neu: speichern und neu zeichnen
 function zeichneWahl(v, W, gang, mit, neu) {
@@ -415,6 +433,7 @@ function zeichneFragen() {
   segment($('kArt'), [['Ein Gericht', false], ['3 in 1', true]], K.drei, d => { K.drei = d; kNeu(); });
   zeichneWahl('k', K, K.gang, 'vorrat', kNeu);
   $('kWeg').hidden = !(K.gang.size || K.ern.size || K.zub.size || K.protein || zeitSpanne(K) || K.ohne.length);
+  fragenHoehe();
   if (K.drei) return zeichneDreiKnopf();
   const n = kPasst().length;
   $('kLos').disabled = !n; $('kLos').textContent = n ? `${anzahl(n)} ${n === 1 ? 'passt' : 'passen'}` : R.length ? 'Kein Rezept passt' : 'Noch keine Rezepte';
@@ -451,7 +470,7 @@ function zeigeVorschlag(zurueckNach, breit = false) {
   $('fragen').hidden = true; $('vorschlag').hidden = false; $('kLos').hidden = true; scrollTo(0, 0);
 }
 function zuFragen() {
-  $('s-kochen').classList.remove('breit'); $('vorschlag').hidden = true; $('fragen').hidden = false; $('kLos').hidden = Z.tab !== 'kochen'; scrollTo(0, 0); }
+  $('s-kochen').classList.remove('breit'); $('vorschlag').hidden = true; $('fragen').hidden = false; $('kLos').hidden = Z.tab !== 'kochen'; scrollTo(0, 0); fragenHoehe(); }
 $('kLos').addEventListener('click', losGehts);
 
 /* ---------- 3 in 1 ---------- */
