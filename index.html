@@ -108,7 +108,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .marke .ic{width:13px;height:13px;stroke-width:2.6;opacity:.75}
 #gWeg{flex:none;width:46px;display:grid;place-items:center;position:relative}#gWeg::before{content:"";position:absolute;width:32px;height:32px;right:3px;border-radius:50%;background:var(--fu)}#gWeg .ic{width:18px;height:18px;margin-left:8px;stroke-width:2.2;position:relative}
 body:has(#gewaehlt:not([hidden])){--streifen:48px}
-/* Raupe: runder Knopf, der nach oben zu drei verbundenen Kreisen wächst. Den Umriss zeichnet app.js (stelleRaupe) */
+/* Raupe: runder Knopf, der nach oben zu zwei verbundenen Kreisen wächst. Den Umriss zeichnet app.js (stelleRaupe) */
 .raupe{flex:none;width:62px;position:relative;z-index:1}
 .haut,#wahl{position:absolute;left:-40px;bottom:-40px;width:142px;height:300px;pointer-events:none}
 .haut>*{position:absolute;inset:0;width:100%;height:100%}
@@ -294,14 +294,9 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 <main id="main">
 <section id="s-rezepte">
   <div class="kopf"><h1>Rezepte</h1><button class="rund" data-ansicht></button></div>
-  <div class="unter"><b id="z-rezepte" role="status"></b><button data-sort="rezepte"></button></div>
-  <div class="raster" id="l-rezepte"></div>
-</section>
-<section id="s-gang" hidden>
-  <div class="kopf"><h1>Gang</h1><button class="rund" data-ansicht></button></div>
   <div class="seg" id="segGang" role="group" aria-label="Gang"></div>
-  <div class="unter"><b id="z-gang" role="status"></b><button data-sort="gang"></button></div>
-  <div class="raster" id="l-gang"></div>
+  <div class="unter"><b id="z-rezepte" role="status"></b><button data-sort></button></div>
+  <div class="raster" id="l-rezepte"></div>
 </section>
 <section id="s-kochen" hidden>
   <div id="fragen" class="auswahl">
@@ -333,7 +328,6 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
     <button id="modus" aria-expanded="false" aria-controls="wahl"></button>
     <nav id="wahl" aria-label="Bereiche" inert>
       <button class="perle" data-tab="kochen" aria-label="Was koche ich?"><svg class="ic"><use href="#i-stern"/></svg><span class="lang">Was koche<br>ich?</span><span class="kurz">Kochen</span></button>
-      <button class="perle" data-tab="gang"><svg class="ic"><use href="#i-gang"/></svg><span>Gang</span></button>
       <button class="perle" data-tab="rezepte"><svg class="ic"><use href="#i-buch"/></svg><span>Rezepte</span></button>
     </nav>
   </div>
@@ -387,7 +381,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.35</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.36</div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
