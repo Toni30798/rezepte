@@ -1,4 +1,4 @@
-// Rezepte – Version 2.6
+// Rezepte – Version 2.7
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -128,12 +128,18 @@ function modell(k) {
   const farbe = grob ? 'ygbrp'[[...grob.gruppen].sort((a, b) => b[1] - a[1])[0][0] % 5] : 'y';
   return {
     k, grob, farbe, ern, bild: k.bild, name: txt(d.titel) || k.datei.replace(/\.pdf$/i, ''), unter: txt(d.untertitel),
-    zeit: zahl(d.gesamtzeit_min) || summe || null, gang: listeVon(d.gang), zub: listeVon(d.zubereitung),
+    zeit: zahl(d.gesamtzeit_min) || summe || null, arbeit: zahl(d.arbeitszeit_min), gang: listeVon(d.gang), zub: listeVon(d.zubereitung),
     zutaten: [...new Set((Array.isArray(d.zutaten) ? d.zutaten : []).map(z => txt(z?.name)).filter(Boolean))],
   };
 }
 const zeitText = m => m >= 120 && m % 60 === 0 ? `${m / 60} Std.` : m > 120 ? `${Math.floor(m / 60)} Std. ${m % 60} min` : `${m} min`;
-const infoText = r => [r.zeit && zeitText(r.zeit), r.ern].filter(Boolean).join(' · ') || r.unter || 'PDF';
+// Vorbereitung (gesamt), z. B. "45 min (75)"
+function zeitPaar({ arbeit, zeit }) {
+  if (!arbeit) return zeit && zeitText(zeit) + ' gesamt';
+  return arbeit >= zeit ? zeitText(arbeit) : `${zeitText(arbeit)} (${zeitText(zeit).replace(/^(\d+) min$/, '$1')})`;
+}
+const infos = r => { const i = [zeitPaar(r), r.ern].filter(Boolean); return i.length ? i : [r.unter || 'PDF']; };
+const infoText = r => infos(r).join(' · ');
 
 /* ---------- Zutaten vergleichen ---------- */
 const glatt = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
@@ -233,7 +239,7 @@ function segment(ziel, werte, wert, klick) {
   ziel.replaceChildren(...werte.map(([t, w]) => el('button', { 'aria-pressed': String(w === wert), text: t, klick: () => klick(w) })));
   if (fokus >= 0) ziel.children[fokus]?.focus({ preventScroll: true });
 }
-const kachel = r => el('button', { class: 'kachel', klick: () => zeige(r) }, bildVon(r), el('b', { text: r.name }), el('span', { text: infoText(r) }));
+const kachel = r => el('button', { class: 'kachel', klick: () => zeige(r) }, bildVon(r), el('b', { text: r.name }), ...infos(r).map(t => el('span', { text: t })));
 function leer() {
   if (!R.length) return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Rezepte' }), 'Wähle deinen Rezeptordner aus, dann erscheinen sie hier.', el('button', { class: 'gross', text: 'Rezepte einlesen', klick: () => $('dEinlesen').showModal() }));
   if (filterZahl()) return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), 'Mit diesen Filtern passt kein Rezept.', el('button', { class: 'gross hell', text: 'Filter zurücksetzen', klick: filterWeg }));
