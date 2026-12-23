@@ -1,4 +1,4 @@
-// Rezepte – Version 2.13
+// Rezepte – Version 2.14
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -379,6 +379,9 @@ function zuFragen() { $('vorschlag').hidden = true; $('fragen').hidden = false; 
 $('kLos').addEventListener('click', losGehts);
 
 /* ---------- Bedienung ---------- */
+// Blauen Rahmen nur bei Bedienung mit einer Tastatur zeigen, nicht beim Antippen
+addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.classList.add('tasten'); }, true);
+addEventListener('pointerdown', () => document.documentElement.classList.remove('tasten'), true);
 // Modus-Blase: zieht sich beim Antippen zur Leiste mit den drei Bereichen auf
 function modusOffen(offen) {
   $('unten').classList.toggle('offen', offen); $('modus').setAttribute('aria-expanded', String(offen));
