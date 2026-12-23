@@ -1,4 +1,4 @@
-// Rezepte – Version 2.29
+// Rezepte – Version 2.30
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -305,7 +305,7 @@ function segment(ziel, werte, wert, klick) {
   ziel.replaceChildren(...werte.map(([t, w]) => el('button', { 'aria-pressed': String(wert instanceof Set ? wert.has(w) : w === wert), text: t, klick: () => klick(w) })));
   if (fokus >= 0) ziel.children[fokus]?.focus({ preventScroll: true });
 }
-const kachel = r => el('button', { class: 'kachel', klick: e => zeige(r, e.currentTarget) }, bildVon(r), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)));
+const kachel = r => { const k = el('button', { class: 'kachel', klick: e => zeige(r, e.currentTarget) }, bildVon(r), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r))); k.rezept = r; auge.observe(k); return k; };
 function leer() {
   if (!R.length) return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Rezepte' }), 'Wähle deinen Rezeptordner aus, dann erscheinen sie hier.', el('button', { class: 'gross', text: 'Rezepte einlesen', klick: () => $('dEinlesen').showModal() }));
   if (filterZahl()) return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), 'Mit diesen Filtern passt kein Rezept.', el('button', { class: 'gross hell', text: 'Filter zurücksetzen', klick: filterWeg }));
@@ -313,7 +313,7 @@ function leer() {
 }
 
 /* ---------- Ansichten zeichnen ---------- */
-function zeigeKacheln(id, l) { $(id).className = l.length ? 'raster' + (Z.balken ? ' balken' : '') : ''; $(id).replaceChildren(...(l.length ? l.map(kachel) : [leer()])); }
+function zeigeKacheln(id, l) { auge.disconnect(); $(id).className = l.length ? 'raster' + (Z.balken ? ' balken' : '') : ''; $(id).replaceChildren(...(l.length ? l.map(kachel) : [leer()])); }
 // Gewählte Filter: Antippen wählt ab
 function filterMarken() {
   const marke = (t, weg) => el('button', { class: 'marke', 'aria-label': `${t} entfernen`, klick: () => { weg(); zeichne(); } }, el('span', {}, t, ikon('x')));
@@ -502,6 +502,7 @@ function rolleKombi(vorher = []) {
 const vorKopf = r => el('div', { class: 'vk' }, bildVon(r), el('h2', { text: r.name }), el('p', {}, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || [zeitPaar(r), r.ern, r.protein && PROTEIN].filter(Boolean).join(' · ')));
 function zeichneVorschlag() {
   const v = reihe[stelle]; if (!v) return;
+  merkeVor(v.r, true);
   const { r, da, fehlt } = v, mit = K.vorrat.length > 0;
   const punkt = (ja, t, u) => el('div', { class: 'hab' + (ja ? ' ja' : '') }, ikon(ja ? 'ok' : 'plus'), el('div', {}, t, el('span', { text: u })));
   $('vorschlag').replaceChildren(
@@ -550,6 +551,7 @@ const kombiKachel = (r, i, tausch) => !r ? fehltKachel(i) : el('div', { class: '
   tausch ? el('button', { class: 'tausch', 'aria-label': `${TEILE[i]} tauschen`, klick: () => tausche(i) }, ikon('tausch'), el('span', { text: 'Tauschen' })) : null);
 const kombiKopf = (titel, nach) => el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück', klick: nach }, ikon('zurueck')), el('b', { text: titel, role: 'status' }), el('span', { style: 'width:44px' }));
 function zeichneKombi() {
+  for (const r of kombi) if (r) merkeVor(r, true);
   const mit = K.vorrat.length > 0, fehlt = [...new Set(kombi.filter(Boolean).flatMap(r => vergleiche(r).fehlt))], ganz = kombi.every(Boolean);
   $('vorschlag').replaceChildren(kombiKopf('Vorschlag 3 in 1', zuFragen),
     el('div', { class: 'teile' }, ...kombi.map((r, i) => kombiKachel(r, i, true))),
@@ -837,6 +839,7 @@ for (const id of ['ordner', 'dateien']) $(id).addEventListener('change', async e
 });
 async function lade() {
   R = (await alle()).map(modell);
+  for (const k of [...VORSCHAU.bilder.keys()]) vergissVorschau(k);
   $('zahlen').hidden = !R.length; $('zAlle').textContent = R.length;
   zuFragen(); zeichne();
 }
@@ -886,14 +889,44 @@ function passeAn(px = .5, py = .5) {
   b.scrollLeft = b.scrollWidth * px - b.clientWidth / 2;
   b.scrollTop = b.scrollHeight * py - b.clientHeight / 2;
 }
-// Weicher Übergang: die angetippte Kachel (quelle) wächst zum Rezept auf, ihr Bild fliegt an die Stelle der Karte und wird dort zur Karte.
+// Vorschau der echten Karten: wird in ruhigen Momenten für die sichtbaren Kacheln gemalt, damit die Karte schon im Übergang da ist
+const VORSCHAU = { bilder: new Map(), warten: [], malt: false, breite: 1400, hoechstens: 60 };
+const auge = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) merkeVor(e.target.rezept); });
+function vergissVorschau(k) { URL.revokeObjectURL(VORSCHAU.bilder.get(k).src); VORSCHAU.bilder.delete(k); }
+function merkeVor(r, eilig = false) {
+  if (VORSCHAU.bilder.has(r.k)) return;
+  const w = VORSCHAU.warten = VORSCHAU.warten.filter(x => x !== r);
+  eilig ? w.unshift(r) : w.push(r);
+  maleVor();
+}
+async function maleVor() {
+  if (VORSCHAU.malt) return;
+  VORSCHAU.malt = true;
+  while (VORSCHAU.warten.length) {
+    await new Promise(ok => setTimeout(ok, 60));
+    if (!$('anzeige').hidden || RAUPE.laeuft || document.hidden) { await new Promise(ok => setTimeout(ok, 250)); continue; }
+    const r = VORSCHAU.warten.shift(); let pdf;
+    if (!r || !R.includes(r) || VORSCHAU.bilder.has(r.k)) continue;
+    try {
+      pdf = await oeffnePdf(r.k.inhalt);
+      const c = await maleSeite(await pdf.getPage(1), VORSCHAU.breite), blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .88));
+      const bild = new Image(); bild.src = URL.createObjectURL(blob); await bild.decode();
+      if (!R.includes(r)) { URL.revokeObjectURL(bild.src); continue; }
+      VORSCHAU.bilder.set(r.k, bild);
+      if (VORSCHAU.bilder.size > VORSCHAU.hoechstens) vergissVorschau(VORSCHAU.bilder.keys().next().value);
+    } catch (e) { console.error(r.k.datei, e); } finally { pdf?.destroy(); }
+  }
+  VORSCHAU.malt = false;
+}
+
+// Weicher Übergang: die angetippte Kachel (quelle) wächst zum Rezept auf. Dabei blendet ihr schematisches Bild in die echte Karte über.
 // Beim Schließen läuft alles rückwärts. Bewegt sich wie das Raupen-Menü auch bei „Bewegung reduzieren“
-const FLUG = { auf: 320, zu: 280, kurve: 'cubic-bezier(.3,.75,.2,1)' };
-let quelle = null, flug = null, schliesse = null; // schliesse: beendet das laufende Schließen sofort
+const FLUG = { auf: 480, zu: 420, kurve: 'cubic-bezier(.35,.1,.15,1)', nachher: 350 };
+let quelle = null, offen = null, flug = null, schliesse = null; // schliesse: beendet das laufende Schließen sofort
 function raeumeFlug() {
   if (!flug) return;
   for (const t of flug.teile) t.cancel();
-  flug.bild.remove(); flug.dunkel.remove(); flug = null;
+  for (const n of flug.stuecke) n.remove(); flug = null;
 }
 // Platz der Karte auf dem Bildschirm, solange sie noch nicht geladen ist
 function kartenPlatz(v) {
@@ -904,30 +937,35 @@ function kartenPlatz(v) {
 function fliege(auf) {
   raeumeFlug();
   const vorn = $('anzeige'), original = $$('.bild', quelle)[0], q = quelle.getBoundingClientRect(), b = original.getBoundingClientRect();
-  const karte = !auf && $$('canvas', $('seiten'))[0], z = karte ? karte.getBoundingClientRect() : kartenPlatz(b.width / b.height);
-  const bild = original.cloneNode(true), dunkel = el('div', { class: 'dunkel' });
-  bild.classList.add('flug'); bild.setAttribute('aria-hidden', 'true');
-  for (const k of ['left', 'top', 'width', 'height']) bild.style[k] = z[k] + 'px';
-  vorn.before(dunkel); vorn.append(bild);
+  // karte: beim Schließen die gezeichnete Seite, sonst die Vorschau. Fehlt sie noch, blendet zeige() die Karte nach
+  const seite = !auf && $$('canvas', $('seiten'))[0], vorschau = !seite && VORSCHAU.bilder.get(offen.k);
+  const z = seite ? seite.getBoundingClientRect() : kartenPlatz(vorschau ? vorschau.naturalWidth / vorschau.naturalHeight : b.width / b.height);
+  const bild = original.cloneNode(true), dunkel = el('div', { class: 'dunkel' }), stuecke = [bild, ...(vorschau ? [vorschau.cloneNode()] : [])];
+  for (const s of stuecke) {
+    s.classList.add('flug'); s.setAttribute('aria-hidden', 'true');
+    for (const k of ['left', 'top', 'width', 'height']) s.style[k] = z[k] + 'px';
+  }
+  vorn.before(dunkel); vorn.prepend(...stuecke);
   const klein = `inset(${q.top}px ${vorn.clientWidth - q.right}px ${vorn.clientHeight - q.bottom}px ${q.left}px round ${getComputedStyle(quelle).borderTopLeftRadius})`;
   const hin = `translate(${b.left - z.left}px,${b.top - z.top}px) scale(${b.width / z.width},${b.height / z.height})`;
-  const lauf = (was, ...bilder) => was.animate(auf ? bilder : bilder.reverse().map(k => 'offset' in k ? { ...k, offset: 1 - k.offset } : k), { duration: auf ? FLUG.auf : FLUG.zu, easing: FLUG.kurve, fill: 'both' });
+  const lauf = (easing, was, ...bilder) => was.animate(auf ? bilder : bilder.reverse().map(k => 'offset' in k ? { ...k, offset: 1 - k.offset } : k), { duration: auf ? FLUG.auf : FLUG.zu, easing, fill: 'both' });
+  const wachse = (...x) => lauf(FLUG.kurve, ...x), blende = (...x) => lauf('linear', ...x);
   const teile = [
-    lauf(vorn, { clipPath: klein }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }),
-    lauf(vorn, { opacity: 0 }, { opacity: 1, offset: auf ? .2 : .1 }, { opacity: 1 }),
-    lauf(bild, { transform: hin }, { transform: 'none' }),
-    lauf(dunkel, { opacity: 0 }, { opacity: 1 }),
-    lauf($$('.leiste', vorn)[0], { opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1 }),
+    wachse(vorn, { clipPath: klein }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }),
+    blende(vorn, { opacity: 0 }, { opacity: 1, offset: .18 }, { opacity: 1 }),
+    blende(dunkel, { opacity: 0 }, { opacity: 1 }),
+    blende($$('.leiste', vorn)[0], { opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }),
+    ...stuecke.map(s => wachse(s, { transform: hin }, { transform: 'none' })),
   ];
-  if (karte) {
-    // Karte und Bild schrumpfen gemeinsam, dabei geht die Karte in das Bild über
-    teile.push(lauf($('seiten'), { transform: hin }, { transform: 'none' }), lauf($('seiten'), { opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1 }), lauf(bild, { opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }));
-  }
-  flug = { bild, dunkel, teile };
+  // Die Karte liegt über dem Bild und wird deckend, so entsteht unterwegs keine helle Lücke
+  const karte = seite ? $('seiten') : stuecke[1];
+  if (seite) teile.push(wachse(karte, { transform: hin }, { transform: 'none' }));
+  if (karte) teile.push(blende(karte, { opacity: 0 }, { opacity: 0, offset: .12 }, { opacity: 1, offset: .88 }, { opacity: 1 }));
+  flug = { stuecke: [...stuecke, dunkel], teile, mitKarte: !!vorschau };
   return Promise.allSettled(teile.map(t => t.finished));
 }
 async function zeige(r, von = null) {
-  schliesse?.(); raeumeFlug(); beendeRollen(); quelle = von;
+  schliesse?.(); raeumeFlug(); beendeRollen(); quelle = von; offen = r;
   const nr = ++lauf; weit = false; zurueckZu = document.activeElement;
   $('titel').textContent = r.name; $('seiten').replaceChildren(); $('anzeige').hidden = false; wach(); $('main').inert = true; $('zurueck').focus({ preventScroll: true });
   const gelandet = von && fliege(true);
@@ -940,10 +978,10 @@ async function zeige(r, von = null) {
       if (nr !== lauf) return;
       $('seiten').append(c); passeAn();
       if (i === 1 && flug) {
-        const f = flug, weich = { duration: 180, easing: 'ease-out', fill: 'both' };
-        c.animate([{ opacity: 0 }, { opacity: 1 }], { ...weich, fill: 'none' });
-        f.teile.push(f.bild.animate([{ opacity: 1 }, { opacity: 0 }], weich));
-        f.teile.at(-1).finished.then(() => { if (flug === f) raeumeFlug(); }, () => {});
+        // Die Vorschau steht schon an dieser Stelle: die scharfe Seite ersetzt sie unbemerkt. Sonst weich nachblenden
+        const f = flug, fertig = f.mitKarte ? new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)))
+          : c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FLUG.nachher, easing: 'ease-in-out' }).finished;
+        fertig.then(() => { if (flug === f && !schliesse) raeumeFlug(); }, () => {});
       }
     }
   } catch (e) {
