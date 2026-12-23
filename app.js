@@ -1,4 +1,4 @@
-// Rezepte – Version 2.27
+// Rezepte – Version 2.28
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -223,7 +223,7 @@ function enthaelt(begriff, zutat) {
 /* ---------- Zustand ---------- */
 let R = [];
 const F = { ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), mit: [], ohne: [] };
-const Z = { tab: 'rezepte', gang: { rezepte: new Set(), gang: new Set(['Hauptgang']) }, sort: { rezepte: 'name', gang: 'zeit' } };
+const Z = { tab: 'rezepte', gang: { rezepte: new Set(), gang: new Set(['Hauptgang']) }, sort: { rezepte: 'name', gang: 'zeit' }, balken: erinnere('balken', false) === true };
 // "Was koche ich?" hat dieselbe Auswahl wie der Filter. Beim Start sind alle Filter leer, gemerkt werden nur die Art und der Vorrat
 const alt = erinnere('kochen', {});
 // Der Gang gilt je Art für sich: bei 3 in 1 ist Hauptgang vorgewählt, bei einem Gericht nichts
@@ -313,7 +313,7 @@ function leer() {
 }
 
 /* ---------- Ansichten zeichnen ---------- */
-function zeigeKacheln(id, l) { $(id).className = l.length ? 'raster' : ''; $(id).replaceChildren(...(l.length ? l.map(kachel) : [leer()])); }
+function zeigeKacheln(id, l) { $(id).className = l.length ? 'raster' + (Z.balken ? ' balken' : '') : ''; $(id).replaceChildren(...(l.length ? l.map(kachel) : [leer()])); }
 // Gewählte Filter: Antippen wählt ab
 function filterMarken() {
   const marke = (t, weg) => el('button', { class: 'marke', 'aria-label': `${t} entfernen`, klick: () => { weg(); zeichne(); } }, el('span', {}, t, ikon('x')));
@@ -342,6 +342,7 @@ function zeichne() {
   const rolle = $('gMarken').scrollLeft;
   $('gMarken').replaceChildren(...filterMarken()); $('gMarken').scrollLeft = rolle;
   for (const b of $$('[data-sort]')) b.textContent = Z.sort[b.dataset.sort] === 'name' ? 'A bis Z' : 'Schnellste zuerst';
+  for (const b of $$('[data-ansicht]')) { b.replaceChildren(ikon(Z.balken ? 'kacheln' : 'balken')); b.setAttribute('aria-label', Z.balken ? 'Als Kacheln zeigen' : 'Als Balken zeigen'); }
   if (Z.tab === 'rezepte') {
     const l = auswahl('rezepte');
     $('z-rezepte').textContent = anzahl(l.length); zeigeKacheln('l-rezepte', l);
@@ -634,6 +635,7 @@ for (const b of $$('[data-tab]')) b.addEventListener('click', () => {
 });
 for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => { $('dFilter').showModal(); zeichneFilter(); });
 for (const b of $$('[data-tu=einlesen]')) b.addEventListener('click', () => { melde(''); zaehle(0, 0); $('dEinlesen').showModal(); });
+for (const b of $$('[data-ansicht]')) b.addEventListener('click', () => { Z.balken = !Z.balken; merke('balken', Z.balken); zeichne(); });
 for (const b of $$('[data-sort]')) b.addEventListener('click', () => { const t = b.dataset.sort; Z.sort[t] = Z.sort[t] === 'name' ? 'zeit' : 'name'; zeichne(); });
 for (const b of $$('[data-zu]')) b.addEventListener('click', () => b.closest('dialog').close());
 for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
