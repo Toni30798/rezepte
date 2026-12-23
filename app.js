@@ -1,4 +1,4 @@
-// Rezepte – Version 2.22
+// Rezepte – Version 2.23
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -224,14 +224,9 @@ function enthaelt(begriff, zutat) {
 let R = [];
 const F = { ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), mit: [], ohne: [] };
 const Z = { tab: 'rezepte', suche: '', gang: { rezepte: new Set(), gang: new Set(['Hauptgang']) }, sort: { rezepte: 'name', gang: 'zeit' } };
-// "Was koche ich?" hat dieselbe Auswahl wie der Filter und merkt sie sich; ältere Versionen speicherten Gang und Ernährung als einzelnen Text
-const alt = erinnere('kochen', {}), menge = (v, erlaubt) => new Set(listeVon(v).filter(x => erlaubt.includes(x)));
-const stufe = v => Number.isInteger(v / 10) && v >= 10 && v <= 90 ? v : null;
-const K = {
-  drei: alt.drei === true, gang: menge(alt.gang ?? 'Hauptgang', GAENGE), ern: menge(alt.ern, ERN), protein: alt.protein === true,
-  von: stufe(alt.von), zeit: stufe(alt.zeit), zub: menge(alt.zub, ZUB), vorrat: listeVon(alt.vorrat), ohne: listeVon(alt.ohne),
-};
-if (K.von && K.zeit && K.von >= K.zeit) K.von = null;
+// "Was koche ich?" hat dieselbe Auswahl wie der Filter. Beim Start sind alle Filter leer, gemerkt werden nur die Art und der Vorrat
+const alt = erinnere('kochen', {});
+const K = { drei: alt.drei === true, gang: new Set(), ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), vorrat: listeVon(alt.vorrat), ohne: [] };
 
 const ernPasst = (r, w) => w === r.ern || (w === 'Vegetarisch' && r.ern === 'Vegan');
 // W: Auswahl im Filter (F) oder bei "Was koche ich?" (K). Mit "teil" wird ein Baustein für 3 in 1 geprüft:
@@ -324,7 +319,7 @@ function filterMarken() {
     ...F.ohne.map(o => marke('ohne ' + o, () => { F.ohne = F.ohne.filter(x => x !== o); })),
   ];
 }
-const MODUS = { rezepte: ['buch', 'Rezepte'], gang: ['gang', 'Gang'], kochen: ['stern', 'Kochen'] };
+const MODUS = { rezepte: 'Rezepte', gang: 'Gang', kochen: 'Was koche ich?' };
 function zeichne() {
   for (const t of ['rezepte', 'gang', 'kochen']) $('s-' + t).hidden = Z.tab !== t;
   for (const b of $$('[data-tab]')) b.dataset.tab === Z.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
@@ -333,8 +328,7 @@ function zeichne() {
     b.classList.toggle('an', n > 0); b.setAttribute('aria-label', n ? `Filter, ${n} aktiv` : 'Filter');
     b.replaceChildren(ikon('filter'), ...(n ? [el('u', { text: n })] : []));
   }
-  const [symbol, name] = MODUS[Z.tab];
-  $('modus').replaceChildren(ikon(symbol), name); $('modus').setAttribute('aria-label', `Modus: ${name}. Wechseln`);
+  $('modus').setAttribute('aria-label', `Bereich: ${MODUS[Z.tab]}. Wechseln`); stelleRaupe();
   $('haupt').hidden = Z.tab === 'kochen'; $('kLos').hidden = Z.tab !== 'kochen' || !$('vorschlag').hidden;
   $('sucheWeg').hidden = !Z.suche;
   $('gewaehlt').hidden = !n || Z.tab === 'kochen';
@@ -414,13 +408,13 @@ $('dZutat').addEventListener('close', () => { if ($('zEin').value.trim()) nimmZu
 /* ---------- Was koche ich? ---------- */
 let reihe = [], stelle = 0;
 const kPasst = () => R.filter(r => gangPasst(r, K.gang) && wahlPasst(r, K));
-const kNeu = () => { merke('kochen', { ...K, gang: [...K.gang], ern: [...K.ern], zub: [...K.zub] }); zeichneFragen(); };
+const kNeu = () => { merke('kochen', { drei: K.drei, vorrat: K.vorrat }); zeichneFragen(); };
 // Der Vorrat bleibt beim Zurücksetzen stehen, er ist kein Filter
-const kWeg = () => { K.gang = new Set(['Hauptgang']); K.ern.clear(); K.zub.clear(); K.protein = false; K.von = K.zeit = null; K.ohne = []; kNeu(); };
+const kWeg = () => { K.gang.clear(); K.ern.clear(); K.zub.clear(); K.protein = false; K.von = K.zeit = null; K.ohne = []; kNeu(); };
 function zeichneFragen() {
   segment($('kArt'), [['Ein Gericht', false], ['3 in 1', true]], K.drei, d => { K.drei = d; kNeu(); });
   zeichneWahl('k', K, K.gang, 'vorrat', kNeu);
-  $('kWeg').hidden = !(K.ern.size || K.zub.size || K.protein || zeitSpanne(K) || K.ohne.length || [...K.gang].join() !== 'Hauptgang');
+  $('kWeg').hidden = !(K.gang.size || K.ern.size || K.zub.size || K.protein || zeitSpanne(K) || K.ohne.length);
   if (K.drei) return zeichneDreiKnopf();
   const n = kPasst().length;
   $('kLos').disabled = !n; $('kLos').textContent = n ? `${anzahl(n)} ${n === 1 ? 'passt' : 'passen'}` : R.length ? 'Kein Rezept passt' : 'Noch keine Rezepte';
@@ -525,11 +519,50 @@ $('dTeil').addEventListener('close', () => {
 // Blauen Rahmen nur bei Bedienung mit einer Tastatur zeigen, nicht beim Antippen
 addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.classList.add('tasten'); }, true);
 addEventListener('pointerdown', () => document.documentElement.classList.remove('tasten'), true);
-// Modus-Blase: zieht sich beim Antippen zur Leiste mit den drei Bereichen auf
+// Raupe: der runde Knopf wächst nach oben zu drei Kreisen mit weichen Verengungen und zieht sich nach der Auswahl wieder zusammen
+// kopf: Höhe des obersten Kreises über dem Knopf. Der mittlere ist immer auf halber Höhe, tempo ist die Geschwindigkeit
+const RAUPE = { offen: false, kopf: 0, tempo: 0, zeit: 0, laeuft: false };
+const PERLE = 74, KEHLE = 14, HOCH = 2 * PERLE;
+function stelleRaupe() {
+  const { kopf } = RAUPE, y = [0, kopf / 2, kopf];
+  const auf = Math.min(1, kopf / HOCH), r = 31 + 5 * auf, x = 71, Y = y.map(h => 229 - h), k = r + KEHLE;
+  // Zwischen zwei Kreisen liegt links und rechts je ein Bogen, der beide berührt: so entsteht die Verengung
+  const naht = [0, 1].map(i => { const h = Math.min((y[i + 1] - y[i]) / 2, k - 9); return [r / k * Math.sqrt(k * k - h * h), r / k * h]; });
+  const A = (rad, dreh, px, py) => `A${rad} ${rad} 0 0 ${dreh} ${px.toFixed(2)} ${py.toFixed(2)}`;
+  let d = `M${x} ${Y[0] + r}`;
+  naht.forEach(([b, h], i) => { d += A(r, 0, x + b, Y[i] - h) + A(KEHLE, 1, x + b, Y[i + 1] + h); });
+  d += A(r, 0, x + r, Y[2]) + A(r, 0, x, Y[2] - r) + A(r, 0, x - r, Y[2]);
+  for (const i of [1, 0]) { const [b, h] = naht[i]; d += A(r, 0, x - b, Y[i + 1] + h) + A(KEHLE, 1, x - b, Y[i] - h); }
+  d += A(r, 0, x, Y[0] + r) + 'Z';
+  const [schatten, glas, rand] = $$('.haut>*');
+  for (const s of [schatten.firstChild, rand]) s.firstChild.setAttribute('d', d);
+  schatten.style.clipPath = `path(evenodd, "M-60 -60H260V400H-60Z${d}")`;
+  glas.style.clipPath = $('wahl').style.clipPath = `path("${d}")`;
+  // Die Symbole wandern mit ihren Kreisen nach oben und werden dabei von blass zu kräftig, das aktuelle bleibt immer kräftig
+  ['rezepte', 'gang', 'kochen'].forEach((t, i) => {
+    const p = $$(`.perle[data-tab=${t}]`)[0];
+    p.style.transform = `translateY(${(-y[i]).toFixed(2)}px)`; p.style.opacity = t === Z.tab ? 1 : (auf ** 1.5).toFixed(3);
+  });
+}
+function bewegeRaupe(jetzt) {
+  const R = RAUPE, ziel = R.offen ? HOCH : 0, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  // Feder: fährt weich an, schwingt beim Öffnen leicht nach (nicht bei „Bewegung reduzieren“) und läuft beim Schließen sanft aus
+  const w = R.offen ? 16 : 19, daempfung = R.offen && !still ? .74 : 1;
+  for (let rest = Math.min(40, Math.max(1, jetzt - R.zeit)); rest > 0; rest -= 4) {
+    const dt = Math.min(4, rest) / 1000;
+    R.tempo += ((ziel - R.kopf) * w * w - 2 * daempfung * w * R.tempo) * dt; R.kopf = Math.max(0, R.kopf + R.tempo * dt);
+  }
+  R.zeit = jetzt;
+  if (Math.abs(ziel - R.kopf) < .3 && Math.abs(R.tempo) < 5) { R.kopf = ziel; R.tempo = 0; R.laeuft = false; }
+  else requestAnimationFrame(bewegeRaupe);
+  stelleRaupe();
+}
 function modusOffen(offen) {
   $('unten').classList.toggle('offen', offen); $('modus').setAttribute('aria-expanded', String(offen));
-  $('wahl').inert = !offen; $('main').inert = offen;
+  $('wahl').inert = !offen; $('main').inert = offen; $('modus').inert = offen;
   (offen ? $$('[aria-current=page]', $('wahl'))[0] : $('modus'))?.focus({ preventScroll: true });
+  RAUPE.offen = offen;
+  if (!RAUPE.laeuft) { RAUPE.laeuft = true; RAUPE.zeit = performance.now(); requestAnimationFrame(bewegeRaupe); }
 }
 $('modus').addEventListener('click', () => modusOffen(true));
 $('schleier').addEventListener('click', () => modusOffen(false));
