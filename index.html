@@ -161,6 +161,8 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 .texte{touch-action:pan-y;display:flex;flex-wrap:wrap;align-content:flex-start;gap:0 14px;max-height:80px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .texte button{display:flex;align-items:center;gap:5px;min-height:32px;max-width:100%;font-size:15px}
 .texte span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.texte .ic{width:12px;height:12px;stroke-width:2.6;color:var(--le)}
+/* Fünf Gänge in einer Zeile */
+#segGang button,#kGang button,#dFilter #fGang .chip{padding:0 3px;font-size:clamp(10.500px,3.33vw,14.500px)}#dFilter #fGang{gap:4px}@media (max-width:350px){#dFilter #fGang{gap:3px}#dFilter #fGang .chip{padding:0 2px}}
 @media (max-height:740px){#dFilter .innen{padding-top:7px;padding-bottom:10px}#dFilter .griff{margin-bottom:0}#dFilter .bk{margin-bottom:4px}#dFilter .box{padding:10px 12px;margin-bottom:8px}#dFilter .fr+.fr{margin-top:10px}#dFilter .fr>b{margin-bottom:5px}#dFilter .chip{min-height:36px}#dFilter .symbole .chip{min-height:52px;gap:2px}#dFilter small{margin-top:7px}.texte{max-height:48px}#dFilter .gross{min-height:48px}}
 @media (max-width:350px){#dFilter .reihe{gap:4px}#dFilter .symbole .chip{padding:0 3px;font-size:9px}.skala{font-size:10.500px}}
 @media (max-height:600px){#dFilter .bk{margin-bottom:0}.griff{display:none}.texte{max-height:32px}#dFilter .chip{min-height:32px}#dFilter .symbole .chip{min-height:42px;gap:1px}#dFilter .fr+.fr{margin-top:7px}#dFilter .fr>b{font-size:15px;margin-bottom:3px}#dFilter small{font-size:11px;margin-top:5px}#dFilter .box{padding:8px 12px;margin-bottom:6px}#dFilter .gross{min-height:44px}}
@@ -311,7 +313,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.18. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.19. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
