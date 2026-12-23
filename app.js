@@ -495,7 +495,7 @@ function tausche(i) {
 }
 // Zuordnung von Hand berichtigen
 function ordneZu(t) {
-  const male = () => teilListe(t, 'Antippen ändert die Zuordnung.', R.filter(r => !r.gang.length || r.gang.some(g => g !== 'Dessert') || teilVon(r)).sort((a, b) => (teilVon(b) === t) - (teilVon(a) === t) || SORT.name(a, b)), r => teilVon(r) === t, r => {
+  const male = () => teilListe(t, 'Antippen ändert die Zuordnung.', R.filter(r => !r.gang.length || r.gang.some(g => !['Dessert', 'Backen'].includes(g)) || teilVon(r)).sort((a, b) => (teilVon(b) === t) - (teilVon(a) === t) || SORT.name(a, b)), r => teilVon(r) === t, r => {
     eigeneTeile[r.k.datei] = teilVon(r) === t ? '' : t; merke('bausteine', eigeneTeile); zeichneFragen(); male();
   });
   male(); $('dTeil').showModal();
