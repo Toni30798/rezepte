@@ -224,14 +224,9 @@ function enthaelt(begriff, zutat) {
 let R = [];
 const F = { ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), mit: [], ohne: [] };
 const Z = { tab: 'rezepte', suche: '', gang: { rezepte: new Set(), gang: new Set(['Hauptgang']) }, sort: { rezepte: 'name', gang: 'zeit' } };
-// "Was koche ich?" hat dieselbe Auswahl wie der Filter und merkt sie sich; ältere Versionen speicherten Gang und Ernährung als einzelnen Text
-const alt = erinnere('kochen', {}), menge = (v, erlaubt) => new Set(listeVon(v).filter(x => erlaubt.includes(x)));
-const stufe = v => Number.isInteger(v / 10) && v >= 10 && v <= 90 ? v : null;
-const K = {
-  drei: alt.drei === true, gang: menge(alt.gang ?? 'Hauptgang', GAENGE), ern: menge(alt.ern, ERN), protein: alt.protein === true,
-  von: stufe(alt.von), zeit: stufe(alt.zeit), zub: menge(alt.zub, ZUB), vorrat: listeVon(alt.vorrat), ohne: listeVon(alt.ohne),
-};
-if (K.von && K.zeit && K.von >= K.zeit) K.von = null;
+// "Was koche ich?" hat dieselbe Auswahl wie der Filter. Beim Start sind alle Filter leer, gemerkt werden nur die Art und der Vorrat
+const alt = erinnere('kochen', {});
+const K = { drei: alt.drei === true, gang: new Set(), ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), vorrat: listeVon(alt.vorrat), ohne: [] };
 
 const ernPasst = (r, w) => w === r.ern || (w === 'Vegetarisch' && r.ern === 'Vegan');
 // W: Auswahl im Filter (F) oder bei "Was koche ich?" (K). Mit "teil" wird ein Baustein für 3 in 1 geprüft:
@@ -413,13 +408,13 @@ $('dZutat').addEventListener('close', () => { if ($('zEin').value.trim()) nimmZu
 /* ---------- Was koche ich? ---------- */
 let reihe = [], stelle = 0;
 const kPasst = () => R.filter(r => gangPasst(r, K.gang) && wahlPasst(r, K));
-const kNeu = () => { merke('kochen', { ...K, gang: [...K.gang], ern: [...K.ern], zub: [...K.zub] }); zeichneFragen(); };
+const kNeu = () => { merke('kochen', { drei: K.drei, vorrat: K.vorrat }); zeichneFragen(); };
 // Der Vorrat bleibt beim Zurücksetzen stehen, er ist kein Filter
-const kWeg = () => { K.gang = new Set(['Hauptgang']); K.ern.clear(); K.zub.clear(); K.protein = false; K.von = K.zeit = null; K.ohne = []; kNeu(); };
+const kWeg = () => { K.gang.clear(); K.ern.clear(); K.zub.clear(); K.protein = false; K.von = K.zeit = null; K.ohne = []; kNeu(); };
 function zeichneFragen() {
   segment($('kArt'), [['Ein Gericht', false], ['3 in 1', true]], K.drei, d => { K.drei = d; kNeu(); });
   zeichneWahl('k', K, K.gang, 'vorrat', kNeu);
-  $('kWeg').hidden = !(K.ern.size || K.zub.size || K.protein || zeitSpanne(K) || K.ohne.length || [...K.gang].join() !== 'Hauptgang');
+  $('kWeg').hidden = !(K.gang.size || K.ern.size || K.zub.size || K.protein || zeitSpanne(K) || K.ohne.length);
   if (K.drei) return zeichneDreiKnopf();
   const n = kPasst().length;
   $('kLos').disabled = !n; $('kLos').textContent = n ? `${anzahl(n)} ${n === 1 ? 'passt' : 'passen'}` : R.length ? 'Kein Rezept passt' : 'Noch keine Rezepte';
@@ -540,7 +535,7 @@ function stelleRaupe() {
   for (const i of [1, 0]) { const [b, h] = naht[i]; d += A(r, 0, x - b, Y[i + 1] + h) + A(KEHLE, 1, x - b, Y[i] - h); }
   d += A(r, 0, x, Y[0] + r) + 'Z';
   const [schatten, glas, rand] = $$('.haut>*');
-  for (const s of [schatten, rand]) s.firstChild.setAttribute('d', d);
+  for (const s of [schatten.firstChild, rand]) s.firstChild.setAttribute('d', d);
   schatten.style.clipPath = `path(evenodd, "M-60 -60H260V400H-60Z${d}")`;
   glas.style.clipPath = $('wahl').style.clipPath = `path("${d}")`;
   // Die Symbole wandern mit ihren Kreisen nach oben und werden dabei von blass zu kräftig, das aktuelle bleibt immer kräftig

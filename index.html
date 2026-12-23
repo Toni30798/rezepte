@@ -112,7 +112,7 @@ body:has(#gewaehlt:not([hidden])){--streifen:48px}
 .raupe{flex:none;width:62px;position:relative;z-index:1}
 .haut,#wahl{position:absolute;left:-40px;bottom:-40px;width:142px;height:300px;pointer-events:none}
 .haut>*{position:absolute;inset:0;width:100%;height:100%}
-.haut .hs path{fill:var(--schatten);filter:blur(13px);transform:translateY(8px)}
+.haut .hs svg{display:block;width:100%;height:100%;overflow:visible;fill:var(--schatten);filter:blur(13px);transform:translateY(8px)}
 .haut .hg{background:var(--leiste);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8)}
 .haut .hr{fill:none;stroke:var(--rand)}
 #modus{position:absolute;inset:0;border-radius:50%}
@@ -181,6 +181,15 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 @media (max-width:350px){.auswahl .reihe{gap:4px}.auswahl .symbole .chip{padding:0 3px;font-size:9px}.skala{font-size:10.500px}}
 @media (max-height:600px){#dFilter .bk{margin-bottom:0}.griff{display:none}.texte{max-height:32px}.auswahl .chip{min-height:32px}.auswahl .symbole .chip{min-height:42px;gap:1px}.auswahl .fr+.fr{margin-top:7px}.auswahl .fr>b{font-size:15px;margin-bottom:3px}.auswahl small{font-size:11px;margin-top:5px}.auswahl .box{padding:8px 12px;margin-bottom:6px}#dFilter .gross{min-height:44px}}
 .vorschlaege{display:none}
+/* "Was koche ich?" füllt genau den Platz bis über den Knopf unten: die Abstände geben nach, bevor gescrollt werden muss */
+main:has(#s-kochen:not([hidden]) #fragen:not([hidden])){padding-bottom:calc(var(--unten) + 74px)}
+@media (max-width:899px),(orientation:portrait),(max-height:599px){
+#fragen:not([hidden]){display:flex;flex-direction:column;min-height:calc(100dvh - env(safe-area-inset-top) - 14px - var(--unten) - 74px)}
+#fragen .kopf{min-height:44px;margin-bottom:6px}#kArt{margin-bottom:10px}
+#fragen>.box{padding:11px 14px;margin-bottom:10px}#fragen>.box:last-child{margin-bottom:0}#fragen .fr+.fr{margin-top:8px}#fragen .fr>b{margin-bottom:6px}#fragen small{margin-top:4px}
+#fragen>.box:nth-child(3){flex:1 1 auto;max-height:445px;display:flex;flex-direction:column;justify-content:space-between}
+}
+@media (max-width:899px) and (max-height:700px){#fragen .kopf{min-height:38px}#fragen h1{font-size:28px}#kArt{margin-bottom:7px}#kArt button{min-height:32px}#fragen .symbole .chip{min-height:46px}#kWeg{width:38px;height:38px}}
 /* iPad quer: Kacheln über die ganze Breite, Filter links und Zutaten rechts. iPhone bleibt unberührt */
 @media (orientation:landscape) and (min-width:900px) and (min-height:600px){
 main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-right:max(32px,env(safe-area-inset-right))}
@@ -285,7 +294,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 <div class="unten" id="unten">
   <div class="gewaehlt glas" id="gewaehlt" hidden><div id="gMarken" role="group" aria-label="Gewählte Filter"></div><button id="gWeg" aria-label="Alle Filter zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button></div>
   <div class="raupe">
-    <div class="haut" aria-hidden="true"><svg class="hs"><path/></svg><div class="hg"></div><svg class="hr"><path/></svg></div>
+    <div class="haut" aria-hidden="true"><div class="hs"><svg><path/></svg></div><div class="hg"></div><svg class="hr"><path/></svg></div>
     <button id="modus" aria-expanded="false" aria-controls="wahl"></button>
     <nav id="wahl" aria-label="Bereiche" inert>
       <button class="perle" data-tab="kochen" aria-label="Was koche ich?"><svg class="ic"><use href="#i-stern"/></svg><span class="lang">Was koche<br>ich?</span><span class="kurz">Kochen</span></button>
