@@ -542,12 +542,16 @@ function stelleRaupe() {
   const [schatten, glas, rand] = $$('.haut>*');
   for (const s of [schatten, rand]) s.firstChild.setAttribute('d', d);
   schatten.style.clipPath = `path(evenodd, "M-60 -60H260V400H-60Z${d}")`;
-  glas.style.clipPath = `path("${d}")`;
-  ['rezepte', 'gang', 'kochen'].forEach((t, i) => {
-    const p = $$(`.perle[data-tab=${t}]`)[0];
-    p.style.transform = `translateY(${-y[i].toFixed(2)}px)`;
-    p.style.opacity = t === Z.tab ? 1 : Math.min(1, Math.max(0, ((i ? y[i] - y[i - 1] : y[1]) / PERLE - .62) / .3));
-  });
+  glas.style.clipPath = $('wahl').style.clipPath = `path("${d}")`;
+  // Das Symbol des aktuellen Bereichs und das oberste wandern mit. Die anderen stehen schon an ihrem Platz, werden vom Umriss freigegeben und von blass zu kräftig
+  const platz = { rezepte: 0, gang: 1, kochen: 2 }, hier = y[platz[Z.tab]];
+  for (const p of $$('.perle')) {
+    const i = platz[p.dataset.tab], aktiv = p.dataset.tab === Z.tab, hoch = aktiv || i === 2 ? y[i] : i * PERLE;
+    // Nie zwei Symbole übereinander: blass bleiben, solange ein wanderndes zu nah ist
+    const abstand = Math.min(Math.abs(hoch - hier), i === 2 ? hoch - PERLE : PERLE);
+    p.style.transform = `translateY(${(-hoch).toFixed(2)}px)`;
+    p.style.opacity = aktiv ? 1 : (auf ** 1.5 * Math.min(1, Math.max(0, (abstand - 20) / 40))).toFixed(3);
+  }
 }
 function bewegeRaupe(jetzt) {
   const R = RAUPE, ziel = R.offen ? HOCH : 0, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
