@@ -552,7 +552,7 @@ function stelleRaupe() {
 function bewegeRaupe(jetzt) {
   const R = RAUPE, ziel = R.offen ? HOCH : 0, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   // Feder: fährt weich an, schwingt beim Öffnen leicht nach (nicht bei „Bewegung reduzieren“) und läuft beim Schließen sanft aus
-  const w = R.offen ? 9.5 : 12, daempfung = R.offen && !still ? .74 : 1;
+  const w = R.offen ? 16 : 19, daempfung = R.offen && !still ? .74 : 1;
   for (let rest = Math.min(40, Math.max(1, jetzt - R.zeit)); rest > 0; rest -= 4) {
     const dt = Math.min(4, rest) / 1000;
     R.tempo += ((ziel - R.kopf) * w * w - 2 * daempfung * w * R.tempo) * dt; R.kopf = Math.max(0, R.kopf + R.tempo * dt);
