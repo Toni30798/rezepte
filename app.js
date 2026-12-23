@@ -872,6 +872,70 @@ function wach() {
 document.addEventListener('visibilitychange', pruefeWach);
 $('anzeige').addEventListener('pointerdown', wach);
 
+/* ---------- Einkaufen: Zutaten an die App Pon senden ---------- */
+// Der Kurzbefehl „Rezept an Pon“ bekommt alle Artikel als Wörterbuch und trägt sie nacheinander in Pon ein
+const KURZBEFEHL = 'Rezept an Pon';
+const BRUCH = { '½': .5, '¼': .25, '¾': .75, '⅓': 1 / 3, '⅔': 2 / 3 };
+let korb = [], korbRezept = null;
+// "100 g" → Zahl und Einheit. Küchenmaße (EL, Prise, n. B.) taugen nicht zum Einkaufen
+function leseMenge(text) {
+  const m = txt(text).match(/^(?:ca\.\s*)?(\d+(?:[.,]\d+)?)?\s*([½¼¾⅓⅔])?\s*(.*)$/), wert = m && (m[1] || m[2]) ? parseFloat((m[1] || '0').replace(',', '.')) + (BRUCH[m[2]] || 0) : null;
+  const einheit = m ? m[3].trim() : '';
+  return { wert, einheit, kueche: !wert || /^(el|tl|prisen?|msp\.?|schuss|spritzer|tropfen|handvoll|tassen?)\b/i.test(einheit) };
+}
+const mengeText = ({ wert, einheit }) => [String(Math.round(wert * 100) / 100).replace('.', ','), einheit].filter(Boolean).join(' ');
+// Gleiche Zutaten eines Rezepts zusammenfassen. Eigene Angaben gelten für dieses Rezept und bleiben gemerkt
+function korbVon(r) {
+  const liste = new Map(), eigen = erinnere('einkauf', {})[r.k.datei] || {};
+  for (const z of Array.isArray(r.k.daten?.zutaten) ? r.k.daten.zutaten : []) {
+    const name = txt(z?.name), id = zutatSchluessel(name);
+    if (!name) continue;
+    if (!liste.has(id)) liste.set(id, { id, name, mengen: [] });
+    liste.get(id).mengen.push(txt(z.menge));
+  }
+  return [...liste.values()].map(({ id, name, mengen }) => {
+    const m = mengen.map(leseMenge), kaufbar = m.filter(x => !x.kueche), gleich = kaufbar.every(x => x.einheit === kaufbar[0].einheit);
+    const menge = !kaufbar.length ? '' : gleich ? mengeText({ wert: kaufbar.reduce((s, x) => s + x.wert, 0), einheit: kaufbar[0].einheit }) : kaufbar.map(mengeText).join(' + ');
+    const vorrat = !kaufbar.length || istBasis(name);
+    return { id, name, menge, eig: '', rezept: mengen.filter(Boolean).join(' + '), vorrat, an: !vorrat, offen: false, ...eigen[id] };
+  });
+}
+function merkeKorb(z) {
+  const e = erinnere('einkauf', {});
+  (e[korbRezept.k.datei] ||= {})[z.id] = { menge: z.menge, eig: z.eig }; merke('einkauf', e);
+}
+function korbZeile(z) {
+  const unter = el('small'), felder = el('div', { class: 'felder', hidden: !z.offen });
+  const male = () => { unter.textContent = [z.menge || (z.rezept && `im Rezept ${z.rezept}`), z.eig].filter(Boolean).join(' · ') || 'ohne Menge'; };
+  const feld = (name, k, platz) => {
+    const i = el('input', { type: 'text', value: z[k], placeholder: platz, autocomplete: 'off', enterkeyhint: 'done', maxlength: 60 });
+    i.addEventListener('input', () => { z[k] = i.value.trim(); male(); merkeKorb(z); });
+    i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
+    return el('label', {}, name, i);
+  };
+  const hak = el('button', { class: 'hak', role: 'checkbox', 'aria-checked': String(z.an), 'aria-label': z.name, klick: () => { z.an = !z.an; hak.setAttribute('aria-checked', String(z.an)); zaehleKorb(); } }, el('i', {}, ikon('ok')));
+  const was = el('button', { class: 'was', 'aria-expanded': String(z.offen), klick: () => { z.offen = !z.offen; felder.hidden = !z.offen; was.setAttribute('aria-expanded', String(z.offen)); } }, el('span', {}, el('b', { text: z.name }), unter), ikon('vor'));
+  felder.append(feld('Menge', 'menge', 'z. B. 200 g'), feld('Eigenschaften', 'eig', 'z. B. in Scheiben, light'));
+  male();
+  return el('div', { class: 'art' }, el('div', {}, hak, was), felder);
+}
+function zaehleKorb() {
+  const n = korb.filter(z => z.an).length;
+  $('anPon').textContent = n ? `${n} Artikel an Pon senden` : 'Nichts ausgewählt'; $('anPon').disabled = !n;
+}
+$('korb').addEventListener('click', () => {
+  if (!korbRezept) return;
+  korb = korbVon(korbRezept);
+  const teil = (titel, l) => l.length ? [el('h3', { text: titel }), el('div', { class: 'box' }, ...l.map(korbZeile))] : [];
+  $('einkaufListe').replaceChildren(...teil('Einkaufen', korb.filter(z => !z.vorrat)), ...teil('Meist im Haus', korb.filter(z => z.vorrat)));
+  zaehleKorb(); $('dEinkauf').showModal(); $('dEinkauf').scrollTop = 0;
+});
+$('anPon').addEventListener('click', () => {
+  const artikel = korb.filter(z => z.an).map(z => ({ produkt: z.name, menge: z.menge, eigenschaften: z.eig }));
+  $('dEinkauf').close();
+  location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(KURZBEFEHL)}&input=text&text=${encodeURIComponent(JSON.stringify({ artikel }))}`;
+});
+
 /* ---------- Karte anzeigen ---------- */
 let weit = false, lauf = 0, zurueckZu = null;
 function passeAn(px = .5, py = .5) {
@@ -929,6 +993,7 @@ function fliege(auf) {
 async function zeige(r, von = null) {
   schliesse?.(); raeumeFlug(); beendeRollen(); quelle = von;
   const nr = ++lauf; weit = false; zurueckZu = document.activeElement;
+  korbRezept = r; $('korb').hidden = !r.zutaten.length;
   $('titel').textContent = r.name; $('seiten').replaceChildren(); $('anzeige').hidden = false; wach(); $('main').inert = true; $('zurueck').focus({ preventScroll: true });
   const gelandet = von && fliege(true);
   let pdf;

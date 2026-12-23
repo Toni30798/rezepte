@@ -241,6 +241,15 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .leiste b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}.leiste>:last-child{justify-self:end}
 .leiste .fbtn{padding:0 16px}
 .blatt{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.leiste .rechts{display:flex;gap:8px}
+/* Einkaufen: Zutaten abhaken, Menge und Eigenschaften ergänzen, an Pon senden */
+#dEinkauf .innen{padding-bottom:0}#dEinkauf h3{font-size:15px;color:var(--le);font-weight:600;margin:16px 6px 6px}#dEinkauf .box{padding:2px 14px;margin:0}
+.art+.art{border-top:1px solid var(--li)}.art>div:first-child{display:flex;align-items:center;gap:10px}
+.art .hak{width:44px;height:52px;margin-left:-9px;display:grid;place-items:center;flex:none}.art .hak i{width:25px;height:25px;border-radius:50%;border:2px solid var(--li);display:grid;place-items:center;color:#fff}.art .hak .ic{width:17px;height:17px;stroke-width:3;opacity:0}
+.art .hak[aria-checked=true] i{background:var(--akf);border-color:var(--akf)}.art .hak[aria-checked=true] .ic{opacity:1}
+.art .was{flex:1;min-width:0;min-height:52px;text-align:left;display:flex;align-items:center;gap:8px}.art .was span{flex:1;min-width:0}.art .was b{display:block;font-weight:600}.art .was small{display:block;color:var(--le);font-size:14px;overflow-wrap:anywhere}.art .was .ic{width:18px;height:18px;color:var(--le);transition:transform .2s}.art .was[aria-expanded=true] .ic{transform:rotate(90deg)}
+.art .felder{display:grid;grid-template-columns:2fr 3fr;gap:8px;padding:0 0 12px 45px}.art label{font-size:13px;color:var(--le);min-width:0}.art input{display:block;width:100%;margin-top:3px;height:44px;border:0;border-radius:14px;padding:0 12px;background:var(--fu);color:var(--tx);font:inherit;font-size:16px;outline:0}.tasten .art input:focus-visible{outline:3px solid #3f86d8}
+.senden{position:sticky;bottom:0;background:linear-gradient(transparent,var(--blatt) 18px);padding:22px 0 calc(16px + env(safe-area-inset-bottom) / 2)}.senden .gross:disabled{opacity:.45}
 #seiten{margin:auto;display:grid;gap:8px;flex:none}canvas{display:block;background:#fff;border-radius:6px;box-shadow:0 2px 14px var(--schatten)}
 </style>
 </head>
@@ -274,6 +283,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-wurf" viewBox="0 0 24 24"><path d="M4 7h3.500l8 10H20M4 17h3.500l2.200-2.800M13.500 9.200 15.500 7H20M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></symbol>
 <symbol id="i-tausch" viewBox="0 0 24 24"><path d="M4.500 8.500h14M15 5l3.500 3.500L15 12M19.500 15.500h-14M9 12l-3.500 3.500L9 19"/></symbol>
+<symbol id="i-korb" viewBox="0 0 24 24"><path d="M3 4.500h2.300l2.300 10.700h10l2.100-7.700H6"/><circle cx="9" cy="19" r="1.300"/><circle cx="16.500" cy="19" r="1.300"/></symbol>
 <symbol id="i-leer" viewBox="0 0 24 24"></symbol>
 </defs></svg>
 <div class="grund"></div>
@@ -376,8 +386,14 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.29</div></div>
 </div></dialog>
 
+<dialog id="dEinkauf" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
+  <div class="bk"><span></span><b id="tEinkauf">Einkaufen</b><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div id="einkaufListe"></div>
+  <div class="senden"><button class="gross" id="anPon"></button></div>
+</div></dialog>
+
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
-  <div class="leiste"><button class="rund" id="zurueck" aria-label="Zurück"><svg class="ic"><use href="#i-zurueck"/></svg></button><b id="titel"></b><button class="fbtn" id="zoom">Größer</button></div>
+  <div class="leiste"><button class="rund" id="zurueck" aria-label="Zurück"><svg class="ic"><use href="#i-zurueck"/></svg></button><b id="titel"></b><span class="rechts"><button class="rund" id="korb" aria-label="Einkaufen"><svg class="ic"><use href="#i-korb"/></svg></button><button class="fbtn" id="zoom">Größer</button></span></div>
   <div class="blatt" id="blatt"><div id="seiten"></div></div>
 </div>
 <noscript>Diese Seite braucht JavaScript. Öffne sie über ihre Internetadresse in Safari, nicht aus der Dateien-App.</noscript>
