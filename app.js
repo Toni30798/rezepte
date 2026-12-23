@@ -1,4 +1,4 @@
-// Rezepte – Version 2.21
+// Rezepte – Version 2.22
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -419,10 +419,9 @@ const kNeu = () => { merke('kochen', { ...K, gang: [...K.gang], ern: [...K.ern],
 const kWeg = () => { K.gang = new Set(['Hauptgang']); K.ern.clear(); K.zub.clear(); K.protein = false; K.von = K.zeit = null; K.ohne = []; kNeu(); };
 function zeichneFragen() {
   segment($('kArt'), [['Ein Gericht', false], ['3 in 1', true]], K.drei, d => { K.drei = d; kNeu(); });
-  $('kGangBox').hidden = K.drei; $('kTeileBox').hidden = !K.drei;
   zeichneWahl('k', K, K.gang, 'vorrat', kNeu);
-  $('kWeg').hidden = !(K.ern.size || K.zub.size || K.protein || zeitSpanne(K) || K.ohne.length || (!K.drei && [...K.gang].join() !== 'Hauptgang'));
-  if (K.drei) return zeichneTeile();
+  $('kWeg').hidden = !(K.ern.size || K.zub.size || K.protein || zeitSpanne(K) || K.ohne.length || [...K.gang].join() !== 'Hauptgang');
+  if (K.drei) return zeichneDreiKnopf();
   const n = kPasst().length;
   $('kLos').disabled = !n; $('kLos').textContent = n ? `${anzahl(n)} ${n === 1 ? 'passt' : 'passen'}` : R.length ? 'Kein Rezept passt' : 'Noch keine Rezepte';
 }
@@ -463,33 +462,35 @@ $('kLos').addEventListener('click', losGehts);
 
 /* ---------- 3 in 1 ---------- */
 let kombi = [];
-const teilPasst = t => R.filter(r => teilVon(r) === t && wahlPasst(r, K, t));
+// Beilagen ohne eigenen Gang in der App und von Hand zugeordnete Rezepte gehören zum Hauptgang
+const teilGang = r => gangPasst(r, K.gang) || (K.gang.has('Hauptgang') && (r.k.datei in eigeneTeile || !r.gang.some(g => GAENGE.includes(g))));
+const teilPasst = t => R.filter(r => teilVon(r) === t && teilGang(r) && wahlPasst(r, K, t));
+const teilDa = t => R.some(r => teilVon(r) === t);
 // Zufällig, mit Vorrat zuerst das, wofür am wenigsten fehlt; "nicht" möglichst vermeiden
 function zieheTeil(t, nicht = null) {
   const l = teilPasst(t), andere = l.filter(r => r !== nicht), wahl = (andere.length ? andere : l).map(r => ({ r, f: K.vorrat.length && !nicht ? vergleiche(r).fehlt.length : 0, z: Math.random() }));
-  return wahl.sort((a, b) => a.f - b.f || a.z - b.z)[0].r;
+  return wahl.sort((a, b) => a.f - b.f || a.z - b.z)[0]?.r ?? null;
 }
-function zeichneTeile() {
-  $('kTeile').replaceChildren(...TEILE.map(t => {
-    const n = teilPasst(t).length, c = symbolChip(t, false, () => ordneZu(t));
-    c.removeAttribute('aria-pressed'); // öffnet ein Fenster, ist kein Schalter
-    c.append(el('span', { class: n ? 'anz' : 'fehlt', text: n ? anzahl(n) : R.some(r => teilVon(r) === t) ? 'keins passt' : 'noch keins' }));
-    return c;
-  }));
+// Fehlt ein Baustein, führt der Knopf trotzdem weiter: dort lässt sich ein Rezept zuordnen
+function zeichneDreiKnopf() {
   const fehlt = TEILE.filter(t => !teilPasst(t).length);
-  $('kLos').disabled = fehlt.length > 0;
-  $('kLos').textContent = !fehlt.length ? 'Kombi vorschlagen' : fehlt.length === 3 ? 'Noch keine Bausteine' : `Es fehlt: ${fehlt.join(' und ')}`;
+  $('kLos').disabled = !R.length;
+  $('kLos').textContent = !R.length ? 'Noch keine Rezepte' : !fehlt.length ? 'Kombi vorschlagen' : !TEILE.some(teilDa) ? 'Bausteine festlegen' : fehlt.length === 3 ? 'Keine Kombi passt' : `Es fehlt: ${fehlt.join(' und ')}`;
 }
-const kombiKachel = (r, i, tausch) => el('div', { class: 'teil' },
+function fehltKachel(i) {
+  const t = TEILE[i];
+  return el('div', { class: 'teil fehlt' }, el('button', { class: 'auf', klick: () => ordneZu(t) }, el('div', { class: 'bild ohne' }, ernIkon(t)), el('div', {}, el('small', { text: t }), el('b', { text: teilDa(t) ? 'Keins passt zu den Filtern' : 'Noch kein Rezept' }), el('span', { class: 'zt', text: 'Rezept zuordnen' }))));
+}
+const kombiKachel = (r, i, tausch) => !r ? fehltKachel(i) : el('div', { class: 'teil' },
   el('button', { class: 'auf', klick: () => zeige(r) }, bildVon(r), el('div', {}, el('small', { text: TEILE[i] }), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)))),
-  tausch && teilPasst(TEILE[i]).length > 1 ? el('button', { class: 'tausch', 'aria-label': `${TEILE[i]} tauschen`, klick: () => tausche(i) }, ikon('tausch'), el('span', { text: 'Tauschen' })) : null);
+  tausch ? el('button', { class: 'tausch', 'aria-label': `${TEILE[i]} tauschen`, klick: () => tausche(i) }, ikon('tausch'), el('span', { text: 'Tauschen' })) : null);
 const kombiKopf = (titel, nach) => el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück', klick: nach }, ikon('zurueck')), el('b', { text: titel, role: 'status' }), el('span', { style: 'width:44px' }));
 function zeichneKombi() {
-  const mit = K.vorrat.length > 0, fehlt = [...new Set(kombi.flatMap(r => vergleiche(r).fehlt))];
+  const mit = K.vorrat.length > 0, fehlt = [...new Set(kombi.filter(Boolean).flatMap(r => vergleiche(r).fehlt))], ganz = kombi.every(Boolean);
   $('vorschlag').replaceChildren(kombiKopf('Vorschlag 3 in 1', zuFragen),
     el('div', { class: 'teile' }, ...kombi.map((r, i) => kombiKachel(r, i, true))),
-    mit ? el('p', { class: 'dazu', text: fehlt.length ? `Fehlt noch: ${fehlt.join(', ')}` : 'Alles da, du kannst sofort loslegen.' }) : '',
-    el('div', { class: 'knoepfe' }, el('button', { class: 'gross', text: 'Das koche ich', klick: zeichneFertig }),
+    mit && ganz ? el('p', { class: 'dazu', text: fehlt.length ? `Fehlt noch: ${fehlt.join(', ')}` : 'Alles da, du kannst sofort loslegen.' }) : '',
+    el('div', { class: 'knoepfe' }, ganz ? el('button', { class: 'gross', text: 'Das koche ich', klick: zeichneFertig }) : '',
       TEILE.some(t => teilPasst(t).length > 1) ? el('button', { class: 'zweit', klick: () => { kombi = TEILE.map((t, i) => zieheTeil(t, kombi[i])); zeichneKombi(); } }, ikon('wurf'), 'Andere Kombi') : ''));
   zeigeVorschlag(zuFragen, true);
 }
@@ -503,16 +504,22 @@ function teilListe(titel, hinweis, liste, zeichen, klick) {
     el('b', { text: r.name }), el('span', { text: zeitPaar(r) || '' }), ikon(zeichen(r) ? 'ok' : 'leer'))));
 }
 function tausche(i) {
-  teilListe(`${TEILE[i]} tauschen`, '', teilPasst(TEILE[i]).sort(SORT.name), r => r === kombi[i], r => { kombi[i] = r; $('dTeil').close(); zeichneKombi(); });
+  teilListe(`${TEILE[i]} tauschen`, '', teilPasst(TEILE[i]).sort(SORT.name), r => r === kombi[i], r => { kombi[i] = r; $('dTeil').close(); });
+  $('teilMehr').hidden = false; $('teilMehr').onclick = () => ordneZu(TEILE[i]);
   $('dTeil').showModal();
 }
 // Zuordnung von Hand berichtigen
 function ordneZu(t) {
   const male = () => teilListe(t, 'Antippen ändert die Zuordnung.', R.filter(r => !r.gang.length || r.gang.some(g => !['Dessert', 'Backen'].includes(g)) || teilVon(r)).sort((a, b) => (teilVon(b) === t) - (teilVon(a) === t) || SORT.name(a, b)), r => teilVon(r) === t, r => {
-    eigeneTeile[r.k.datei] = teilVon(r) === t ? '' : t; merke('bausteine', eigeneTeile); zeichneFragen(); male();
+    eigeneTeile[r.k.datei] = teilVon(r) === t ? '' : t; merke('bausteine', eigeneTeile); male();
   });
-  male(); $('dTeil').showModal();
+  male(); $('teilMehr').hidden = true; if (!$('dTeil').open) $('dTeil').showModal();
 }
+// Danach die Kombi auffrischen: was noch passt, bleibt stehen
+$('dTeil').addEventListener('close', () => {
+  kombi = TEILE.map((t, i) => kombi[i] && teilPasst(t).includes(kombi[i]) ? kombi[i] : zieheTeil(t));
+  zeichneFragen(); zeichneKombi();
+});
 
 /* ---------- Bedienung ---------- */
 // Blauen Rahmen nur bei Bedienung mit einer Tastatur zeigen, nicht beim Antippen
