@@ -31,7 +31,7 @@ body{color:var(--tx);font:16px/1.35 -apple-system,system-ui,sans-serif;min-heigh
 main{overflow-x:clip;max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) calc(var(--unten) + 92px + var(--streifen,0px)) max(18px,env(safe-area-inset-left))}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0;text-align:inherit}
-:focus-visible{outline:3px solid #3f86d8;outline-offset:2px}
+:focus-visible{outline:0}.tasten :focus-visible{outline:3px solid #3f86d8;outline-offset:2px}
 .ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .kopf{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;margin-bottom:14px}
 h1{font-size:33px;letter-spacing:-.025em;line-height:1.1}
@@ -41,7 +41,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .such{display:flex;gap:8px;align-items:center;height:48px;border-radius:24px;padding:0 6px 0 15px;background:var(--fu);color:var(--le)}
 .such input{flex:1;min-width:0;border:0;background:none;outline:0;height:100%;font-size:17px;color:var(--tx);-webkit-appearance:none;appearance:none}
 .such input::placeholder{color:var(--le);opacity:1}.such input::-webkit-search-cancel-button{display:none}
-.such:focus-within{outline:3px solid #3f86d8}
+.tasten .such:focus-within{outline:3px solid #3f86d8}
 .such button{width:36px;height:36px;display:grid;place-items:center}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:40px;padding:0 15px;border-radius:20px;display:inline-flex;gap:5px;align-items:center;background:var(--fu);font-weight:500;font-size:15.500px}
@@ -72,7 +72,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .gross[disabled]{background:var(--fu);color:var(--le);cursor:default}
 .gross.hell{background:var(--fu);color:var(--tx)}
 .gross input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
-.gross:focus-within{outline:3px solid #3f86d8;outline-offset:2px}
+.tasten .gross:focus-within{outline:3px solid #3f86d8;outline-offset:2px}
 .zweit{width:100%;min-height:52px;display:flex;gap:9px;align-items:center;justify-content:center;font-weight:600;font-size:17px;color:var(--ak);margin-top:4px}
 .leer{text-align:center;color:var(--le);padding:34px 20px}.leer b{display:block;color:var(--tx);font-size:19px;margin-bottom:4px}.leer .gross{margin-top:16px}
 .hinweis{background:var(--y);border-radius:20px;padding:14px 16px;margin-bottom:14px}.hinweis b{display:block}
@@ -94,7 +94,7 @@ body:has(#gewaehlt:not([hidden])){--streifen:48px}
 .blase{flex:none;width:66px;border-radius:31px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--ak)}
 .blase .ic{width:25px;height:25px}
 .haupt{flex:1;min-width:0;border-radius:31px;padding:6px;display:flex;gap:5px;align-items:center}
-.haupt .such{flex:1;min-width:0;background:none;padding:0 0 0 12px}.haupt .such:focus-within{outline:0}
+.haupt .such{flex:1;min-width:0;background:none;padding:0 0 0 12px}.tasten .haupt .such:focus-within{outline:0}
 .haupt .rund{width:48px;height:48px;background:var(--fu);border:0;position:relative}
 .haupt .rund.an{background:var(--akf);color:#fff}
 .haupt .rund u{position:absolute;top:-5px;right:-4px;text-decoration:none;background:#fff;color:#b03a17;border-radius:12px;min-width:22px;height:22px;display:grid;place-items:center;font-size:13px;font-weight:600;box-shadow:0 1px 5px #0005}
@@ -220,7 +220,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.13. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.14. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
