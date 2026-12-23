@@ -1,4 +1,4 @@
-// Rezepte – Version 2.30
+// Rezepte – Version 2.31
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -876,18 +876,38 @@ document.addEventListener('visibilitychange', pruefeWach);
 $('anzeige').addEventListener('pointerdown', wach);
 
 /* ---------- Einkaufen: Zutaten an die App Pon senden ---------- */
-// Der Kurzbefehl „Rezept an Pon“ bekommt alle Artikel als Wörterbuch und trägt sie nacheinander in Pon ein
+// Der Kurzbefehl „Rezept an Pon“ bekommt je Artikel eine Zeile (JSON) und trägt sie nacheinander in Pon ein.
+// Pon rechnet „Menge × Packungsgröße Packungsart“: Menge bleibt leer, die Zahl geht in die Packungsgröße
 const KURZBEFEHL = 'Rezept an Pon';
 const BRUCH = { '½': .5, '¼': .25, '¾': .75, '⅓': 1 / 3, '⅔': 2 / 3 };
+// Packungsarten genau wie in Pon, dahinter die Mehrzahl für die Anzeige
+const ARTEN = { Stück: 'Stück', Packung: 'Packungen', Flasche: 'Flaschen', Dose: 'Dosen', Becher: 'Becher', Beutel: 'Beutel', Glas: 'Gläser', Karton: 'Kartons', Kiste: 'Kisten', Kasten: 'Kästen', Netz: 'Netze', Paar: 'Paar', Sack: 'Säcke', Tube: 'Tuben', Tafel: 'Tafeln', Scheibe: 'Scheiben', Bund: 'Bund', Tüte: 'Tüten', Artikel: 'Artikel', g: 'g', kg: 'kg', ml: 'ml', l: 'l' };
+const ART_AUCH = { pck: 'Packung', pkg: 'Packung', packchen: 'Packung', pack: 'Packung', paket: 'Packung', gramm: 'g', liter: 'l', stk: 'Stück' };
+const KLEIN = { kg: ['g', 1000], l: ['ml', 1000] };
 let korb = [], korbRezept = null;
-// "100 g" → Zahl und Einheit. Küchenmaße (EL, Prise, n. B.) taugen nicht zum Einkaufen
-function leseMenge(text) {
-  const m = txt(text).match(/^(?:ca\.\s*)?(\d+(?:[.,]\d+)?)?\s*([½¼¾⅓⅔])?\s*(.*)$/), wert = m && (m[1] || m[2]) ? parseFloat((m[1] || '0').replace(',', '.')) + (BRUCH[m[2]] || 0) : null;
-  const einheit = m ? m[3].trim() : '';
-  return { wert, einheit, kueche: !wert || /^(el|tl|prisen?|msp\.?|schuss|spritzer|tropfen|handvoll|tassen?)\b/i.test(einheit) };
+function artVon(einheit) {
+  const w = worte(einheit)[0] || '';
+  return ART_AUCH[w] || Object.keys(ARTEN).find(a => glatt(a) === w || glatt(ARTEN[a]) === w) || 'Stück';
 }
-const mengeText = ({ wert, einheit }) => [String(Math.round(wert * 100) / 100).replace('.', ','), einheit].filter(Boolean).join(' ');
-// Gleiche Zutaten eines Rezepts zusammenfassen. Eigene Angaben gelten für dieses Rezept und bleiben gemerkt
+// "100 g" → Zahl und Packungsart. Küchenmaße (EL, Prise, n. B.) taugen nicht zum Einkaufen
+function leseMenge(text) {
+  const m = txt(text).match(/^(?:ca\.\s*)?(\d+(?:[.,]\d+)?)?(?:\s*[-–]\s*(\d+(?:[.,]\d+)?))?\s*([½¼¾⅓⅔])?\s*(.*)$/), z = x => parseFloat(x.replace(',', '.'));
+  const wert = m && (m[1] || m[3]) ? z(m[2] || m[1] || '0') + (BRUCH[m[3]] || 0) : null;
+  return !wert || /^(el|tl|essl|teel|pris|msp|messersp|schuss|spritzer|tropfen|handvoll|tasse)/i.test(m[4]) ? null : { wert, art: artVon(m[4]) };
+}
+// Gleiche Zutaten zusammenzählen. Passen die Einheiten nicht zusammen, gilt die erste, das Original steht daneben
+function summe(l) {
+  if (new Set(l.map(x => x.art)).size > 1) {
+    const klein = l.map(x => KLEIN[x.art] ? { wert: x.wert * KLEIN[x.art][1], art: KLEIN[x.art][0] } : x);
+    if (new Set(klein.map(x => x.art)).size > 1) return { ...l[0], gemischt: true };
+    l = klein;
+  }
+  const { art } = l[0], wert = l.reduce((s, x) => s + x.wert, 0);
+  // halbe Zwiebeln und Bunde gibt es nicht zu kaufen
+  return { art, wert: /^(g|kg|ml|l)$/.test(art) ? Math.round(wert * 100) / 100 : Math.ceil(wert - .01) };
+}
+const zahlText = n => n ? String(n).replace('.', ',') : '';
+// Eigene Angaben gelten für dieses Rezept und bleiben gemerkt
 function korbVon(r) {
   const liste = new Map(), eigen = erinnere('einkauf', {})[r.k.datei] || {};
   for (const z of Array.isArray(r.k.daten?.zutaten) ? r.k.daten.zutaten : []) {
@@ -897,28 +917,38 @@ function korbVon(r) {
     liste.get(id).mengen.push(txt(z.menge));
   }
   return [...liste.values()].map(({ id, name, mengen }) => {
-    const m = mengen.map(leseMenge), kaufbar = m.filter(x => !x.kueche), gleich = kaufbar.every(x => x.einheit === kaufbar[0].einheit);
-    const menge = !kaufbar.length ? '' : gleich ? mengeText({ wert: kaufbar.reduce((s, x) => s + x.wert, 0), einheit: kaufbar[0].einheit }) : kaufbar.map(mengeText).join(' + ');
-    const vorrat = !kaufbar.length || istBasis(name);
-    return { id, name, menge, eig: '', rezept: mengen.filter(Boolean).join(' + '), vorrat, an: !vorrat, offen: false, ...eigen[id] };
+    const l = mengen.map(leseMenge).filter(Boolean), m = l.length ? summe(l) : { wert: null, art: '' };
+    // die Karten nennen bei Knoblauch Zehen, gekauft wird eine Knolle
+    if (id === zutatSchluessel('Knoblauch') && m.art === 'Stück') m.wert = 1;
+    const teil = K.vorrat.some(v => passt(v, name)) ? 'da' : !l.length || istBasis(name) ? 'haus' : 'kauf';
+    return { id, name, wert: m.wert, art: m.art, eig: '', rezept: m.gemischt || !l.length ? mengen.filter(Boolean).join(' + ') : '', teil, an: teil === 'kauf', offen: false, ...eigen[id] };
   });
 }
 function merkeKorb(z) {
   const e = erinnere('einkauf', {});
-  (e[korbRezept.k.datei] ||= {})[z.id] = { menge: z.menge, eig: z.eig }; merke('einkauf', e);
+  (e[korbRezept.k.datei] ||= {})[z.id] = { wert: z.wert, art: z.art, eig: z.eig }; merke('einkauf', e);
 }
 function korbZeile(z) {
   const unter = el('small'), felder = el('div', { class: 'felder', hidden: !z.offen });
-  const male = () => { unter.textContent = [z.menge || (z.rezept && `im Rezept ${z.rezept}`), z.eig].filter(Boolean).join(' · ') || 'ohne Menge'; };
-  const feld = (name, k, platz) => {
-    const i = el('input', { type: 'text', value: z[k], placeholder: platz, autocomplete: 'off', enterkeyhint: 'done', maxlength: 60 });
-    i.addEventListener('input', () => { z[k] = i.value.trim(); male(); merkeKorb(z); });
+  const male = () => { unter.textContent = [z.wert ? `${zahlText(z.wert)} ${z.wert === 1 ? z.art : ARTEN[z.art] || ''}`.trim() : '', z.rezept && `im Rezept ${z.rezept}`, z.eig].filter(Boolean).join(' · ') || 'ohne Menge'; };
+  const neu = () => { male(); merkeKorb(z); };
+  const feld = (name, wert, platz, tu, mehr = {}) => {
+    const i = el('input', { type: 'text', value: wert, placeholder: platz, autocomplete: 'off', enterkeyhint: 'done', maxlength: 60, ...mehr });
+    i.addEventListener('input', () => { tu(i.value.trim()); neu(); });
     i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
     return el('label', {}, name, i);
   };
+  const art = el('select', {}, ...['', ...Object.keys(ARTEN)].map(a => el('option', { value: a, text: a || 'keine', selected: a === z.art })));
+  art.addEventListener('change', () => { z.art = art.value; neu(); });
   const hak = el('button', { class: 'hak', role: 'checkbox', 'aria-checked': String(z.an), 'aria-label': z.name, klick: () => { z.an = !z.an; hak.setAttribute('aria-checked', String(z.an)); zaehleKorb(); } }, el('i', {}, ikon('ok')));
   const was = el('button', { class: 'was', 'aria-expanded': String(z.offen), klick: () => { z.offen = !z.offen; felder.hidden = !z.offen; was.setAttribute('aria-expanded', String(z.offen)); } }, el('span', {}, el('b', { text: z.name }), unter), ikon('vor'));
-  felder.append(feld('Menge', 'menge', 'z. B. 200 g'), feld('Eigenschaften', 'eig', 'z. B. in Scheiben, light'));
+  felder.append(
+    feld('Größe', zahlText(z.wert), 'z. B. 200', v => {
+      const n = parseFloat(v.replace(',', '.')); z.wert = n > 0 ? n : null;
+      if (z.wert && !z.art) z.art = art.value = 'Stück';
+    }, { inputmode: 'decimal', maxlength: 7 }),
+    el('label', {}, 'Packungsart', art),
+    feld('Eigenschaften', z.eig, 'z. B. in Scheiben, light', v => { z.eig = v; }));
   male();
   return el('div', { class: 'art' }, el('div', {}, hak, was), felder);
 }
@@ -930,13 +960,14 @@ $('korb').addEventListener('click', () => {
   if (!korbRezept) return;
   korb = korbVon(korbRezept);
   const teil = (titel, l) => l.length ? [el('h3', { text: titel }), el('div', { class: 'box' }, ...l.map(korbZeile))] : [];
-  $('einkaufListe').replaceChildren(...teil('Einkaufen', korb.filter(z => !z.vorrat)), ...teil('Meist im Haus', korb.filter(z => z.vorrat)));
+  $('einkaufListe').replaceChildren(...teil('Fehlt noch', korb.filter(z => z.teil === 'kauf')), ...teil('Hast du schon', korb.filter(z => z.teil === 'da')), ...teil('Meist im Haus', korb.filter(z => z.teil === 'haus')));
   zaehleKorb(); $('dEinkauf').showModal(); $('dEinkauf').scrollTop = 0;
 });
 $('anPon').addEventListener('click', () => {
-  const artikel = korb.filter(z => z.an).map(z => ({ produkt: z.name, menge: z.menge, eigenschaften: z.eig }));
+  // leere Angaben weglassen, dann nimmt Pon die zuletzt benutzten
+  const zeilen = korb.filter(z => z.an).map(z => JSON.stringify({ produkt: z.name, ...(z.wert ? { groesse: z.wert, art: z.art || 'Stück' } : {}), ...(z.eig ? { eigenschaften: z.eig } : {}) }));
   $('dEinkauf').close();
-  location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(KURZBEFEHL)}&input=text&text=${encodeURIComponent(JSON.stringify({ artikel }))}`;
+  location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(KURZBEFEHL)}&input=text&text=${encodeURIComponent(zeilen.join('\n'))}`;
 });
 
 /* ---------- Karte anzeigen ---------- */
