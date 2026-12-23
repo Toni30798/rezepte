@@ -1,4 +1,4 @@
-// Rezepte – Version 2.12
+// Rezepte – Version 2.13
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -184,7 +184,7 @@ function enthaelt(begriff, zutat) {
 
 /* ---------- Zustand ---------- */
 let R = [];
-const F = { ern: new Set(), zeit: null, zub: new Set(), mit: [], ohne: [] };
+const F = { ern: new Set(), protein: false, zeit: null, zub: new Set(), mit: [], ohne: [] };
 const Z = { tab: 'rezepte', suche: '', gang: 'Hauptgang', sort: { rezepte: 'name', gang: 'zeit' } };
 const K = Object.assign({ gang: 'Hauptgang', zeit: null, ern: 'Alles', vorrat: [] }, erinnere('kochen', {}));
 if (!GAENGE.includes(K.gang)) K.gang = 'Hauptgang';
@@ -194,6 +194,7 @@ K.vorrat = K.vorrat.map(txt).filter(Boolean);
 const ernPasst = (r, w) => w === r.ern || (w === 'Vegetarisch' && r.ern === 'Vegan');
 function filterPasst(r) {
   if (F.ern.size && ![...F.ern].some(w => ernPasst(r, w))) return false;
+  if (F.protein && !r.protein) return false;
   if (F.zeit && !(r.zeit && r.zeit <= F.zeit)) return false;
   if (F.zub.size && ![...F.zub].some(z => r.zub.includes(z))) return false;
   if (!F.mit.every(m => r.zutaten.some(z => enthaelt(m, z)))) return false;
@@ -201,7 +202,7 @@ function filterPasst(r) {
   if (F.ohne.length && !r.zutaten.length) return false;
   return !F.ohne.some(o => r.zutaten.some(z => enthaelt(o, z)));
 }
-const filterZahl = () => F.ern.size + (F.zeit ? 1 : 0) + F.zub.size + F.mit.length + F.ohne.length;
+const filterZahl = () => F.ern.size + (F.protein ? 1 : 0) + (F.zeit ? 1 : 0) + F.zub.size + F.mit.length + F.ohne.length;
 const suchePasst = r => worte(Z.suche).every(w => glatt([r.name, r.unter, r.ern, r.protein ? PROTEIN : '', ...r.gang].join(' ')).includes(w) || r.zutaten.some(z => enthaelt(w, z)));
 const SORT = { name: (a, b) => a.name.localeCompare(b.name, 'de'), zeit: (a, b) => (a.zeit ?? 1e9) - (b.zeit ?? 1e9) || a.name.localeCompare(b.name, 'de') };
 const auswahl = tab => R.filter(r => filterPasst(r) && suchePasst(r) && (tab !== 'gang' || r.gang.includes(Z.gang))).sort(SORT[Z.sort[tab]]);
@@ -265,6 +266,7 @@ function filterMarken() {
   const marke = (t, weg) => el('button', { class: 'marke', 'aria-label': `${t} entfernen`, klick: () => { weg(); zeichne(); } }, el('span', {}, t, ikon('x')));
   return [
     ...[...F.ern].map(e => marke(e, () => F.ern.delete(e))),
+    ...(F.protein ? [marke(PROTEIN, () => { F.protein = false; })] : []),
     ...(F.zeit ? [marke(`bis ${F.zeit} min`, () => { F.zeit = null; })] : []),
     ...[...F.zub].map(e => marke(e, () => F.zub.delete(e))),
     ...F.mit.map(m => marke('mit ' + m, () => { F.mit = F.mit.filter(x => x !== m); })),
@@ -298,10 +300,12 @@ function zeichne() {
   } else zeichneFragen();
   if ($('dFilter').open) zeichneFilter();
 }
-const filterWeg = () => { F.ern.clear(); F.zub.clear(); F.zeit = null; F.mit = []; F.ohne = []; zeichne(); };
+const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.zeit = null; F.mit = []; F.ohne = []; zeichne(); };
 const kippe = (menge, w) => { menge.has(w) ? menge.delete(w) : menge.add(w); zeichne(); };
 function zeichneFilter() {
-  $('fErn').replaceChildren(...ERN.map(e => { const c = chip(e, F.ern.has(e), () => kippe(F.ern, e)), s = ernIkon(e); s.setAttribute('aria-hidden', 'true'); c.prepend(s); return c; }));
+  const ernChip = (t, an, klick, art) => { const c = chip(t, an, klick), s = ernIkon(t, art); s.setAttribute('aria-hidden', 'true'); c.prepend(s); return c; };
+  // High Protein gilt zusätzlich zur gewählten Ernährung
+  $('fErn').replaceChildren(...ERN.map(e => ernChip(e, F.ern.has(e), () => kippe(F.ern, e))), ernChip(PROTEIN, F.protein, () => { F.protein = !F.protein; zeichne(); }, 'protein'));
   $('fZub').replaceChildren(...ZUB.map(e => chip(e, F.zub.has(e), () => kippe(F.zub, e))));
   segment($('fZeit'), [['30 min', 30], ['60 min', 60], ['Egal', null]], F.zeit, z => { F.zeit = z; zeichne(); });
   for (const [id, art] of [['fMit', 'mit'], ['fOhne', 'ohne']])
