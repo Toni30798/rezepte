@@ -128,7 +128,7 @@ function modell(k) {
   const summe = (zahl(d.arbeitszeit_min) || 0) + (zahl(d.backzeit_min) || 0);
   const grob = grobVon(d);
   return {
-    k, grob, ern, protein: vielProtein(d), bild: k.bild, name: txt(d.titel) || k.datei.replace(/\.pdf$/i, ''), unter: txt(d.untertitel),
+    k, grob, ern, teil: erkenneTeil(d, txt(d.titel) || k.datei.replace(/\.pdf$/i, '')), protein: vielProtein(d), bild: k.bild, name: txt(d.titel) || k.datei.replace(/\.pdf$/i, ''), unter: txt(d.untertitel),
     zeit: zahl(d.gesamtzeit_min) || summe || null, arbeit: zahl(d.arbeitszeit_min), gang: listeVon(d.gang), zub: listeVon(d.zubereitung),
     zutaten: [...new Set((Array.isArray(d.zutaten) ? d.zutaten : []).map(z => txt(z?.name)).filter(Boolean))],
   };
@@ -154,6 +154,42 @@ function ernIkon(e, art = e.toLowerCase()) {
   return s;
 }
 const ohneAngaben = r => !r.zeit && !r.ern && (r.unter || 'PDF');
+
+/* ---------- 3 in 1: Baustein eines Rezepts erkennen ---------- */
+const TEILE = ['Kohlenhydrate', 'Beilage', 'Proteinquelle'];
+const TEIL_WORTE = [
+  ['reis', 'nudel', 'pasta', 'spaghetti', 'penne', 'tagliatelle', 'spatzle', 'gnocchi', 'tortellini', 'ravioli', 'kartoffel', 'pommes', 'puree', 'couscous', 'bulgur', 'quinoa', 'polenta', 'hirse', 'knodel', 'klosse', 'schupfnudel', 'fladenbrot', 'naan', 'wedges'],
+  ['brokkoli', 'broccoli', 'blumenkohl', 'karotte', 'mohre', 'mohren', 'bohne', 'erbse', 'spinat', 'gemuse', 'salat', 'gurke', 'spargel', 'zucchini', 'paprika', 'kohl', 'kohlrabi', 'rotkohl', 'sauerkraut', 'lauch', 'kurbis', 'aubergine', 'tomate', 'pilz', 'champignon', 'fenchel', 'mais', 'rosenkohl', 'pak', 'coleslaw', 'bete'],
+  ['hahnchen', 'huhn', 'chicken', 'pute', 'fleisch', 'rind', 'schwein', 'steak', 'schnitzel', 'hack', 'frikadelle', 'kotelett', 'lamm', 'gulasch', 'wurst', 'fisch', 'lachs', 'thunfisch', 'kabeljau', 'forelle', 'garnele', 'shrimps', 'tofu', 'tempeh', 'seitan', 'halloumi', 'linse', 'kichererbse', 'falafel', 'omelett', 'ruhrei', 'spiegelei', 'eier'],
+];
+// Fertige Gerichte sind kein Baustein
+const GERICHT = ['suppe', 'eintopf', 'quiche', 'auflauf', 'pizza', 'lasagne', 'risotto', 'pfanne', 'bowl', 'burger', 'wrap', 'curry', 'kuchen', 'brot', 'chili', 'paella', 'shakshuka'];
+const NEBENBEI = /(sauce|sosse|dip|pesto|mehl|starke|essig|wein)$/; // sagt nichts über den Baustein
+// Das längste passende Wort entscheidet: "Kichererbsen" ist Proteinquelle, nicht "Erbse"
+function teilImWort(w) {
+  if (NEBENBEI.test(w)) return -1;
+  let best = '', teil = -1;
+  TEIL_WORTE.forEach((l, i) => l.forEach(t => { if (t.length > best.length && (w.startsWith(t) || w.replace(/(en|n|e|s)$/, '').endsWith(t) || w.endsWith(t) || (t.length > 5 && w.includes(t)))) { best = t; teil = i; } }));
+  return teil;
+}
+function erkenneTeil(d, name) {
+  const fest = TEILE.find(t => glatt(t) === glatt(txt(d.baustein)));
+  if (fest) return fest;
+  const gang = listeVon(d.gang), 
+    // bei Bindestrich zählt der letzte Teil: "Paprika-Hähnchen"
+    w = name.split(/[\s,]+/).map(x => worte(x).at(-1)).filter(Boolean);
+  if (gang.length && !gang.some(g => ['Hauptgang', 'Beilage', 'Snack'].includes(g))) return '';
+  if (w.some(x => GERICHT.some(g => x.endsWith(g) && x !== 'fladenbrot'))) return '';
+  const treffer = new Set(w.map(teilImWort).filter(i => i >= 0));
+  if (treffer.size !== 1) return ''; // nichts erkannt oder schon mehrere Bausteine in einem Gericht
+  const teil = [...treffer][0];
+  // Fleisch, das schon mit Reis oder Nudeln gekocht wird, ist ein ganzes Gericht
+  const satt = teil !== 0 && (Array.isArray(d.zutaten) ? d.zutaten : []).some(z => worte(txt(z?.name)).some(x => teilImWort(x) === 0));
+  return satt ? '' : TEILE[teil];
+}
+// Eigene Zuordnung geht vor, '' heißt: kein Baustein
+const eigeneTeile = Object.assign({}, erinnere('bausteine', {}));
+const teilVon = r => eigeneTeile[r.k.datei] ?? r.teil;
 
 /* ---------- Zutaten vergleichen ---------- */
 const glatt = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
@@ -188,7 +224,7 @@ function enthaelt(begriff, zutat) {
 let R = [];
 const F = { ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), mit: [], ohne: [] };
 const Z = { tab: 'rezepte', suche: '', gang: { rezepte: new Set(), gang: new Set(['Hauptgang']) }, sort: { rezepte: 'name', gang: 'zeit' } };
-const K = Object.assign({ gang: 'Hauptgang', zeit: null, ern: 'Alles', vorrat: [] }, erinnere('kochen', {}));
+const K = Object.assign({ gang: 'Hauptgang', zeit: null, ern: 'Alles', vorrat: [], drei: false }, erinnere('kochen', {}));
 if (!GAENGE.includes(K.gang)) K.gang = 'Hauptgang';
 if (!Array.isArray(K.vorrat)) K.vorrat = [];
 K.vorrat = K.vorrat.map(txt).filter(Boolean);
@@ -369,10 +405,13 @@ let reihe = [], stelle = 0;
 const kPasst = () => R.filter(r => r.gang.includes(K.gang) && (!K.zeit || (r.zeit && r.zeit <= K.zeit)) && (K.ern === 'Alles' || ernPasst(r, K.ern)));
 const kSetze = (k, v) => { K[k] = v; merke('kochen', K); zeichneFragen(); };
 function zeichneFragen() {
+  segment($('kArt'), [['Ein Gericht', false], ['3 in 1', true]], K.drei, d => kSetze('drei', d));
+  $('kGangBox').hidden = K.drei; $('kTeileBox').hidden = !K.drei;
   segment($('kGang'), GAENGE.map(g => [g, g]), K.gang, g => kSetze('gang', g));
   segment($('kZeit'), [['30 min', 30], ['60 min', 60], ['Egal', null]], K.zeit, z => kSetze('zeit', z));
   segment($('kErn'), [['Alles', 'Alles'], ['Vegetarisch', 'Vegetarisch'], ['Vegan', 'Vegan']], K.ern, e => kSetze('ern', e));
   $('kVorrat').replaceChildren(...K.vorrat.map(z => chipWeg(z, () => kSetze('vorrat', K.vorrat.filter(x => x !== z)))), chipPlus(() => waehleZutat('Was hast du da?', () => K.vorrat, l => kSetze('vorrat', l))));
+  if (K.drei) return zeichneTeile();
   const n = kPasst().length;
   $('kLos').disabled = !n; $('kLos').textContent = n ? `${anzahl(n)} ${n === 1 ? 'passt' : 'passen'}` : R.length ? 'Kein Rezept passt' : 'Noch keine Rezepte';
 }
@@ -381,6 +420,7 @@ function vergleiche(r) {
   return { r, da, fehlt: z.filter(x => !da.includes(x)) };
 }
 function losGehts() {
+  if (K.drei) { kombi = TEILE.map(t => zieheTeil(t)); return zeichneKombi(); }
   reihe = kPasst().map(r => ({ ...vergleiche(r), zufall: Math.random() }));
   // mit Vorrat: am wenigsten fehlt zuerst, sonst gemischt
   reihe.sort((a, b) => (K.vorrat.length ? a.fehlt.length - b.fehlt.length || b.da.length - a.da.length : 0) || a.zufall - b.zufall);
@@ -399,10 +439,67 @@ function zeichneVorschlag() {
       !mit && fehlt.length ? punkt(false, fehlt.join(', '), 'brauchst du') : null),
     el('button', { class: 'gross', text: 'Rezept öffnen', klick: () => zeige(r) }),
     reihe.length > 1 ? el('button', { class: 'zweit', klick: () => { stelle = (stelle + 1) % reihe.length; zeichneVorschlag(); } }, ikon('wurf'), 'Anderer Vorschlag') : '');
+  zeigeVorschlag(zuFragen);
+}
+let vorschlagZurueck = null; // wohin Pfeil und Wischen führen
+function zeigeVorschlag(zurueckNach, breit = false) {
+  vorschlagZurueck = zurueckNach; $('s-kochen').classList.toggle('breit', breit);
   $('fragen').hidden = true; $('vorschlag').hidden = false; $('kLos').hidden = true; scrollTo(0, 0);
 }
-function zuFragen() { $('vorschlag').hidden = true; $('fragen').hidden = false; $('kLos').hidden = Z.tab !== 'kochen'; scrollTo(0, 0); }
+function zuFragen() {
+  $('s-kochen').classList.remove('breit'); $('vorschlag').hidden = true; $('fragen').hidden = false; $('kLos').hidden = Z.tab !== 'kochen'; scrollTo(0, 0); }
 $('kLos').addEventListener('click', losGehts);
+
+/* ---------- 3 in 1 ---------- */
+let kombi = [];
+const teilPasst = t => R.filter(r => teilVon(r) === t && (!K.zeit || (r.zeit && r.zeit <= K.zeit)) && (K.ern === 'Alles' || ernPasst(r, K.ern)));
+// Zufällig, mit Vorrat zuerst das, wofür am wenigsten fehlt; "nicht" möglichst vermeiden
+function zieheTeil(t, nicht = null) {
+  const l = teilPasst(t), andere = l.filter(r => r !== nicht), wahl = (andere.length ? andere : l).map(r => ({ r, f: K.vorrat.length && !nicht ? vergleiche(r).fehlt.length : 0, z: Math.random() }));
+  return wahl.sort((a, b) => a.f - b.f || a.z - b.z)[0].r;
+}
+function zeichneTeile() {
+  $('kTeile').replaceChildren(...TEILE.map(t => {
+    const n = teilPasst(t).length;
+    return el('button', { class: 'zeile', klick: () => ordneZu(t) }, el('b', { text: t }), el('span', { class: !n && 'fehlt', text: n ? anzahl(n) : 'noch keins' }), ikon('vor'));
+  }));
+  const fehlt = TEILE.filter(t => !teilPasst(t).length);
+  $('kLos').disabled = fehlt.length > 0;
+  $('kLos').textContent = !fehlt.length ? 'Kombi vorschlagen' : fehlt.length === 3 ? 'Noch keine Bausteine' : `Es fehlt: ${fehlt.join(' und ')}`;
+}
+const kombiKachel = (r, i, tausch) => el('div', { class: 'teil' },
+  el('button', { class: 'auf', klick: () => zeige(r) }, bildVon(r), el('div', {}, el('small', { text: TEILE[i] }), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)))),
+  tausch && teilPasst(TEILE[i]).length > 1 ? el('button', { class: 'tausch', 'aria-label': `${TEILE[i]} tauschen`, klick: () => tausche(i) }, ikon('tausch'), el('span', { text: 'Tauschen' })) : null);
+const kombiKopf = (titel, nach) => el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück', klick: nach }, ikon('zurueck')), el('b', { text: titel, role: 'status' }), el('span', { style: 'width:44px' }));
+function zeichneKombi() {
+  const mit = K.vorrat.length > 0, fehlt = [...new Set(kombi.flatMap(r => vergleiche(r).fehlt))];
+  $('vorschlag').replaceChildren(kombiKopf('Vorschlag 3 in 1', zuFragen),
+    el('div', { class: 'teile' }, ...kombi.map((r, i) => kombiKachel(r, i, true))),
+    mit ? el('p', { class: 'dazu', text: fehlt.length ? `Fehlt noch: ${fehlt.join(', ')}` : 'Alles da, du kannst sofort loslegen.' }) : '',
+    el('div', { class: 'knoepfe' }, el('button', { class: 'gross', text: 'Das koche ich', klick: zeichneFertig }),
+      TEILE.some(t => teilPasst(t).length > 1) ? el('button', { class: 'zweit', klick: () => { kombi = TEILE.map((t, i) => zieheTeil(t, kombi[i])); zeichneKombi(); } }, ikon('wurf'), 'Andere Kombi') : ''));
+  zeigeVorschlag(zuFragen, true);
+}
+function zeichneFertig() {
+  $('vorschlag').replaceChildren(kombiKopf('Deine 3 in 1', zeichneKombi), el('div', { class: 'teile fertig' }, ...kombi.map((r, i) => kombiKachel(r, i, false))));
+  zeigeVorschlag(zeichneKombi, true);
+}
+function teilListe(titel, hinweis, liste, zeichen, klick) {
+  $('tTeil').textContent = titel; $('teilHinweis').textContent = hinweis; $('teilHinweis').hidden = !hinweis;
+  $('teilListe').replaceChildren(...liste.map(r => el('button', { class: 'zeile', 'aria-pressed': String(zeichen(r)), klick: () => klick(r) },
+    el('b', { text: r.name }), el('span', { text: zeitPaar(r) || '' }), ikon(zeichen(r) ? 'ok' : 'leer'))));
+}
+function tausche(i) {
+  teilListe(`${TEILE[i]} tauschen`, '', teilPasst(TEILE[i]).sort(SORT.name), r => r === kombi[i], r => { kombi[i] = r; $('dTeil').close(); zeichneKombi(); });
+  $('dTeil').showModal();
+}
+// Zuordnung von Hand berichtigen
+function ordneZu(t) {
+  const male = () => teilListe(t, 'Antippen ändert die Zuordnung.', R.filter(r => !r.gang.length || r.gang.some(g => g !== 'Dessert') || teilVon(r)).sort((a, b) => (teilVon(b) === t) - (teilVon(a) === t) || SORT.name(a, b)), r => teilVon(r) === t, r => {
+    eigeneTeile[r.k.datei] = teilVon(r) === t ? '' : t; merke('bausteine', eigeneTeile); zeichneFragen(); male();
+  });
+  male(); $('dTeil').showModal();
+}
 
 /* ---------- Bedienung ---------- */
 // Blauen Rahmen nur bei Bedienung mit einer Tastatur zeigen, nicht beim Antippen
@@ -427,7 +524,7 @@ if (window.visualViewport) {
   for (const e of ['focus', 'blur']) $('suche').addEventListener(e, setze);
 }
 for (const b of $$('[data-tab]')) b.addEventListener('click', () => {
-  if (Z.tab === b.dataset.tab && Z.tab === 'kochen') { $('vorschlag').hidden = true; $('fragen').hidden = false; }
+  if (Z.tab === b.dataset.tab && Z.tab === 'kochen') zuFragen();
   Z.tab = b.dataset.tab; zeichne(); modusOffen(false); scrollTo(0, 0);
 });
 for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => { $('dFilter').showModal(); zeichneFilter(); });
@@ -500,8 +597,7 @@ async function lade() {
   R = (await alle()).map(modell);
   $('gespBox').hidden = !R.length;
   $('gesp').replaceChildren(...[...R].sort(SORT.name).map(r => el('li', {}, el('span', { text: r.name }), el('button', { text: 'Entfernen', 'aria-label': `${r.name} entfernen`, klick: async () => { await loeschen(r.k.datei); await lade(); melde('Entfernt. Das PDF in deinem Ordner bleibt erhalten.'); } }))));
-  $('vorschlag').hidden = true; $('fragen').hidden = false;
-  zeichne();
+  zuFragen(); zeichne();
 }
 // Rezepte aus älteren Versionen bekommen ihr Bild nachträglich
 async function ergaenze() {
@@ -582,7 +678,7 @@ let wisch = null;
 function wischZiel() {
   if (document.querySelector('dialog[open], .offen')) return null;
   if (!$('anzeige').hidden) return { was: $('anzeige'), tu: zurueck };
-  if (Z.tab === 'kochen' && !$('vorschlag').hidden) return { was: $('vorschlag'), tu: zuFragen };
+  if (Z.tab === 'kochen' && !$('vorschlag').hidden) return { was: $('vorschlag'), tu: vorschlagZurueck };
   return null;
 }
 async function wischEnde(fertig) {
