@@ -226,9 +226,6 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .balken .kachel{display:grid;grid-template-columns:64px 1fr;column-gap:13px;align-items:center;border-radius:18px;padding:7px 14px 7px 7px;min-height:60px}
 .balken .kachel .bild{grid-row:1/3;border-radius:10px}.balken .kachel b{align-self:end;margin:0;padding:0;font-size:16.500px;line-height:1.2}
 .balken .kachel .zt{align-self:start;margin:3px 0 0;padding:0;font-size:14px;gap:6px}.balken .zt .ern{width:20px;height:20px;padding:3.500px}
-.schmal .raster.balken{gap:6px}.schmal .balken .kachel{display:flex;flex-direction:row;gap:10px;min-height:46px;padding:6px 14px 6px 10px;border-radius:16px}
-.schmal .balken .bild{display:none}.schmal .balken .kachel b{flex:1;min-width:0;align-self:center}.schmal .balken .kachel .zt{display:contents;color:var(--le)}
-.schmal .balken .zt .ern{width:26px;height:26px;padding:5px;order:-1}.schmal .balken .zt .protein{order:0;width:22px;height:22px;padding:4px}.schmal .balken .kachel{color:var(--le);font-size:14px}.schmal .balken .kachel b{color:var(--tx)}
 .meldung{min-height:1.4em;color:var(--le);margin:12px 4px}.meldung.fehler{color:var(--ak);font-weight:600}
 .status{color:var(--le);font-size:15px;display:grid;gap:3px;margin:4px}.status b{color:var(--tx);font-weight:600}
 .zahlen{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 6px}.zahlen[hidden]{display:none}.zahlen div{display:flex;flex-direction:column-reverse;align-items:center;min-width:0}.zahlen div+div{border-left:1px solid var(--li)}.zahlen dd{margin:0;font-size:30px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}.zahlen dt{color:var(--le);font-size:14px;margin-top:3px}
@@ -371,7 +368,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.27</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.28</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
