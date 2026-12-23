@@ -61,7 +61,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .zt .ern,.vor p .ern{width:23px;height:23px;padding:4.500px;border-radius:50%;background:color-mix(in srgb,currentColor 18%,transparent)}
 .kachel .zt{display:flex;align-items:center;gap:7px;margin-top:4px}
 .raster{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
-@media (max-width:350px){.kachel .zt{gap:4px!important;letter-spacing:-.02em}.seg button{padding:0 4px}.box{padding:17px 12px}}
+@media (max-width:350px){.kachel .zt{gap:4px!important;letter-spacing:-.02em}.seg button{padding:0 4px}.box{padding:17px 12px}#fragen h1{font-size:29px}}
 .kachel{background:var(--fl);border:1px solid var(--rand);border-radius:24px;padding:9px 9px 12px;align-self:stretch;display:flex;flex-direction:column}
 .kachel b,.kachel span{padding:0 5px}.kachel b{margin-top:17px;font-size:16.500px}.kachel span{font-size:14px;margin-top:2px}
 .seg{display:flex;background:var(--fu);border-radius:22px;padding:3px}
@@ -82,10 +82,13 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .vor h2{margin:22px 8px 3px}.vor p{display:flex;gap:6px;align-items:center;color:var(--le);margin:0 8px 12px}.vor p .ic{width:18px;height:18px}
 .hab{display:flex;gap:12px;align-items:center;border-top:1px solid var(--li);margin:0 8px;padding:11px 0;font-weight:600}.hab span{display:block;font-weight:400;color:var(--le);font-size:14.500px}.hab .ic{color:var(--ak);width:20px;height:20px;stroke-width:2.600}.hab.ja .ic{color:var(--ja)}
 /* 3 in 1 */
-#kArt{margin-bottom:14px}#kGangBox[hidden]+.fr{margin-top:0}
+#kArt{margin-bottom:12px}#kGangBox[hidden]+.fr{margin-top:0}#kArt button{flex:1 1 0}#fragen .kopf{margin-bottom:10px}#kWeg{color:var(--ak)}
+.bausteine{grid-auto-columns:1fr!important}#fragen .bausteine .chip{padding:8px 3px;gap:2px}.bausteine .ern{margin-bottom:2px}.bausteine .anz{color:var(--le);font-weight:400}.bausteine .fehlt{color:var(--ak);font-weight:600}
+.fr>b .tipp{float:right;line-height:22px;color:var(--le);font-weight:400;font-size:14px}
+.ern.kohlenhydrate{color:var(--e2)}.ern.beilage{color:var(--z1)}.ern.proteinquelle{color:var(--e3)}
 .zeile{display:flex;width:100%;align-items:center;gap:8px;min-height:46px}.zeile+.zeile{border-top:1px solid var(--li)}
 .zeile b{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}.zeile span{color:var(--le);font-size:15px}.zeile .ic{width:18px;height:18px;color:var(--le)}
-.zeile .fehlt{color:var(--ak);font-weight:600}.zeile[aria-pressed=true] b{font-weight:600}.zeile[aria-pressed=true] .ic{color:var(--ak);stroke-width:2.8}
+.zeile[aria-pressed=true] b{font-weight:600}.zeile[aria-pressed=true] .ic{color:var(--ak);stroke-width:2.8}
 #teilListe{padding:5px 16px}.dazu{color:var(--le);font-size:15px;margin:0 6px 14px}
 .teile{display:grid;gap:12px;margin-bottom:16px}
 .teil{position:relative;background:var(--fl);border:1px solid var(--rand);border-radius:24px}
@@ -129,15 +132,15 @@ dialog::backdrop{background:#14141866}
 .griff{width:38px;height:5px;border-radius:3px;background:var(--li);margin:0 auto 6px}
 .bk{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:12px;min-height:44px}.bk b{font-size:18px}.bk>button:first-child{color:var(--ak);font-weight:500;justify-self:start;padding:10px 4px}.bk .rund{justify-self:end}
 dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+.gross{margin-top:10px}
-/* Filterfenster: passt ohne Scrollen auf eine Seite */
+/* Filterfenster und "Was koche ich?" (.auswahl) sehen gleich aus; das Fenster passt ohne Scrollen auf eine Seite */
 #dFilter{overflow:hidden;touch-action:none;scrollbar-width:none}#dFilter::-webkit-scrollbar,.texte::-webkit-scrollbar{display:none}#dFilter.lang{overflow-y:auto;touch-action:pan-y}
-#dFilter .bk{margin-bottom:8px}#dFilter .box{padding:14px;margin-bottom:12px}
-#dFilter .fr+.fr{margin-top:16px}#dFilter .fr>b{font-size:16px;margin-bottom:8px}
-#dFilter .chip{min-height:38px;padding:0 12px;font-size:15px}
-#dFilter small{display:block;color:var(--le);font-size:12.500px;margin-top:10px}
+#dFilter .bk{margin-bottom:8px}.auswahl .box{padding:14px;margin-bottom:12px}
+.auswahl .fr+.fr{margin-top:16px}.auswahl .fr>b{font-size:16px;margin-bottom:8px}
+.auswahl .chip{min-height:38px;padding:0 12px;font-size:15px}
+.auswahl small{display:block;color:var(--le);font-size:12.500px;margin-top:10px}
 .reihe{display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:6px}
-#dFilter .reihe .chip{justify-content:center;padding:0 5px;font-size:clamp(12px,3.7vw,14.500px);letter-spacing:-.01em;white-space:nowrap}
-#dFilter .symbole .chip{flex-direction:column;gap:4px;min-height:60px;border-radius:18px;font-size:clamp(9.500px,2.9vw,12px)}
+.auswahl .reihe .chip{justify-content:center;padding:0 5px;font-size:clamp(12px,3.7vw,14.500px);letter-spacing:-.01em;white-space:nowrap}
+.auswahl .symbole .chip{flex-direction:column;gap:4px;min-height:60px;border-radius:18px;font-size:clamp(9.500px,2.9vw,12px)}
 .symbole .ern{width:22px;height:22px}
 .fr>b output{float:right;color:var(--ak)}
 .regler{cursor:pointer;touch-action:none;padding-bottom:2px}
@@ -152,7 +155,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 .strecke i{left:var(--v);right:calc(100% - var(--b));background:var(--akf)}
 .zg{position:absolute;top:0;width:22px;height:30px;margin-left:-11px;left:var(--v);display:grid;place-items:center;border-radius:9px;background:var(--akf);color:#fff;box-shadow:0 1px 7px #0004,0 0 1px #0006}.zg.bis{left:var(--b)}
 .zg .ic{width:20px;height:20px;stroke-width:3.2}
-.tasten #fVon:focus-visible~.skala,.tasten #fBis:focus-visible~.skala{outline:3px solid #3f86d8;border-radius:8px}
+.tasten .regler input:focus-visible~.skala{outline:3px solid #3f86d8;border-radius:8px}
 .spalten{display:grid;grid-template-columns:1fr 1fr}.spalten .fr{min-width:0}.spalten .fr+.fr{margin-top:0!important;border-left:1px solid var(--li);padding-left:14px}
 /* viele Zutaten: nur die Spalte rollt, nicht das ganze Fenster */
 .spalten .fr>b{display:flex;justify-content:space-between;align-items:center;margin:0!important}
@@ -162,15 +165,16 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 .texte button{display:flex;align-items:center;gap:5px;min-height:32px;max-width:100%;font-size:15px}
 .texte span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.texte .ic{width:12px;height:12px;stroke-width:2.6;color:var(--le)}
 /* Fünf Gänge in einer Zeile */
-#segGang button,#kGang button,#dFilter #fGang .chip{padding:0 3px;font-size:clamp(10.500px,3.33vw,14.500px)}#dFilter #fGang{gap:4px}@media (max-width:350px){#dFilter #fGang{gap:3px}#dFilter #fGang .chip{padding:0 2px}}
-@media (max-height:740px){#dFilter .innen{padding-top:7px;padding-bottom:10px}#dFilter .griff{margin-bottom:0}#dFilter .bk{margin-bottom:4px}#dFilter .box{padding:10px 12px;margin-bottom:8px}#dFilter .fr+.fr{margin-top:10px}#dFilter .fr>b{margin-bottom:5px}#dFilter .chip{min-height:36px}#dFilter .symbole .chip{min-height:52px;gap:2px}#dFilter small{margin-top:7px}.texte{max-height:48px}#dFilter .gross{min-height:48px}}
-@media (max-width:350px){#dFilter .reihe{gap:4px}#dFilter .symbole .chip{padding:0 3px;font-size:9px}.skala{font-size:10.500px}}
-@media (max-height:600px){#dFilter .bk{margin-bottom:0}.griff{display:none}.texte{max-height:32px}#dFilter .chip{min-height:32px}#dFilter .symbole .chip{min-height:42px;gap:1px}#dFilter .fr+.fr{margin-top:7px}#dFilter .fr>b{font-size:15px;margin-bottom:3px}#dFilter small{font-size:11px;margin-top:5px}#dFilter .box{padding:8px 12px;margin-bottom:6px}#dFilter .gross{min-height:44px}}
+#segGang button,.auswahl .fuenf .chip{padding:0 3px;font-size:clamp(10.500px,3.33vw,14.500px)}.auswahl .fuenf{gap:4px}@media (max-width:350px){.auswahl .fuenf{gap:3px}.auswahl .fuenf .chip{padding:0 2px}}
+@media (max-height:740px){#dFilter .innen{padding-top:7px;padding-bottom:10px}#dFilter .griff{margin-bottom:0}#dFilter .bk{margin-bottom:4px}.auswahl .box{padding:10px 12px;margin-bottom:8px}.auswahl .fr+.fr{margin-top:10px}.auswahl .fr>b{margin-bottom:5px}.auswahl .chip{min-height:36px}.auswahl .symbole .chip{min-height:52px;gap:2px}.auswahl small{margin-top:7px}.texte{max-height:48px}#dFilter .gross{min-height:48px}}
+@media (max-width:350px){.auswahl .reihe{gap:4px}.auswahl .symbole .chip{padding:0 3px;font-size:9px}.skala{font-size:10.500px}}
+@media (max-height:600px){#dFilter .bk{margin-bottom:0}.griff{display:none}.texte{max-height:32px}.auswahl .chip{min-height:32px}.auswahl .symbole .chip{min-height:42px;gap:1px}.auswahl .fr+.fr{margin-top:7px}.auswahl .fr>b{font-size:15px;margin-bottom:3px}.auswahl small{font-size:11px;margin-top:5px}.auswahl .box{padding:8px 12px;margin-bottom:6px}#dFilter .gross{min-height:44px}}
 .vorschlaege{display:none}
 /* iPad quer: Kacheln über die ganze Breite, Filter links und Zutaten rechts. iPhone bleibt unberührt */
 @media (orientation:landscape) and (min-width:900px) and (min-height:600px){
 main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-right:max(32px,env(safe-area-inset-right))}
-#s-kochen{max-width:760px;margin:0 auto}#s-kochen.breit{max-width:1100px}
+#s-kochen{max-width:1100px;margin:0 auto}#s-kochen:not(.breit) #vorschlag{max-width:760px;margin:0 auto}
+#fragen{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#fragen>:is(.kopf,.seg){grid-column:1/-1}#kArt{width:460px}
 .teile{grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:22px}.teil{border-radius:28px;display:flex;flex-direction:column}
 .teil .auf{display:block;padding:12px 12px 16px;flex:1}.teil .bild{border-radius:18px}.teil .auf>div:last-child{padding:16px 5px 0!important}
 .teil small{font-size:15px}.teil b{font-size:21px}.teil .zt{font-size:16.500px;gap:9px}.teil .zt .ern{width:28px;height:28px;padding:5.500px}
@@ -182,9 +186,9 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 #dFilter{width:min(calc(100% - 48px),1100px);margin:auto}
 #dFilter .innen{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;padding:12px 18px 18px}
 #dFilter :is(.griff,.bk,.gross){grid-column:1/-1}#dFilter .griff{display:none}
-#dFilter .box{padding:18px}#dFilter .box:nth-of-type(4){display:flex;flex-direction:column}
-#dFilter .spalten{flex:1;min-height:0}.spalten .fr{display:flex;flex-direction:column}
-#dFilter .texte{max-height:96px;flex:none}
+.auswahl .box{padding:18px}.auswahl .box:nth-of-type(4){display:flex;flex-direction:column}
+.auswahl .spalten{flex:1;min-height:0}.spalten .fr{display:flex;flex-direction:column}
+.auswahl .texte{max-height:96px;flex:none}
 .vorschlaege{display:block;flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;margin-top:6px;border-top:1px solid var(--li)}
 .vorschlaege::-webkit-scrollbar{display:none}
 .vorschlaege button{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;font-size:15px;color:var(--le)}.vorschlaege .ic{width:13px;height:13px;stroke-width:2.6;color:var(--ak)}
@@ -216,6 +220,9 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 <symbol id="i-herd" viewBox="0 0 24 24"><rect x="10.200" y="3" width="3.600" height="2.600" rx="1.200"/><rect x="4" y="5.400" width="16" height="2.600" rx="1.300"/><path d="M4.800 9.200h14.400v1.300h2a1.200 1.200 0 0 1 0 2.400h-2v2.300a3 3 0 0 1-3 3H7.800a3 3 0 0 1-3-3v-2.300h-2a1.200 1.200 0 0 1 0-2.400h2V9.200Z"/><rect x="3.500" y="19.800" width="17" height="1.900" rx=".95"/></symbol>
 <symbol id="i-airfryer" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 2h6c3.300 0 5.300 2 5.700 5l.35 2.600H2.950L3.300 7C3.700 4 5.700 2 9 2ZM8.500 4.700a1.200 1.200 0 0 0 0 2.400h7a1.200 1.200 0 0 0 0-2.400h-7Z"/><path fill-rule="evenodd" d="M2.800 11.100h18.400l.3 5.400c.2 3.200-1.600 5.500-4.700 5.500H7.200c-3.100 0-4.900-2.300-4.700-5.500l.3-5.400ZM8.300 13.300a1.300 1.300 0 0 0-1.300 1.300c0 .7.6 1.300 1.300 1.300h2.200v2.300a1.500 1.500 0 0 0 3 0v-2.300h2.200a1.300 1.300 0 0 0 0-2.600H8.300Z"/></symbol>
 <symbol id="i-kalt" viewBox="0 0 24 24"><path d="M2.500 12.200h19c0 4-2.100 7-5.300 8.300v.3a1 1 0 0 1-1 1H8.800a1 1 0 0 1-1-1v-.3c-3.200-1.300-5.300-4.300-5.300-8.300Z"/><path d="M11.300 10.900C6.800 11 4.600 8.300 4.700 4c4.300 0 6.900 2.400 6.600 6.900ZM12.900 10.900c-.6-4.200 1.500-7.300 6.200-8.100.8 4.700-1.700 7.900-6.200 8.100Z"/></symbol>
+<symbol id="i-kohlenhydrate" viewBox="0 0 24 24"><path d="M12 22v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 1.500c2 1.900 2.500 4 0 6.500-2.500-2.500-2-4.600 0-6.500ZM11.300 12.300C7.900 12.200 6.100 10.400 6 7c3.400.1 5.200 1.900 5.300 5.300ZM12.700 12.300C16.100 12.200 17.900 10.400 18 7c-3.400.1-5.200 1.900-5.300 5.300ZM11.300 18.300C7.900 18.200 6.100 16.400 6 13c3.400.1 5.200 1.900 5.300 5.300ZM12.700 18.300c3.400-.1 5.200-1.900 5.300-5.300-3.400.1-5.200 1.900-5.300 5.300Z"/></symbol>
+<symbol id="i-beilage" viewBox="0 0 24 24"><path d="M8.300 8.600c2.200-1.700 5-.9 6.500.6s2.300 4.300.6 6.500c-2.500 3.200-7.300 5.300-11.900 6.200-.9.200-1.600-.5-1.400-1.400.9-4.600 3-9.400 6.200-11.900ZM15.300 7.900c-1.500-2.300-1.300-4.500.6-6.400 1.800 1.500 2.300 3.200 1.700 5 1.800-.6 3.500-.1 5 1.700-1.900 1.900-4.100 2.100-6.400.6l-.9-.9Z"/></symbol>
+<symbol id="i-proteinquelle" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9.500 3c3-1 5 .8 7.300 1.800 2.700 1.200 5.200 3 5.200 6.400 0 3-2.200 4-3.700 5.900-1.700 2.200-3.600 4.400-7 3.900-2.700-.4-3.700-2.200-5.700-3.600C3.400 15.800 1.800 14 2.200 11.200c.4-2.600 2.300-3.500 3.600-5.100C6.900 4.700 7.700 3.600 9.500 3ZM11.800 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/><circle cx="11.800" cy="12" r="3.300"/></symbol>
 <symbol id="i-buch" viewBox="0 0 24 24"><path d="M5 4.500h11a3 3 0 0 1 3 3v12.500H8a3 3 0 0 1-3-3V4.500ZM9 9h6M9 13h4"/></symbol>
 <symbol id="i-gang" viewBox="0 0 24 24"><path d="M6 3.500v5a3 3 0 0 0 6 0v-5M9 3.500v17M17.500 20.500v-17c-2.600 1.200-3.500 4-3.500 6.800 0 2 1 3 3.500 3"/></symbol>
 <symbol id="i-stern" viewBox="0 0 24 24"><path d="M11 4l1.900 5.600L18.500 11.500l-5.600 1.900L11 19l-1.900-5.600L3.500 11.500l5.600-1.900L11 4ZM18.500 3.500v4M16.500 5.500h4"/></symbol>
@@ -243,16 +250,23 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <div class="raster" id="l-gang"></div>
 </section>
 <section id="s-kochen" hidden>
-  <div id="fragen">
-    <div class="kopf"><h1>Was koche ich?</h1></div>
+  <div id="fragen" class="auswahl">
+    <div class="kopf"><h1>Was koche ich?</h1><button class="rund" id="kWeg" hidden aria-label="Auswahl zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button></div>
     <div class="seg" id="kArt" role="group" aria-label="Ein Gericht oder 3 in 1"></div>
-    <div class="box" id="kTeileBox" hidden><div class="fr"><b>Deine Bausteine</b><div id="kTeile"></div></div></div>
     <div class="box">
-      <div class="fr" id="kGangBox"><b>Wofür?</b><div class="seg" id="kGang" role="group" aria-label="Wofür?"></div></div>
-      <div class="fr"><b>Wie viel Zeit?</b><div class="seg" id="kZeit" role="group" aria-label="Wie viel Zeit?"></div></div>
-      <div class="fr"><b>Was darf rein?</b><div class="seg" id="kErn" role="group" aria-label="Was darf rein?"></div></div>
+    <div class="fr" id="kGangBox"><b>Gang</b><div class="reihe fuenf" id="kGang" role="group" aria-label="Gang"></div></div>
+    <div class="fr" id="kTeileBox" hidden><b>Bausteine<span class="tipp">Antippen zum Ändern</span></b><div class="reihe symbole bausteine" id="kTeile" role="group" aria-label="Bausteine"></div></div>
+    <div class="fr"><b>Ernährung</b><div class="reihe symbole" id="kErn" role="group" aria-label="Ernährung"></div></div>
+    <div class="fr"><b>Zeit gesamt<output id="kZeitWert" for="kVon kBis"></output></b><div class="regler" id="kRegler"><div class="strecke"><i></i><span class="zg von" aria-hidden="true"><svg class="ic"><use href="#i-links"/></svg></span><span class="zg bis" aria-hidden="true"><svg class="ic"><use href="#i-vor"/></svg></span></div><input type="range" id="kVon" min="0" max="90" step="10" aria-label="Zeit von"><input type="range" id="kBis" min="10" max="100" step="10" aria-label="Zeit bis"><div class="skala" id="kSkala" aria-hidden="true"></div></div></div>
+    <div class="fr"><b>Zubereitung</b><div class="reihe symbole" id="kZub" role="group" aria-label="Zubereitung"></div></div>
+  </div>
+  <div class="box">
+    <div class="spalten">
+      <div class="fr"><b>Hab ich<button class="plus" id="kMitPlus" aria-label="Hab ich: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg>Zutat</button></b><div class="texte" id="kMit" role="group" aria-label="Diese Zutaten hast du da"></div><div class="vorschlaege" id="kMitVor" role="group" aria-label="Hab ich: Zutat auswählen"></div></div>
+      <div class="fr"><b>Ohne<button class="plus" id="kOhnePlus" aria-label="Ohne: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg>Zutat</button></b><div class="texte" id="kOhne" role="group" aria-label="Ohne diese Zutaten"></div><div class="vorschlaege" id="kOhneVor" role="group" aria-label="Ohne: Zutat auswählen"></div></div>
     </div>
-    <div class="box"><div class="fr"><b>Was hast du da?</b><div class="chips" id="kVorrat"></div><small>Salz, Pfeffer, Öl und Wasser gelten immer als vorhanden.</small></div></div>
+    <small>Salz, Pfeffer, Öl und Wasser hast du immer. „Ohne“ vergleicht nur Namen, kein Allergie-Check.</small>
+  </div>
   </div>
   <div id="vorschlag" hidden></div>
 </section>
@@ -275,10 +289,10 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 </div>
 <div class="toast" id="toast" hidden role="status"><span>Neue Version ist bereit.</span><button id="toastNeu">Neu laden</button></div>
 
-<dialog id="dFilter" aria-labelledby="tFilter"><div class="innen"><div class="griff"></div>
+<dialog id="dFilter" class="auswahl" aria-labelledby="tFilter"><div class="innen"><div class="griff"></div>
   <div class="bk"><button id="fWeg">Zurücksetzen</button><b id="tFilter">Filter</b><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="box">
-    <div class="fr"><b>Gang</b><div class="reihe" id="fGang" role="group" aria-label="Gang"></div></div>
+    <div class="fr"><b>Gang</b><div class="reihe fuenf" id="fGang" role="group" aria-label="Gang"></div></div>
     <div class="fr"><b>Ernährung</b><div class="reihe symbole" id="fErn" role="group" aria-label="Ernährung"></div></div>
     <div class="fr"><b>Zeit gesamt<output id="fZeitWert" for="fVon fBis"></output></b><div class="regler" id="fRegler"><div class="strecke"><i></i><span class="zg von" aria-hidden="true"><svg class="ic"><use href="#i-links"/></svg></span><span class="zg bis" aria-hidden="true"><svg class="ic"><use href="#i-vor"/></svg></span></div><input type="range" id="fVon" min="0" max="90" step="10" aria-label="Zeit von"><input type="range" id="fBis" min="10" max="100" step="10" aria-label="Zeit bis"><div class="skala" id="fSkala" aria-hidden="true"></div></div></div>
     <div class="fr"><b>Zubereitung</b><div class="reihe symbole" id="fZub" role="group" aria-label="Zubereitung"></div></div>
@@ -313,7 +327,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.20. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.21. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
