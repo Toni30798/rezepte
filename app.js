@@ -458,7 +458,7 @@ function losGehts() {
   stelle = 0; zeichneVorschlag(); rolleVorschlag();
 }
 /* Würfel-Moment: wie bei einer Walze laufen andere passende Rezepte durch und werden langsamer, bis der Vorschlag stehen bleibt */
-const ROLLE = { erst: { ms: 950, zahl: 8 }, weiter: { ms: 520, zahl: 4 } }; // weiter: „Anderer Vorschlag“, soll nicht aufhalten
+const ROLLE = { erst: { ms: 3000, zahl: 14 }, weiter: { ms: 1500, zahl: 7 } }; // weiter: „Anderer Vorschlag“, soll nicht aufhalten
 let rollen = [];
 const beendeRollen = () => { for (const f of rollen) f(); };
 // ziel ist schon fertig gezeichnet, darüber laufen für einen Moment die anderen Seiten durch
@@ -495,7 +495,7 @@ function rolleKombi(vorher = []) {
   let ende = 0;
   $$('.teil', $('vorschlag')).forEach((t, i) => {
     const folge = kombi[i] ? rollFolge(teilPasst(TEILE[i]).sort(SORT.name), kombi[i], vorher[i], zahl + i) : [];
-    if (folge.length) rolle(t.firstChild, folge.map(r => kombiKachel(r, i, false).firstChild), ende = ms * (.8 + i * .25));
+    if (folge.length) rolle(t.firstChild, folge.map(r => kombiKachel(r, i, false).firstChild), ende = ms * (.6 + i * .2));
   });
   if (ende) rolleRest(ende);
 }
