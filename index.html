@@ -16,10 +16,10 @@
 <link rel="apple-touch-icon" href="icon.png?v=5">
 <link rel="icon" href="icon.png?v=5">
 <style>
-:root{--bg:#f8f1e8;--v1:#ffd9b8;--v2:#cfe9d8;--v3:#c9dcf8;--fl:#ffffffa3;--rand:#ffffffc7;--tx:#1c1c1e;--le:#5f5f66;--fu:#3c3c4317;--li:#3c3c4326;
+:root{--bg:#f8f1e8;--e1:#2f9a48;--e2:#dd9a00;--e3:#a5472f;--e4:#2f7fd0;--v1:#ffd9b8;--v2:#cfe9d8;--v3:#c9dcf8;--fl:#ffffffa3;--rand:#ffffffc7;--tx:#1c1c1e;--le:#5f5f66;--fu:#3c3c4317;--li:#3c3c4326;
  --ak:#b93f1c;--akf:#cf4a24;--glas:#ffffffb3;--leiste:#fffdfae0;--blatt:#fbf6ef;--box:#ffffffc9;--daumen:#fff;--zell:#ffffffe6;--kalt:#b4bec8;--ja:#2a7d40;--schatten:#00000024;
  --y:#fdeec2;--g:#d5efd9;--b:#d6e7fd;--r:#fddcd2;--p:#eadcf7;--unten:max(14px,calc(env(safe-area-inset-bottom) - 10px))}
-@media (prefers-color-scheme:dark){:root{--bg:#131318;--v1:#4b2d20;--v2:#1a3b2e;--v3:#1f3155;--fl:#ffffff17;--rand:#ffffff1f;--tx:#fff;--le:#aeaeb6;--fu:#ffffff1f;--li:#ffffff24;
+@media (prefers-color-scheme:dark){:root{--bg:#131318;--e1:#62d17e;--e2:#f6c544;--e3:#dd8368;--e4:#74b4f5;--v1:#4b2d20;--v2:#1a3b2e;--v3:#1f3155;--fl:#ffffff17;--rand:#ffffff1f;--tx:#fff;--le:#aeaeb6;--fu:#ffffff1f;--li:#ffffff24;
  --ak:#ff8a6b;--glas:#35353bb8;--leiste:#2b2b32e0;--blatt:#26262c;--box:#ffffff12;--daumen:#ffffff42;--zell:#ffffff5c;--kalt:#7d8792;--ja:#5fcf7b;--schatten:#00000073;
  --y:#5c4c20;--g:#23482f;--b:#243f63;--r:#5e2f26;--p:#46355c}}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -54,6 +54,10 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .bild svg,.bild img{display:block;width:100%}.bild svg{overflow:visible}
 .bild.y{background:var(--y)}.bild.g{background:var(--g)}.bild.b{background:var(--b)}.bild.r{background:var(--r)}.bild.p{background:var(--p)}.bild.foto{background:#fff}
 .kachel b{display:block;font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:anywhere}.kachel span{color:var(--le)}
+.ern{width:17px;height:17px;flex:none;fill:currentColor}
+.ern.vegan{color:var(--e1)}.ern.vegetarisch{color:var(--e2)}.ern.fleisch{color:var(--e3)}.ern.fisch{color:var(--e4)}
+.chip.an .ern{color:inherit}
+.kachel .zt{display:flex;align-items:center;gap:6px}
 .raster{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 @media (max-width:350px){.seg button{padding:0 4px}.box{padding:17px 12px}}
 .kachel{background:var(--fl);border:1px solid var(--rand);border-radius:24px;padding:8px 8px 14px;align-self:stretch;display:flex;flex-direction:column}
@@ -130,6 +134,10 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 <symbol id="i-neu" viewBox="0 0 24 24"><path d="M19.500 11a7.600 7.600 0 1 0-1.600 5.500M19.500 5.500V11H14"/></symbol>
 <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4.500 7.500h15M7.500 12h9M10.500 16.500h3"/></symbol>
 <symbol id="i-filterweg" viewBox="0 0 24 24"><path d="M4 7h16M7 12h6M10 17h2M15.500 13.500l5 5M20.500 13.500l-5 5"/></symbol>
+<symbol id="i-vegan" viewBox="0 0 24 24"><path d="M20.500 3.500C10 3.500 3.500 8 3.500 15c0 1.500.3 2.900.9 4.100C6.600 14.200 10 11 15 9.200c-4 2.800-7 6.400-8.700 11.200 1.300.5 2.700.8 4.100.8 7 0 10.600-7 10.100-17.700Z"/></symbol>
+<symbol id="i-vegetarisch" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2.500 11 15.800 4.200c3.400.4 5.700 3.100 5.700 6.800ZM2.500 12.800h19V19a1.500 1.500 0 0 1-1.500 1.500H4A1.500 1.500 0 0 1 2.500 19ZM8 14.700a1.900 1.900 0 1 0 0 3.800 1.900 1.900 0 0 0 0-3.800ZM15.800 14.200a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3Z"/></symbol>
+<symbol id="i-fleisch" viewBox="0 0 24 24"><path d="M13.200 3.300c4.500-1.600 8.900 2.800 7.500 7.400-1.200 4.200-5.500 6.500-10 5.600-1.500-.3-2.700-1.500-3-3-.9-4.500 1.400-8.700 5.500-10Z"/><path d="M9.500 14.500 5.800 18.200" fill="none" stroke="currentColor" stroke-width="2.600"/><circle cx="4.300" cy="17.800" r="2.100"/><circle cx="6.200" cy="19.700" r="2.100"/></symbol>
+<symbol id="i-fisch" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1.800 12c2.500-4.200 6.200-6.500 10-6.500 3 0 5.400 1.600 7 4L22.500 6.500v11l-3.700-3c-1.600 2.400-4 4-7 4-3.800 0-7.500-2.300-10-6.500ZM7.700 9.600a1.400 1.400 0 1 0 0 2.800 1.400 1.400 0 0 0 0-2.800Z"/></symbol>
 <symbol id="i-buch" viewBox="0 0 24 24"><path d="M5 4.500h11a3 3 0 0 1 3 3v12.500H8a3 3 0 0 1-3-3V4.500ZM9 9h6M9 13h4"/></symbol>
 <symbol id="i-gang" viewBox="0 0 24 24"><path d="M6 3.500v5a3 3 0 0 0 6 0v-5M9 3.500v17M17.500 20.500v-17c-2.600 1.200-3.500 4-3.500 6.800 0 2 1 3 3.500 3"/></symbol>
 <symbol id="i-stern" viewBox="0 0 24 24"><path d="M11 4l1.900 5.600L18.500 11.500l-5.600 1.900L11 19l-1.900-5.600L3.500 11.500l5.600-1.900L11 4ZM18.500 3.500v4M16.500 5.500h4"/></symbol>
@@ -213,7 +221,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.7. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.8. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">

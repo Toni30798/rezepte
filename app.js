@@ -1,4 +1,4 @@
-// Rezepte – Version 2.7
+// Rezepte – Version 2.8
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -138,8 +138,14 @@ function zeitPaar({ arbeit, zeit }) {
   if (!arbeit) return zeit && zeitText(zeit) + ' gesamt';
   return arbeit >= zeit ? zeitText(arbeit) : `${zeitText(arbeit)} (${zeitText(zeit).replace(/^(\d+) min$/, '$1')})`;
 }
-const infos = r => { const i = [zeitPaar(r), r.ern].filter(Boolean); return i.length ? i : [r.unter || 'PDF']; };
-const infoText = r => infos(r).join(' · ');
+// Ernährung als Symbol: Blatt, Käse, Keule, Fisch
+function ernIkon(e) {
+  if (!e) return null;
+  const s = ikon(e.toLowerCase());
+  s.setAttribute('class', 'ern ' + e.toLowerCase()); s.removeAttribute('aria-hidden'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', e);
+  return s;
+}
+const ohneAngaben = r => !r.zeit && !r.ern && (r.unter || 'PDF');
 
 /* ---------- Zutaten vergleichen ---------- */
 const glatt = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
@@ -239,7 +245,7 @@ function segment(ziel, werte, wert, klick) {
   ziel.replaceChildren(...werte.map(([t, w]) => el('button', { 'aria-pressed': String(w === wert), text: t, klick: () => klick(w) })));
   if (fokus >= 0) ziel.children[fokus]?.focus({ preventScroll: true });
 }
-const kachel = r => el('button', { class: 'kachel', klick: () => zeige(r) }, bildVon(r), el('b', { text: r.name }), ...infos(r).map(t => el('span', { text: t })));
+const kachel = r => el('button', { class: 'kachel', klick: () => zeige(r) }, bildVon(r), el('b', { text: r.name }), el('span', { class: 'zt' }, ohneAngaben(r) || zeitPaar(r), ernIkon(r.ern)));
 function leer() {
   if (!R.length) return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Rezepte' }), 'Wähle deinen Rezeptordner aus, dann erscheinen sie hier.', el('button', { class: 'gross', text: 'Rezepte einlesen', klick: () => $('dEinlesen').showModal() }));
   if (filterZahl()) return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), 'Mit diesen Filtern passt kein Rezept.', el('button', { class: 'gross hell', text: 'Filter zurücksetzen', klick: filterWeg }));
@@ -289,7 +295,7 @@ function zeichne() {
 const filterWeg = () => { F.ern.clear(); F.zub.clear(); F.zeit = null; F.mit = []; F.ohne = []; zeichne(); };
 const kippe = (menge, w) => { menge.has(w) ? menge.delete(w) : menge.add(w); zeichne(); };
 function zeichneFilter() {
-  $('fErn').replaceChildren(...ERN.map(e => chip(e, F.ern.has(e), () => kippe(F.ern, e))));
+  $('fErn').replaceChildren(...ERN.map(e => { const c = chip(e, F.ern.has(e), () => kippe(F.ern, e)), s = ernIkon(e); s.setAttribute('aria-hidden', 'true'); c.prepend(s); return c; }));
   $('fZub').replaceChildren(...ZUB.map(e => chip(e, F.zub.has(e), () => kippe(F.zub, e))));
   segment($('fZeit'), [['30 min', 30], ['60 min', 60], ['Egal', null]], F.zeit, z => { F.zeit = z; zeichne(); });
   for (const [id, art] of [['fMit', 'mit'], ['fOhne', 'ohne']])
@@ -350,7 +356,7 @@ function zeichneVorschlag() {
   const punkt = (ja, t, u) => el('div', { class: 'hab' + (ja ? ' ja' : '') }, ikon(ja ? 'ok' : 'plus'), el('div', {}, t, el('span', { text: u })));
   $('vorschlag').replaceChildren(
     el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück zu den Fragen', klick: zuFragen }, ikon('zurueck')), el('b', { text: `Vorschlag ${stelle + 1} von ${reihe.length}`, role: 'status' }), el('span', { style: 'width:44px' })),
-    el('div', { class: 'vor' }, bildVon(r), el('h2', { text: r.name }), el('p', {}, r.zeit ? ikon('uhr') : null, infoText(r)),
+    el('div', { class: 'vor' }, bildVon(r), el('h2', { text: r.name }), el('p', {}, r.zeit ? ikon('uhr') : null, ohneAngaben(r) || zeitPaar(r), ernIkon(r.ern), r.ern || null),
       mit && da.length ? punkt(true, da.join(', '), 'hast du da') : null,
       mit && fehlt.length ? punkt(false, fehlt.join(', '), 'fehlt noch') : null,
       mit && !fehlt.length && r.zutaten.length ? punkt(true, 'Alles da', 'du kannst sofort loslegen') : null,
