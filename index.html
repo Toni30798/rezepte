@@ -57,9 +57,10 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .ern{width:17px;height:17px;flex:none;fill:currentColor}
 .ern.vegan{color:var(--e1)}.ern.vegetarisch{color:var(--e2)}.ern.fleisch{color:var(--e3)}.ern.fisch{color:var(--e4)}
 .chip.an .ern{color:inherit}
-.kachel .zt{display:flex;align-items:center;gap:6px}
+.zt .ern,.vor p .ern{width:23px;height:23px;padding:4.500px;border-radius:50%;background:color-mix(in srgb,currentColor 18%,transparent)}
+.kachel .zt{display:flex;align-items:center;gap:7px;margin-top:5px}
 .raster{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
-@media (max-width:350px){.seg button{padding:0 4px}.box{padding:17px 12px}}
+@media (max-width:350px){.kachel .zt{gap:4px!important;letter-spacing:-.02em}.seg button{padding:0 4px}.box{padding:17px 12px}}
 .kachel{background:var(--fl);border:1px solid var(--rand);border-radius:24px;padding:8px 8px 14px;align-self:stretch;display:flex;flex-direction:column}
 .kachel .bild{padding:13px}.kachel .bild.foto{padding:4px}
 .kachel b,.kachel span{padding:0 6px}.kachel b{margin-top:11px;font-size:16.500px}.kachel span{font-size:14px;margin-top:2px}
@@ -135,7 +136,6 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4.500 7.500h15M7.500 12h9M10.500 16.500h3"/></symbol>
 <symbol id="i-filterweg" viewBox="0 0 24 24"><path d="M4 7h16M7 12h6M10 17h2M15.500 13.500l5 5M20.500 13.500l-5 5"/></symbol>
 <symbol id="i-vegan" viewBox="0 0 24 24"><path d="M20.500 3.500C10 3.500 3.500 8 3.500 15c0 1.500.3 2.900.9 4.100C6.600 14.200 10 11 15 9.200c-4 2.800-7 6.400-8.700 11.200 1.300.5 2.700.8 4.100.8 7 0 10.600-7 10.100-17.700Z"/></symbol>
-<symbol id="i-vegetarisch" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2.500 11 15.800 4.200c3.400.4 5.700 3.100 5.700 6.800ZM2.500 12.800h19V19a1.500 1.500 0 0 1-1.500 1.500H4A1.500 1.500 0 0 1 2.500 19ZM8 14.700a1.900 1.900 0 1 0 0 3.800 1.900 1.900 0 0 0 0-3.800ZM15.800 14.200a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3Z"/></symbol>
 <symbol id="i-fleisch" viewBox="0 0 24 24"><path d="M13.200 3.300c4.500-1.600 8.900 2.800 7.500 7.400-1.200 4.200-5.500 6.500-10 5.600-1.500-.3-2.700-1.500-3-3-.9-4.500 1.400-8.700 5.500-10Z"/><path d="M9.500 14.500 5.800 18.200" fill="none" stroke="currentColor" stroke-width="2.600"/><circle cx="4.300" cy="17.800" r="2.100"/><circle cx="6.200" cy="19.700" r="2.100"/></symbol>
 <symbol id="i-fisch" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1.800 12c2.500-4.200 6.200-6.500 10-6.500 3 0 5.400 1.600 7 4L22.500 6.500v11l-3.700-3c-1.600 2.400-4 4-7 4-3.800 0-7.500-2.300-10-6.500ZM7.700 9.600a1.400 1.400 0 1 0 0 2.800 1.400 1.400 0 0 0 0-2.800Z"/></symbol>
 <symbol id="i-buch" viewBox="0 0 24 24"><path d="M5 4.500h11a3 3 0 0 1 3 3v12.500H8a3 3 0 0 1-3-3V4.500ZM9 9h6M9 13h4"/></symbol>
@@ -146,7 +146,6 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M14.500 5l-7 7 7 7"/></symbol>
 <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-<symbol id="i-uhr" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16ZM12 8v4.500l3 1.500"/></symbol>
 <symbol id="i-wurf" viewBox="0 0 24 24"><path d="M4 7h3.500l8 10H20M4 17h3.500l2.200-2.800M13.500 9.200 15.500 7H20M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></symbol>
 </defs></svg>
 <div class="grund"></div>
@@ -221,7 +220,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.8. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.9. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
