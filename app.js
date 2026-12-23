@@ -1,4 +1,4 @@
-// Rezepte – Version 2.11
+// Rezepte – Version 2.12
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -126,7 +126,7 @@ function modell(k) {
   const summe = (zahl(d.arbeitszeit_min) || 0) + (zahl(d.backzeit_min) || 0);
   const grob = grobVon(d);
   return {
-    k, grob, ern, protein: zahl(d.eiweiss_portion) >= PROTEIN_AB, bild: k.bild, name: txt(d.titel) || k.datei.replace(/\.pdf$/i, ''), unter: txt(d.untertitel),
+    k, grob, ern, protein: vielProtein(d), bild: k.bild, name: txt(d.titel) || k.datei.replace(/\.pdf$/i, ''), unter: txt(d.untertitel),
     zeit: zahl(d.gesamtzeit_min) || summe || null, arbeit: zahl(d.arbeitszeit_min), gang: listeVon(d.gang), zub: listeVon(d.zubereitung),
     zutaten: [...new Set((Array.isArray(d.zutaten) ? d.zutaten : []).map(z => txt(z?.name)).filter(Boolean))],
   };
@@ -137,7 +137,12 @@ function zeitPaar({ arbeit, zeit }) {
   if (!arbeit) return zeit && zeitText(zeit) + ' gesamt';
   return arbeit >= zeit ? zeitText(arbeit) : `${zeitText(arbeit)} (${zeitText(zeit).replace(/^(\d+) min$/, '$1')})`;
 }
-const PROTEIN = 'High Protein', PROTEIN_AB = 30; // Gramm Eiweiß pro Portion
+const PROTEIN = 'High Protein';
+// High Protein: mehr als 10 g Eiweiß auf 100 kcal. Ohne beide Werte kein Symbol
+function vielProtein(d) {
+  const eiweiss = zahl(d.eiweiss_portion), kcal = zahl(d.kcal_portion) || zahl(d.kcal_berechnet);
+  return !!eiweiss && !!kcal && eiweiss * 10 > kcal;
+}
 const proteinIkon = r => r.protein ? ernIkon(PROTEIN, 'protein') : null;
 // Ernährung als Symbol: grünes Blatt, gelbes Blatt, Keule, Fisch
 function ernIkon(e, art = e.toLowerCase()) {
