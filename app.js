@@ -9,6 +9,8 @@ const NS = 'http://www.w3.org/2000/svg';
 const GAENGE = ['Frühstück', 'Hauptgang', 'Dessert', 'Snack'];
 const ERN = ['Vegan', 'Vegetarisch', 'Fleisch', 'Fisch'];
 const ZUB = ['Ofen', 'Herd', 'Ohne Kochen'];
+const ZUB_BILD = { Ofen: 'ofen', Herd: 'herd', 'Ohne Kochen': 'kalt' };
+const kurz = e => e === 'Vegetarisch' ? 'Veggie' : e; // Name im Filter
 
 function el(tag, eig = {}, ...kinder) {
   const n = document.createElement(tag);
@@ -269,7 +271,7 @@ function filterMarken() {
   const marke = (t, weg) => el('button', { class: 'marke', 'aria-label': `${t} entfernen`, klick: () => { weg(); zeichne(); } }, el('span', {}, t, ikon('x')));
   return [
     ...(Z.tab === 'gang' ? [] : [...Z.gang.rezepte].map(g => marke(g, () => Z.gang.rezepte.delete(g)))),
-    ...[...F.ern].map(e => marke(e, () => F.ern.delete(e))),
+    ...[...F.ern].map(e => marke(kurz(e), () => F.ern.delete(e))),
     ...(F.protein ? [marke(PROTEIN, () => { F.protein = false; })] : []),
     ...(F.zeit ? [marke(`bis ${F.zeit} min`, () => { F.zeit = null; })] : []),
     ...[...F.zub].map(e => marke(e, () => F.zub.delete(e))),
@@ -308,17 +310,18 @@ const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.zei
 const ZEIT_OFFEN = 100; // letzte Stufe des Reglers: ohne Grenze, auch über 1,5 Stunden
 const kippe = (menge, w) => { menge.has(w) ? menge.delete(w) : menge.add(w); zeichne(); };
 function zeichneFilter() {
-  const ernChip = (t, an, klick, art) => { const c = chip(t, an, klick), s = ernIkon(t, art); s.setAttribute('aria-hidden', 'true'); c.prepend(s); return c; };
+  const ernChip = (t, an, klick, art) => { const c = chip(kurz(t), an, klick), s = ernIkon(t, art); s.setAttribute('aria-hidden', 'true'); c.prepend(s); return c; };
   $('fGang').replaceChildren(...GAENGE.map(g => chip(g, gangFilter().has(g), () => kippe(gangFilter(), g))));
   // High Protein gilt zusätzlich zur gewählten Ernährung
   $('fErn').replaceChildren(...ERN.map(e => ernChip(e, F.ern.has(e), () => kippe(F.ern, e))), ernChip(PROTEIN, F.protein, () => { F.protein = !F.protein; zeichne(); }, 'protein'));
-  $('fZub').replaceChildren(...ZUB.map(e => chip(e, F.zub.has(e), () => kippe(F.zub, e))));
+  $('fZub').replaceChildren(...ZUB.map(e => ernChip(e, F.zub.has(e), () => kippe(F.zub, e), ZUB_BILD[e])));
   const zeit = F.zeit || ZEIT_OFFEN;
   $('fZeit').value = zeit; $('fZeit').style.setProperty('--p', (zeit - 10) / (ZEIT_OFFEN - 10) * 100 + '%');
+  $('fSkala').replaceChildren(...Array.from({ length: ZEIT_OFFEN / 10 }, (_, i) => el('span', { class: (i + 1) * 10 === zeit && 'an', style: `left:${i / (ZEIT_OFFEN / 10 - 1) * 100}%`, text: (i + 1) * 10 === ZEIT_OFFEN ? '>1,5 h' : (i + 1) * 10 })));
   $('fZeitWert').textContent = F.zeit ? `bis ${F.zeit} min` : '> 1,5 Std.';
   $('fZeit').setAttribute('aria-valuetext', F.zeit ? `bis ${F.zeit} Minuten` : 'auch über 1,5 Stunden');
   for (const [id, art] of [['fMit', 'mit'], ['fOhne', 'ohne']])
-    $(id).replaceChildren(...F[art].map(z => chipWeg(z, () => { F[art] = F[art].filter(x => x !== z); zeichne(); })));
+    $(id).replaceChildren(...F[art].map(z => el('button', { 'aria-label': `${z} entfernen`, klick: () => { F[art] = F[art].filter(x => x !== z); zeichne(); } }, el('span', { text: z }), ikon('x'))));
   const n = auswahl(Z.tab === 'gang' ? 'gang' : 'rezepte').length;
   $('fLos').textContent = n ? `${anzahl(n)} anzeigen` : 'Kein Rezept passt';
 }
