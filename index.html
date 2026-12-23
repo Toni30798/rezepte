@@ -115,6 +115,28 @@ dialog::backdrop{background:#14141866}
 .griff{width:38px;height:5px;border-radius:3px;background:var(--li);margin:0 auto 6px}
 .bk{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:12px;min-height:44px}.bk b{font-size:18px}.bk>button:first-child{color:var(--ak);font-weight:500;justify-self:start;padding:10px 4px}.bk .rund{justify-self:end}
 dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+.gross{margin-top:10px}
+/* Filterfenster: passt ohne Scrollen auf eine Seite */
+#dFilter .bk{margin-bottom:8px}#dFilter .box{padding:14px;margin-bottom:12px}
+#dFilter .fr+.fr{margin-top:16px}#dFilter .fr>b{font-size:16px;margin-bottom:8px}
+#dFilter .chip{min-height:38px;padding:0 12px;font-size:15px}
+#dFilter small{display:block;color:var(--le);font-size:12.500px;margin-top:10px}
+.reihe{display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:6px}
+#dFilter .reihe .chip{justify-content:center;padding:0 5px;font-size:clamp(12px,3.7vw,14.500px);letter-spacing:-.01em;white-space:nowrap}
+#dFilter .symbole .chip{flex-direction:column;gap:4px;min-height:60px;border-radius:18px;font-size:clamp(9.500px,2.9vw,12px)}
+.symbole .ern{width:22px;height:22px}
+.fr>b output{float:right;color:var(--ak)}
+.regler{height:38px;display:flex;align-items:center;cursor:pointer;touch-action:none}
+.regler input{-webkit-appearance:none;appearance:none;pointer-events:none;width:100%;height:28px;margin:0;background:linear-gradient(90deg,var(--akf) var(--p),var(--fu) var(--p)) center/100% 6px no-repeat;border-radius:14px}
+.regler input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 7px #0004,0 0 1px #0006}
+.spalten{display:grid;grid-template-columns:1fr 1fr}.spalten .fr{min-width:0}.spalten .fr+.fr{margin-top:0!important;border-left:1px solid var(--li);padding-left:14px}
+/* viele Zutaten: nur die Spalte rollt, nicht das ganze Fenster */
+.spalten .fr>b{display:flex;justify-content:space-between;align-items:center;margin:0!important}
+.spalten .fr:first-child{padding-right:14px}.spalten .chips:not(:empty){margin-top:8px}
+.spalten .chips{gap:6px;max-height:92px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+#dFilter .spalten .chips .chip{min-height:34px;max-width:100%}.spalten .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-height:740px){#dFilter .innen{padding-top:7px;padding-bottom:10px}#dFilter .griff{margin-bottom:0}#dFilter .bk{margin-bottom:4px}#dFilter .box{padding:10px 12px;margin-bottom:8px}#dFilter .fr+.fr{margin-top:10px}#dFilter .fr>b{margin-bottom:5px}#dFilter .chip{min-height:36px}#dFilter .symbole .chip{min-height:52px;gap:2px}.regler{height:32px}#dFilter small{margin-top:7px}.spalten .chips:not(:empty){margin-top:6px;max-height:54px}#dFilter .gross{min-height:48px}}
+@media (max-width:350px){#dFilter .reihe{gap:4px}#dFilter .symbole .chip{padding:0 3px;font-size:9px}#dFilter .spalten .fr>b .chip{padding:0 9px;font-size:14px}}
+@media (max-height:600px){#dFilter .chip{min-height:32px}#dFilter .symbole .chip{min-height:46px}#dFilter .fr+.fr{margin-top:7px}#dFilter .fr>b{font-size:15px;margin-bottom:3px}.spalten .chips:not(:empty){margin-top:4px;max-height:46px}#dFilter small{font-size:11px;margin-top:5px}#dFilter .box{padding:8px 12px;margin-bottom:6px}#dFilter .gross{min-height:44px}.regler{height:28px}}
 .meldung{min-height:1.4em;color:var(--le);margin:12px 4px}.meldung.fehler{color:var(--ak);font-weight:600}
 .status{color:var(--le);font-size:15px;display:grid;gap:3px;margin:4px}.status b{color:var(--tx);font-weight:600}
 .gesp{list-style:none;padding:0}.gesp li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px}.gesp li+li{border-top:1px solid var(--li)}.gesp span{min-width:0;overflow-wrap:anywhere}.gesp button{color:var(--ak);padding:10px 0 10px 10px}
@@ -195,13 +217,17 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 <dialog id="dFilter" aria-labelledby="tFilter"><div class="innen"><div class="griff"></div>
   <div class="bk"><button id="fWeg">Zurücksetzen</button><b id="tFilter">Filter</b><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="box">
-    <div class="fr"><b>Ernährung</b><div class="chips" id="fErn"></div></div>
-    <div class="fr"><b>Zeit gesamt</b><div class="seg" id="fZeit" role="group" aria-label="Zeit gesamt"></div></div>
-    <div class="fr"><b>Zubereitung</b><div class="chips" id="fZub"></div></div>
+    <div class="fr"><b>Gang</b><div class="reihe" id="fGang" role="group" aria-label="Gang"></div></div>
+    <div class="fr"><b>Ernährung</b><div class="reihe symbole" id="fErn" role="group" aria-label="Ernährung"></div></div>
+    <div class="fr"><b>Zeit gesamt<output id="fZeitWert" for="fZeit"></output></b><div class="regler" id="fRegler"><input type="range" id="fZeit" min="10" max="100" step="10" aria-label="Zeit gesamt"></div></div>
+    <div class="fr"><b>Zubereitung</b><div class="reihe" id="fZub" role="group" aria-label="Zubereitung"></div></div>
   </div>
   <div class="box">
-    <div class="fr"><b>Mit diesen Zutaten</b><div class="chips" id="fMit"></div></div>
-    <div class="fr"><b>Ohne diese Zutaten</b><div class="chips" id="fOhne"></div><small>Vergleicht nur Namen auf der Karte und ersetzt keinen Allergie-Check.</small></div>
+    <div class="spalten">
+      <div class="fr"><b>Mit<button class="chip pl" id="fMitPlus" aria-label="Mit: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg>Zutat</button></b><div class="chips" id="fMit" role="group" aria-label="Mit diesen Zutaten"></div></div>
+      <div class="fr"><b>Ohne<button class="chip pl" id="fOhnePlus" aria-label="Ohne: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg>Zutat</button></b><div class="chips" id="fOhne" role="group" aria-label="Ohne diese Zutaten"></div></div>
+    </div>
+    <small>Vergleicht nur Namen, kein Allergie-Check.</small>
   </div>
   <button class="gross" data-zu id="fLos"></button>
 </div></dialog>
@@ -220,7 +246,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.14. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.15. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">

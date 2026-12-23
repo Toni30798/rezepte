@@ -1,4 +1,4 @@
-// Rezepte – Version 2.14
+// Rezepte – Version 2.15
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -185,7 +185,7 @@ function enthaelt(begriff, zutat) {
 /* ---------- Zustand ---------- */
 let R = [];
 const F = { ern: new Set(), protein: false, zeit: null, zub: new Set(), mit: [], ohne: [] };
-const Z = { tab: 'rezepte', suche: '', gang: 'Hauptgang', sort: { rezepte: 'name', gang: 'zeit' } };
+const Z = { tab: 'rezepte', suche: '', gang: { rezepte: new Set(), gang: new Set(['Hauptgang']) }, sort: { rezepte: 'name', gang: 'zeit' } };
 const K = Object.assign({ gang: 'Hauptgang', zeit: null, ern: 'Alles', vorrat: [] }, erinnere('kochen', {}));
 if (!GAENGE.includes(K.gang)) K.gang = 'Hauptgang';
 if (!Array.isArray(K.vorrat)) K.vorrat = [];
@@ -202,10 +202,13 @@ function filterPasst(r) {
   if (F.ohne.length && !r.zutaten.length) return false;
   return !F.ohne.some(o => r.zutaten.some(z => enthaelt(o, z)));
 }
-const filterZahl = () => F.ern.size + (F.protein ? 1 : 0) + (F.zeit ? 1 : 0) + F.zub.size + F.mit.length + F.ohne.length;
+// Gang gehört zum selben Filter; im Bereich "Gang" ist nur Hauptgang vorgewählt und oben sichtbar
+const gangFilter = () => Z.gang[Z.tab === 'gang' ? 'gang' : 'rezepte'];
+const gangPasst = (r, wahl) => !wahl.size || r.gang.some(g => wahl.has(g));
+const filterZahl = () => (Z.tab === 'gang' ? 0 : Z.gang.rezepte.size) + F.ern.size + (F.protein ? 1 : 0) + (F.zeit ? 1 : 0) + F.zub.size + F.mit.length + F.ohne.length;
 const suchePasst = r => worte(Z.suche).every(w => glatt([r.name, r.unter, r.ern, r.protein ? PROTEIN : '', ...r.gang].join(' ')).includes(w) || r.zutaten.some(z => enthaelt(w, z)));
 const SORT = { name: (a, b) => a.name.localeCompare(b.name, 'de'), zeit: (a, b) => (a.zeit ?? 1e9) - (b.zeit ?? 1e9) || a.name.localeCompare(b.name, 'de') };
-const auswahl = tab => R.filter(r => filterPasst(r) && suchePasst(r) && (tab !== 'gang' || r.gang.includes(Z.gang))).sort(SORT[Z.sort[tab]]);
+const auswahl = tab => R.filter(r => filterPasst(r) && suchePasst(r) && gangPasst(r, Z.gang[tab])).sort(SORT[Z.sort[tab]]);
 const anzahl = (n, e = 'Rezept', m = 'Rezepte') => `${n} ${n === 1 ? e : m}`;
 
 /* ---------- Bilder ---------- */
@@ -245,18 +248,18 @@ function bildVon(r) {
 
 /* ---------- Bausteine ---------- */
 const chip = (t, an, klick) => el('button', { class: 'chip' + (an ? ' an' : ''), 'aria-pressed': String(!!an), text: t, klick });
-const chipWeg = (t, klick) => el('button', { class: 'chip an', 'aria-label': `${t} entfernen`, klick }, t, ikon('x'));
+const chipWeg = (t, klick) => el('button', { class: 'chip an', 'aria-label': `${t} entfernen`, klick }, el('span', { text: t }), ikon('x'));
 const chipPlus = klick => el('button', { class: 'chip pl', klick }, ikon('plus'), 'Zutat');
 function segment(ziel, werte, wert, klick) {
   const fokus = ziel.contains(document.activeElement) ? $$('button', ziel).indexOf(document.activeElement) : -1;
-  ziel.replaceChildren(...werte.map(([t, w]) => el('button', { 'aria-pressed': String(w === wert), text: t, klick: () => klick(w) })));
+  ziel.replaceChildren(...werte.map(([t, w]) => el('button', { 'aria-pressed': String(wert instanceof Set ? wert.has(w) : w === wert), text: t, klick: () => klick(w) })));
   if (fokus >= 0) ziel.children[fokus]?.focus({ preventScroll: true });
 }
 const kachel = r => el('button', { class: 'kachel', klick: () => zeige(r) }, bildVon(r), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)));
 function leer() {
   if (!R.length) return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Rezepte' }), 'Wähle deinen Rezeptordner aus, dann erscheinen sie hier.', el('button', { class: 'gross', text: 'Rezepte einlesen', klick: () => $('dEinlesen').showModal() }));
   if (filterZahl()) return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), 'Mit diesen Filtern passt kein Rezept.', el('button', { class: 'gross hell', text: 'Filter zurücksetzen', klick: filterWeg }));
-  return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), Z.tab === 'gang' && !Z.suche ? `Für „${Z.gang}“ gibt es noch kein Rezept.` : 'Versuche einen anderen Namen oder eine Zutat.');
+  return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), Z.tab === 'gang' && !Z.suche && Z.gang.gang.size ? `Für „${[...Z.gang.gang].join(' oder ')}“ gibt es noch kein Rezept.` : 'Versuche einen anderen Namen oder eine Zutat.');
 }
 
 /* ---------- Ansichten zeichnen ---------- */
@@ -265,6 +268,7 @@ function zeigeKacheln(id, l) { $(id).className = l.length ? 'raster' : ''; $(id)
 function filterMarken() {
   const marke = (t, weg) => el('button', { class: 'marke', 'aria-label': `${t} entfernen`, klick: () => { weg(); zeichne(); } }, el('span', {}, t, ikon('x')));
   return [
+    ...(Z.tab === 'gang' ? [] : [...Z.gang.rezepte].map(g => marke(g, () => Z.gang.rezepte.delete(g)))),
     ...[...F.ern].map(e => marke(e, () => F.ern.delete(e))),
     ...(F.protein ? [marke(PROTEIN, () => { F.protein = false; })] : []),
     ...(F.zeit ? [marke(`bis ${F.zeit} min`, () => { F.zeit = null; })] : []),
@@ -294,22 +298,27 @@ function zeichne() {
     const l = auswahl('rezepte');
     $('z-rezepte').textContent = anzahl(l.length); zeigeKacheln('l-rezepte', l);
   } else if (Z.tab === 'gang') {
-    segment($('segGang'), GAENGE.map(g => [g, g]), Z.gang, g => { Z.gang = g; zeichne(); });
+    segment($('segGang'), GAENGE.map(g => [g, g]), Z.gang.gang, g => { Z.gang.gang = new Set([g]); zeichne(); });
     const l = auswahl('gang');
     $('z-gang').textContent = anzahl(l.length); zeigeKacheln('l-gang', l);
   } else zeichneFragen();
   if ($('dFilter').open) zeichneFilter();
 }
-const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.zeit = null; F.mit = []; F.ohne = []; zeichne(); };
+const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.zeit = null; F.mit = []; F.ohne = []; Z.gang.rezepte.clear(); zeichne(); };
+const ZEIT_OFFEN = 100; // letzte Stufe des Reglers: ohne Grenze, auch über 1,5 Stunden
 const kippe = (menge, w) => { menge.has(w) ? menge.delete(w) : menge.add(w); zeichne(); };
 function zeichneFilter() {
   const ernChip = (t, an, klick, art) => { const c = chip(t, an, klick), s = ernIkon(t, art); s.setAttribute('aria-hidden', 'true'); c.prepend(s); return c; };
+  $('fGang').replaceChildren(...GAENGE.map(g => chip(g, gangFilter().has(g), () => kippe(gangFilter(), g))));
   // High Protein gilt zusätzlich zur gewählten Ernährung
   $('fErn').replaceChildren(...ERN.map(e => ernChip(e, F.ern.has(e), () => kippe(F.ern, e))), ernChip(PROTEIN, F.protein, () => { F.protein = !F.protein; zeichne(); }, 'protein'));
   $('fZub').replaceChildren(...ZUB.map(e => chip(e, F.zub.has(e), () => kippe(F.zub, e))));
-  segment($('fZeit'), [['30 min', 30], ['60 min', 60], ['Egal', null]], F.zeit, z => { F.zeit = z; zeichne(); });
+  const zeit = F.zeit || ZEIT_OFFEN;
+  $('fZeit').value = zeit; $('fZeit').style.setProperty('--p', (zeit - 10) / (ZEIT_OFFEN - 10) * 100 + '%');
+  $('fZeitWert').textContent = F.zeit ? `bis ${F.zeit} min` : '> 1,5 Std.';
+  $('fZeit').setAttribute('aria-valuetext', F.zeit ? `bis ${F.zeit} Minuten` : 'auch über 1,5 Stunden');
   for (const [id, art] of [['fMit', 'mit'], ['fOhne', 'ohne']])
-    $(id).replaceChildren(...F[art].map(z => chipWeg(z, () => { F[art] = F[art].filter(x => x !== z); zeichne(); })), chipPlus(() => waehleZutat(art === 'mit' ? 'Mit dieser Zutat' : 'Ohne diese Zutat', () => F[art], l => { F[art] = l; zeichne(); })));
+    $(id).replaceChildren(...F[art].map(z => chipWeg(z, () => { F[art] = F[art].filter(x => x !== z); zeichne(); })));
   const n = auswahl(Z.tab === 'gang' ? 'gang' : 'rezepte').length;
   $('fLos').textContent = n ? `${anzahl(n)} anzeigen` : 'Kein Rezept passt';
 }
@@ -409,7 +418,24 @@ for (const b of $$('[data-tu=einlesen]')) b.addEventListener('click', () => { me
 for (const b of $$('[data-sort]')) b.addEventListener('click', () => { const t = b.dataset.sort; Z.sort[t] = Z.sort[t] === 'name' ? 'zeit' : 'name'; zeichne(); });
 for (const b of $$('[data-zu]')) b.addEventListener('click', () => b.closest('dialog').close());
 for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
-for (const id of ['fWeg', 'gWeg']) $(id).addEventListener('click', filterWeg);
+for (const [id, art, titel] of [['fMitPlus', 'mit', 'Mit dieser Zutat'], ['fOhnePlus', 'ohne', 'Ohne diese Zutat']])
+  $(id).addEventListener('click', () => waehleZutat(titel, () => F[art], l => { F[art] = l; zeichne(); }));
+// Zeitregler: überall auf der Leiste antippen oder ziehen
+const setzeZeit = z => { z = z >= ZEIT_OFFEN ? null : z; if (z !== F.zeit) { F.zeit = z; zeichne(); } };
+$('fZeit').addEventListener('input', e => setzeZeit(Number(e.target.value)));
+{
+  const r = $('fRegler'), zieh = e => {
+    const b = r.getBoundingClientRect(), p = Math.min(1, Math.max(0, (e.clientX - b.left - 14) / (b.width - 28)));
+    setzeZeit(10 + Math.round(p * (ZEIT_OFFEN - 10) / 10) * 10);
+  };
+  // sonst wertet der Browser schnelles Ziehen als Rollen und schluckt das nächste Antippen
+  r.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  r.addEventListener('pointerdown', e => { r.setPointerCapture(e.pointerId); zieh(e); });
+  r.addEventListener('pointermove', e => { if (r.hasPointerCapture(e.pointerId)) zieh(e); });
+}
+$('gWeg').addEventListener('click', filterWeg);
+// Im Fenster zurück auf den Anfang, im Bereich "Gang" also wieder Hauptgang
+$('fWeg').addEventListener('click', () => { if (Z.tab === 'gang') Z.gang.gang = new Set(['Hauptgang']); filterWeg(); });
 $('suche').addEventListener('input', e => { Z.suche = e.target.value; zeichne(); scrollTo(0, 0); });
 $('suche').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 // Fokus im Suchfeld lassen, sonst rutscht der Knopf beim Antippen weg
