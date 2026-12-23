@@ -1,4 +1,4 @@
-// Rezepte – Version 2.36
+// Rezepte – Version 2.37
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -349,7 +349,7 @@ function zeichne() {
   } else zeichneFragen();
   if ($('dFilter').open) zeichneFilter();
 }
-const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.von = F.zeit = null; F.mit = []; F.ohne = []; zeichne(); };
+const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.von = F.zeit = null; F.mit = []; F.ohne = []; geleert = {}; zeichne(); };
 const allesWeg = () => { Z.gang.clear(); filterWeg(); };
 const ZEIT_OFFEN = 100; // letzte Stufe des Reglers: ohne Grenze, auch über 1,5 Stunden
 
@@ -362,18 +362,20 @@ function verteile(wo, passt, hoechstens) {
   for (let i = 0; i < 7; i++) { const d = (eng + weit) / 2; setze(d); if (passt()) eng = d; else weit = d; }
   setze(eng); return eng > 0 || passt();
 }
-const iPadQuer = matchMedia('(orientation:landscape) and (min-width:900px) and (min-height:600px)');
 function filterHoehe() {
   const d = $('dFilter'); if (!d.open) return;
-  d.classList.remove('lang'); d.classList.toggle('lang', !verteile(d, () => d.scrollHeight <= d.clientHeight + 1, iPadQuer.matches ? 1.4 : 1));
+  d.classList.remove('lang'); d.classList.toggle('lang', !verteile(d, () => d.scrollHeight <= d.clientHeight + 1, innerWidth >= 700 ? 2.4 : 1));
 }
 function fragenHoehe() {
   const f = $('fragen'); if (!f.offsetHeight) return;
   const platz = $('unten').getBoundingClientRect().top - 12 - f.getBoundingClientRect().top - scrollY;
-  verteile(f, () => f.offsetHeight <= platz, innerWidth >= 700 ? 2.4 : 1.6);
+  f.style.height = '';
+  if (verteile(f, () => f.offsetHeight <= platz, innerWidth >= 700 ? 2.4 : 1.6)) f.style.height = platz + 'px';
 }
 addEventListener('resize', () => { filterHoehe(); fragenHoehe(); });
 addEventListener('resize', filterHoehe);
+// Mit der Bombe geleerte Listen, bis zum Verlassen des Menüs zurückholbar
+let geleert = {};
 // Gemeinsame Auswahl für das Filterfenster (v = 'f') und "Was koche ich?" (v = 'k'); neu: speichern und neu zeichnen
 function zeichneWahl(v, W, gang, mit, neu) {
   const kippe = (m, w) => { m.has(w) ? m.delete(w) : m.add(w); neu(); };
@@ -391,6 +393,10 @@ function zeichneWahl(v, W, gang, mit, neu) {
   const bekannt = bekannteZutaten(), gewaehlt = new Set([...W[mit], ...W.ohne].map(glatt));
   for (const [id, art] of [[v + 'Mit', mit], [v + 'Ohne', 'ohne']]) {
     $(id).replaceChildren(...W[art].map(z => el('button', { 'aria-label': `${z} entfernen`, klick: () => { W[art] = W[art].filter(x => x !== z); neu(); } }, el('span', { text: z }), ikon('x'))));
+    if (W[art].length) delete geleert[id];
+    else if (geleert[id]) $(id).append(el('button', { class: 'zurueck', text: 'Rückgängig', klick: () => { W[art] = geleert[id]; neu(); } }));
+    $(id + 'Leer').disabled = !W[art].length;
+    $(id + 'Leer').onclick = () => { const vorher = W[art]; W[art] = []; geleert[id] = vorher; neu(); };
     $(id + 'Vor').replaceChildren(...bekannt.filter(z => !gewaehlt.has(glatt(z))).map(z => el('button', { 'aria-label': `${art === 'vorrat' ? 'Hab ich' : art} ${z}`, klick: () => { W[art] = [...W[art], z]; neu(); } }, ikon('plus'), z)));
   }
 }
@@ -433,7 +439,7 @@ let reihe = [], stelle = 0;
 const kPasst = () => R.filter(r => gangPasst(r, K.gang) && wahlPasst(r, K));
 const kNeu = () => { merke('kochen', { drei: K.drei, vorrat: K.vorrat }); zeichneFragen(); };
 // Der Vorrat bleibt beim Zurücksetzen stehen, er ist kein Filter
-const kWeg = () => { K.gang.clear(); if (K.drei) K.gang.add('Hauptgang'); K.ern.clear(); K.zub.clear(); K.protein = false; K.von = K.zeit = null; K.ohne = []; kNeu(); };
+const kWeg = () => { K.gang.clear(); if (K.drei) K.gang.add('Hauptgang'); K.ern.clear(); K.zub.clear(); K.protein = false; K.von = K.zeit = null; K.ohne = []; geleert = {}; kNeu(); };
 function zeichneFragen() {
   segment($('kArt'), [['Ein Gericht', false], ['3 in 1', true]], K.drei, d => { K.drei = d; kNeu(); });
   zeichneWahl('k', K, K.gang, 'vorrat', kNeu);
@@ -670,7 +676,7 @@ suchFeld.addEventListener('touchend', e => {
 }, { passive: false });
 for (const b of $$('[data-tab]')) b.addEventListener('click', () => {
   if (Z.tab === b.dataset.tab && Z.tab === 'kochen') zuFragen();
-  Z.tab = b.dataset.tab; zeichne(); modusOffen(false); scrollTo(0, 0);
+  Z.tab = b.dataset.tab; geleert = {}; zeichne(); modusOffen(false); scrollTo(0, 0);
 });
 for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => { $('dFilter').showModal(); zeichneFilter(); });
 for (const b of $$('[data-tu=einlesen]')) b.addEventListener('click', () => { melde(''); zaehle(0, 0); $('dEinlesen').showModal(); });
@@ -706,6 +712,7 @@ function zeitRegler(v, W, neu) {
 zeitRegler('f', F, zeichne); zeitRegler('k', K, kNeu);
 $('kWeg').addEventListener('click', kWeg);
 $('gWeg').addEventListener('click', filterWeg);
+$('dFilter').addEventListener('close', () => { geleert = {}; });
 $('fWeg').addEventListener('click', allesWeg);
 // Suche: Zutaten antippen oder Wörter mit der Eingabetaste sammeln, die Lupe übernimmt alles in den Filter (F.mit)
 // Ernährung und Gang werden mit erkannt und landen dort im Filter. Rechts andere Schreibweisen, die dasselbe meinen

@@ -164,7 +164,6 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 .auswahl .box{padding:calc(6px + var(--d)*8px) 14px;margin-bottom:calc(6px + var(--d)*6px)}
 .auswahl .fr+.fr{margin-top:calc(3px + var(--d)*13px)}.auswahl .fr>b{font-size:min(17px,calc(14px + var(--d)*2px));margin-bottom:calc(2px + var(--d)*6px)}
 .auswahl .chip{min-height:calc(28px + var(--d)*10px);padding:0 12px;font-size:15px}
-.auswahl small{display:block;color:var(--le);font-size:min(13px,calc(11px + var(--d)*1.5px));line-height:1.3;margin-top:calc(2px + var(--d)*8px)}
 .reihe{display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:6px}
 .auswahl .reihe .chip{justify-content:center;padding:0 5px;font-size:clamp(12px,3.7vw,14.500px);letter-spacing:-.01em;white-space:nowrap}
 .auswahl .symbole .chip{flex-direction:column;gap:calc(0px + var(--d)*4px);line-height:1.25;min-height:calc(40px + var(--d)*20px);border-radius:18px;font-size:clamp(9.500px,2.9vw,12px)}
@@ -183,12 +182,15 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 .zg{position:absolute;top:0;width:22px;height:30px;margin-left:-11px;left:var(--v);display:grid;place-items:center;border-radius:9px;background:var(--akf);color:#fff;box-shadow:0 1px 7px #0004,0 0 1px #0006}.zg.bis{left:var(--b)}
 .zg .ic{width:20px;height:20px;stroke-width:3.2}
 .tasten .regler input:focus-visible~.skala{outline:3px solid #3f86d8;border-radius:8px}
-.spalten{display:grid;grid-template-columns:1fr 1fr}.spalten .fr{min-width:0}.spalten .fr+.fr{margin-top:0!important;border-left:1px solid var(--li);padding-left:14px}
+.spalten{flex:1;display:grid;grid-template-columns:1fr 1fr}.spalten .fr{min-width:0;display:flex;flex-direction:column}.spalten .fr+.fr{margin-top:0!important;border-left:1px solid var(--li);padding-left:14px}
+/* Beide Menüs füllen immer die ganze Seite: der Zutatenkasten nimmt den Rest, damit beim Ergänzen nichts springt */
+#dFilter{height:100dvh}#dFilter.lang{height:auto}#dFilter .innen{min-height:100%;display:flex;flex-direction:column}#fragen{display:flex;flex-direction:column}
+.auswahl .box:has(.spalten){flex:1;display:flex;flex-direction:column}.texte .zurueck{color:var(--ak);font-weight:600}
 /* viele Zutaten: nur die Spalte rollt, nicht das ganze Fenster */
 .spalten .fr>b{display:flex;justify-content:space-between;align-items:center;margin:0!important}
 .spalten .fr:first-child{padding-right:14px}
-.plus{display:flex;align-items:center;gap:4px;min-height:calc(28px + var(--d)*6px);color:var(--ak);font-weight:600;font-size:15px}.plus .ic{width:15px;height:15px;stroke-width:2.6}
-.texte{touch-action:pan-y;display:flex;flex-wrap:wrap;align-content:flex-start;gap:0 14px;max-height:calc(32px + var(--d)*48px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.spalten .fr>b{white-space:nowrap}.paar{display:flex;gap:min(6px,calc(4px + var(--d)*4px))}.plus{display:grid;place-items:center;width:clamp(28px,calc(28px + var(--d)*10px),44px);height:clamp(28px,calc(28px + var(--d)*10px),44px);border-radius:13px;background:var(--fu);color:var(--ak)}.plus .ic{width:19px;height:19px;stroke-width:2.4}.plus[disabled]{color:var(--le);opacity:.45}
+.texte{touch-action:pan-y;display:flex;flex-wrap:wrap;align-content:flex-start;gap:0 14px;flex:1 1 0;min-height:calc(32px + var(--d)*32px);margin-top:calc(2px + var(--d)*4px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .texte button{display:flex;align-items:center;gap:5px;min-height:32px;max-width:100%;font-size:15px}
 .texte span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.texte .ic{width:12px;height:12px;stroke-width:2.6;color:var(--le)}
 /* Fünf Gänge in einer Zeile */
@@ -201,7 +203,7 @@ main:has(#s-kochen:not([hidden]) #fragen:not([hidden])){padding-bottom:calc(var(
 @media (orientation:landscape) and (min-width:900px) and (min-height:600px){
 main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-right:max(32px,env(safe-area-inset-right))}
 #s-kochen{max-width:1100px;margin:0 auto}#s-kochen:not(.breit) #vorschlag{max-width:760px;margin:0 auto}
-#fragen{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#fragen>:is(.kopf,.seg){grid-column:1/-1}#kArt{width:460px}
+#fragen{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;gap:0 14px}#fragen>:is(.kopf,.seg){grid-column:1/-1}#kArt{width:460px}
 .teile{grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:22px}.teil{border-radius:28px;display:flex;flex-direction:column}
 .teil .auf{display:block;padding:12px 12px 16px;flex:1}.teil .bild{border-radius:18px}.teil .auf>div:last-child{padding:16px 5px 0!important}
 .teil small{font-size:15px}.teil b{font-size:21px}.teil .zt{font-size:16.500px;gap:9px}.teil .zt .ern{width:28px;height:28px;padding:5.500px}
@@ -211,11 +213,11 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .kachel{border-radius:28px;padding:12px 12px 16px}.kachel .bild{border-radius:18px}
 .kachel b{font-size:20px;margin-top:18px}.kachel span{font-size:16.500px}.kachel .zt{gap:9px;margin-top:6px}.zt .ern{width:28px;height:28px;padding:5.500px}
 #dFilter{width:min(calc(100% - 48px),1100px);margin:auto}
-#dFilter .innen{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;padding-inline:18px}
+#dFilter .innen{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;gap:0 14px;padding-inline:18px}
 #dFilter :is(.griff,.bk,.gross){grid-column:1/-1}#dFilter .griff{display:none}
-.auswahl .box{padding:calc(10px + var(--d)*8px) 18px}#fragen>.box{margin-bottom:0}.auswahl .box:nth-of-type(4){display:flex;flex-direction:column}
-.auswahl .spalten{flex:1;min-height:0}.spalten .fr{display:flex;flex-direction:column}
-.auswahl .texte{max-height:96px;flex:none}
+.auswahl .box{padding:calc(10px + var(--d)*8px) 18px}#fragen>.box{margin-bottom:0}.auswahl .box:not(:has(.spalten)){display:flex;flex-direction:column;justify-content:space-between}
+.auswahl .spalten{min-height:0}
+.auswahl .texte{height:68px;min-height:0;flex:none}
 .vorschlaege{display:block;flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;margin-top:6px;border-top:1px solid var(--li)}
 .vorschlaege::-webkit-scrollbar{display:none}
 .vorschlaege button{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;font-size:15px;color:var(--le)}.vorschlaege .ic{width:13px;height:13px;stroke-width:2.6;color:var(--ak)}
@@ -261,6 +263,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 <symbol id="i-such" viewBox="0 0 24 24"><path d="M10.5 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13ZM15.500 15.500 20 20"/></symbol>
 <symbol id="i-neu" viewBox="0 0 24 24"><path d="M19.500 11a7.600 7.600 0 1 0-1.600 5.500M19.500 5.500V11H14"/></symbol>
 <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4.500 7.500h15M7.500 12h9M10.500 16.500h3"/></symbol>
+<symbol id="i-bombe" viewBox="0 0 24 24"><circle cx="10" cy="14.500" r="6.700" fill="currentColor"/><path d="M13.600 7.400l1.500-1.500 3.500 3.500-1.500 1.500z" fill="currentColor"/><path d="M17 7.500c.4-2 1.700-2.700 3-2.300M21.500 2.200v.1M22.700 5.900v.1M18.600 2.400v.1" stroke-width="1.700"/></symbol>
 <symbol id="i-filterweg" viewBox="0 0 24 24"><path d="M4 7h16M7 12h6M10 17h2M15.500 13.500l5 5M20.500 13.500l-5 5"/></symbol>
 <symbol id="i-vegan" viewBox="0 0 24 24"><path d="M20.500 3.500C10 3.500 3.500 8 3.500 15c0 1.500.3 2.900.9 4.100C6.600 14.200 10 11 15 9.200c-4 2.800-7 6.400-8.700 11.200 1.300.5 2.700.8 4.100.8 7 0 10.600-7 10.100-17.700Z"/></symbol>
 <symbol id="i-fleisch" viewBox="0 0 24 24"><path d="M13.200 3.300c4.500-1.600 8.900 2.800 7.500 7.400-1.200 4.200-5.500 6.500-10 5.600-1.500-.3-2.700-1.500-3-3-.9-4.500 1.400-8.700 5.500-10Z"/><path d="M9.500 14.500 5.800 18.200" fill="none" stroke="currentColor" stroke-width="2.600"/><circle cx="4.300" cy="17.800" r="2.100"/><circle cx="6.200" cy="19.700" r="2.100"/></symbol>
@@ -310,10 +313,9 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   </div>
   <div class="box">
     <div class="spalten">
-      <div class="fr"><b>Hab ich<button class="plus" id="kMitPlus" aria-label="Hab ich: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg>Zutat</button></b><div class="texte" id="kMit" role="group" aria-label="Diese Zutaten hast du da"></div><div class="vorschlaege" id="kMitVor" role="group" aria-label="Hab ich: Zutat auswählen"></div></div>
-      <div class="fr"><b>Ohne<button class="plus" id="kOhnePlus" aria-label="Ohne: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg>Zutat</button></b><div class="texte" id="kOhne" role="group" aria-label="Ohne diese Zutaten"></div><div class="vorschlaege" id="kOhneVor" role="group" aria-label="Ohne: Zutat auswählen"></div></div>
+      <div class="fr"><b>Hab ich<span class="paar"><button class="plus" id="kMitPlus" aria-label="Hab ich: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg></button><button class="plus" id="kMitLeer" aria-label="Hab ich: alle Zutaten löschen"><svg class="ic"><use href="#i-bombe"/></svg></button></span></b><div class="texte" id="kMit" role="group" aria-label="Diese Zutaten hast du da"></div><div class="vorschlaege" id="kMitVor" role="group" aria-label="Hab ich: Zutat auswählen"></div></div>
+      <div class="fr"><b>Ohne<span class="paar"><button class="plus" id="kOhnePlus" aria-label="Ohne: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg></button><button class="plus" id="kOhneLeer" aria-label="Ohne: alle Zutaten löschen"><svg class="ic"><use href="#i-bombe"/></svg></button></span></b><div class="texte" id="kOhne" role="group" aria-label="Ohne diese Zutaten"></div><div class="vorschlaege" id="kOhneVor" role="group" aria-label="Ohne: Zutat auswählen"></div></div>
     </div>
-    <small>Salz, Pfeffer, Öl und Wasser hast du immer. „Ohne“ vergleicht nur Namen, kein Allergie-Check.</small>
   </div>
   </div>
   <div id="vorschlag" hidden></div>
@@ -352,10 +354,9 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   </div>
   <div class="box">
     <div class="spalten">
-      <div class="fr"><b>Mit<button class="plus" id="fMitPlus" aria-label="Mit: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg>Zutat</button></b><div class="texte" id="fMit" role="group" aria-label="Mit diesen Zutaten"></div><div class="vorschlaege" id="fMitVor" role="group" aria-label="Mit: Zutat auswählen"></div></div>
-      <div class="fr"><b>Ohne<button class="plus" id="fOhnePlus" aria-label="Ohne: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg>Zutat</button></b><div class="texte" id="fOhne" role="group" aria-label="Ohne diese Zutaten"></div><div class="vorschlaege" id="fOhneVor" role="group" aria-label="Ohne: Zutat auswählen"></div></div>
+      <div class="fr"><b>Mit<span class="paar"><button class="plus" id="fMitPlus" aria-label="Mit: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg></button><button class="plus" id="fMitLeer" aria-label="Mit: alle Zutaten löschen"><svg class="ic"><use href="#i-bombe"/></svg></button></span></b><div class="texte" id="fMit" role="group" aria-label="Mit diesen Zutaten"></div><div class="vorschlaege" id="fMitVor" role="group" aria-label="Mit: Zutat auswählen"></div></div>
+      <div class="fr"><b>Ohne<span class="paar"><button class="plus" id="fOhnePlus" aria-label="Ohne: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg></button><button class="plus" id="fOhneLeer" aria-label="Ohne: alle Zutaten löschen"><svg class="ic"><use href="#i-bombe"/></svg></button></span></b><div class="texte" id="fOhne" role="group" aria-label="Ohne diese Zutaten"></div><div class="vorschlaege" id="fOhneVor" role="group" aria-label="Ohne: Zutat auswählen"></div></div>
     </div>
-    <small>Vergleicht nur Namen, kein Allergie-Check.</small>
   </div>
   <button class="gross" data-zu id="fLos"></button>
 </div></dialog>
@@ -381,7 +382,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.36</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.37</div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
