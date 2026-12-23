@@ -8,8 +8,8 @@ const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const NS = 'http://www.w3.org/2000/svg';
 const GAENGE = ['Frühstück', 'Hauptgang', 'Dessert', 'Snack'];
 const ERN = ['Vegan', 'Vegetarisch', 'Fleisch', 'Fisch'];
-const ZUB = ['Ofen', 'Herd', 'Ohne Kochen'];
-const ZUB_BILD = { Ofen: 'ofen', Herd: 'herd', 'Ohne Kochen': 'kalt' };
+const ZUB = ['Ofen', 'Herd', 'Airfryer', 'Ohne Kochen'];
+const ZUB_BILD = { Ofen: 'ofen', Herd: 'herd', Airfryer: 'airfryer', 'Ohne Kochen': 'kalt' };
 const kurz = e => e === 'Vegetarisch' ? 'Veggie' : e; // Name im Filter
 
 function el(tag, eig = {}, ...kinder) {
@@ -186,7 +186,7 @@ function enthaelt(begriff, zutat) {
 
 /* ---------- Zustand ---------- */
 let R = [];
-const F = { ern: new Set(), protein: false, zeit: null, zub: new Set(), mit: [], ohne: [] };
+const F = { ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), mit: [], ohne: [] };
 const Z = { tab: 'rezepte', suche: '', gang: { rezepte: new Set(), gang: new Set(['Hauptgang']) }, sort: { rezepte: 'name', gang: 'zeit' } };
 const K = Object.assign({ gang: 'Hauptgang', zeit: null, ern: 'Alles', vorrat: [] }, erinnere('kochen', {}));
 if (!GAENGE.includes(K.gang)) K.gang = 'Hauptgang';
@@ -197,7 +197,7 @@ const ernPasst = (r, w) => w === r.ern || (w === 'Vegetarisch' && r.ern === 'Veg
 function filterPasst(r) {
   if (F.ern.size && ![...F.ern].some(w => ernPasst(r, w))) return false;
   if (F.protein && !r.protein) return false;
-  if (F.zeit && !(r.zeit && r.zeit <= F.zeit)) return false;
+  if (zeitFilter() && !(r.zeit && r.zeit >= (F.von || 0) && r.zeit <= (F.zeit || Infinity))) return false;
   if (F.zub.size && ![...F.zub].some(z => r.zub.includes(z))) return false;
   if (!F.mit.every(m => r.zutaten.some(z => enthaelt(m, z)))) return false;
   // ohne bekannte Zutaten lässt sich "ohne …" nicht zusagen
@@ -207,7 +207,9 @@ function filterPasst(r) {
 // Gang gehört zum selben Filter; im Bereich "Gang" ist nur Hauptgang vorgewählt und oben sichtbar
 const gangFilter = () => Z.gang[Z.tab === 'gang' ? 'gang' : 'rezepte'];
 const gangPasst = (r, wahl) => !wahl.size || r.gang.some(g => wahl.has(g));
-const filterZahl = () => (Z.tab === 'gang' ? 0 : Z.gang.rezepte.size) + F.ern.size + (F.protein ? 1 : 0) + (F.zeit ? 1 : 0) + F.zub.size + F.mit.length + F.ohne.length;
+// Gewählte Zeitspanne als Text, leer ohne Grenze
+const zeitFilter = () => F.von && F.zeit ? `${F.von} bis ${F.zeit} min` : F.von ? `ab ${F.von} min` : F.zeit ? `bis ${F.zeit} min` : '';
+const filterZahl = () => (Z.tab === 'gang' ? 0 : Z.gang.rezepte.size) + F.ern.size + (F.protein ? 1 : 0) + (zeitFilter() ? 1 : 0) + F.zub.size + F.mit.length + F.ohne.length;
 const suchePasst = r => worte(Z.suche).every(w => glatt([r.name, r.unter, r.ern, r.protein ? PROTEIN : '', ...r.gang].join(' ')).includes(w) || r.zutaten.some(z => enthaelt(w, z)));
 const SORT = { name: (a, b) => a.name.localeCompare(b.name, 'de'), zeit: (a, b) => (a.zeit ?? 1e9) - (b.zeit ?? 1e9) || a.name.localeCompare(b.name, 'de') };
 const auswahl = tab => R.filter(r => filterPasst(r) && suchePasst(r) && gangPasst(r, Z.gang[tab])).sort(SORT[Z.sort[tab]]);
@@ -273,7 +275,7 @@ function filterMarken() {
     ...(Z.tab === 'gang' ? [] : [...Z.gang.rezepte].map(g => marke(g, () => Z.gang.rezepte.delete(g)))),
     ...[...F.ern].map(e => marke(kurz(e), () => F.ern.delete(e))),
     ...(F.protein ? [marke(PROTEIN, () => { F.protein = false; })] : []),
-    ...(F.zeit ? [marke(`bis ${F.zeit} min`, () => { F.zeit = null; })] : []),
+    ...(zeitFilter() ? [marke(zeitFilter(), () => { F.von = F.zeit = null; })] : []),
     ...[...F.zub].map(e => marke(e, () => F.zub.delete(e))),
     ...F.mit.map(m => marke('mit ' + m, () => { F.mit = F.mit.filter(x => x !== m); })),
     ...F.ohne.map(o => marke('ohne ' + o, () => { F.ohne = F.ohne.filter(x => x !== o); })),
@@ -306,24 +308,29 @@ function zeichne() {
   } else zeichneFragen();
   if ($('dFilter').open) zeichneFilter();
 }
-const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.zeit = null; F.mit = []; F.ohne = []; Z.gang.rezepte.clear(); zeichne(); };
+const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.von = F.zeit = null; F.mit = []; F.ohne = []; Z.gang.rezepte.clear(); zeichne(); };
 const ZEIT_OFFEN = 100; // letzte Stufe des Reglers: ohne Grenze, auch über 1,5 Stunden
 const kippe = (menge, w) => { menge.has(w) ? menge.delete(w) : menge.add(w); zeichne(); };
+// Fenster nur rollen lassen, wenn der Inhalt wirklich nicht passt (sehr kleiner Bildschirm)
+const filterHoehe = () => { const d = $('dFilter'); d.classList.toggle('lang', d.scrollHeight > d.clientHeight + 4); };
+addEventListener('resize', filterHoehe);
 function zeichneFilter() {
   const ernChip = (t, an, klick, art) => { const c = chip(kurz(t), an, klick), s = ernIkon(t, art); s.setAttribute('aria-hidden', 'true'); c.prepend(s); return c; };
   $('fGang').replaceChildren(...GAENGE.map(g => chip(g, gangFilter().has(g), () => kippe(gangFilter(), g))));
   // High Protein gilt zusätzlich zur gewählten Ernährung
   $('fErn').replaceChildren(...ERN.map(e => ernChip(e, F.ern.has(e), () => kippe(F.ern, e))), ernChip(PROTEIN, F.protein, () => { F.protein = !F.protein; zeichne(); }, 'protein'));
   $('fZub').replaceChildren(...ZUB.map(e => ernChip(e, F.zub.has(e), () => kippe(F.zub, e), ZUB_BILD[e])));
-  const zeit = F.zeit || ZEIT_OFFEN;
-  $('fZeit').value = zeit; $('fZeit').style.setProperty('--p', (zeit - 10) / (ZEIT_OFFEN - 10) * 100 + '%');
-  $('fSkala').replaceChildren(...Array.from({ length: ZEIT_OFFEN / 10 }, (_, i) => el('span', { class: (i + 1) * 10 === zeit && 'an', style: `left:${i / (ZEIT_OFFEN / 10 - 1) * 100}%`, text: (i + 1) * 10 === ZEIT_OFFEN ? '>1,5 h' : (i + 1) * 10 })));
-  $('fZeitWert').textContent = F.zeit ? `bis ${F.zeit} min` : '> 1,5 Std.';
-  $('fZeit').setAttribute('aria-valuetext', F.zeit ? `bis ${F.zeit} Minuten` : 'auch über 1,5 Stunden');
+  const von = F.von || 0, bis = F.zeit || ZEIT_OFFEN;
+  $('fVon').value = von; $('fBis').value = bis;
+  $('fRegler').style.setProperty('--v', von / ZEIT_OFFEN * 100 + '%'); $('fRegler').style.setProperty('--b', bis / ZEIT_OFFEN * 100 + '%');
+  $('fSkala').replaceChildren(...Array.from({ length: ZEIT_OFFEN / 10 + 1 }, (_, i) => el('span', { class: (i * 10 === von || i * 10 === bis) && 'an', style: `left:${i * 1000 / ZEIT_OFFEN}%`, text: i * 10 === ZEIT_OFFEN ? '>1,5 h' : i * 10 })));
+  $('fZeitWert').textContent = zeitFilter() || 'Alle';
+  $('fVon').setAttribute('aria-valuetext', `${von} Minuten`); $('fBis').setAttribute('aria-valuetext', F.zeit ? `${bis} Minuten` : 'über 1,5 Stunden');
   for (const [id, art] of [['fMit', 'mit'], ['fOhne', 'ohne']])
     $(id).replaceChildren(...F[art].map(z => el('button', { 'aria-label': `${z} entfernen`, klick: () => { F[art] = F[art].filter(x => x !== z); zeichne(); } }, el('span', { text: z }), ikon('x'))));
   const n = auswahl(Z.tab === 'gang' ? 'gang' : 'rezepte').length;
   $('fLos').textContent = n ? `${anzahl(n)} anzeigen` : 'Kein Rezept passt';
+  filterHoehe();
 }
 
 /* ---------- Zutat auswählen ---------- */
@@ -416,7 +423,7 @@ for (const b of $$('[data-tab]')) b.addEventListener('click', () => {
   if (Z.tab === b.dataset.tab && Z.tab === 'kochen') { $('vorschlag').hidden = true; $('fragen').hidden = false; }
   Z.tab = b.dataset.tab; zeichne(); modusOffen(false); scrollTo(0, 0);
 });
-for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => { zeichneFilter(); $('dFilter').showModal(); });
+for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => { $('dFilter').showModal(); zeichneFilter(); });
 for (const b of $$('[data-tu=einlesen]')) b.addEventListener('click', () => { melde(''); $('dEinlesen').showModal(); });
 for (const b of $$('[data-sort]')) b.addEventListener('click', () => { const t = b.dataset.sort; Z.sort[t] = Z.sort[t] === 'name' ? 'zeit' : 'name'; zeichne(); });
 for (const b of $$('[data-zu]')) b.addEventListener('click', () => b.closest('dialog').close());
@@ -424,16 +431,25 @@ for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target ==
 for (const [id, art, titel] of [['fMitPlus', 'mit', 'Mit dieser Zutat'], ['fOhnePlus', 'ohne', 'Ohne diese Zutat']])
   $(id).addEventListener('click', () => waehleZutat(titel, () => F[art], l => { F[art] = l; zeichne(); }));
 // Zeitregler: überall auf der Leiste antippen oder ziehen
-const setzeZeit = z => { z = z >= ZEIT_OFFEN ? null : z; if (z !== F.zeit) { F.zeit = z; zeichne(); } };
-$('fZeit').addEventListener('input', e => setzeZeit(Number(e.target.value)));
+// Es zählt der nähere Griff; beide bleiben mindestens eine Stufe auseinander
+const setzeZeit = (griff, z) => {
+  if (griff === 'von') { z = Math.min(z, (F.zeit || ZEIT_OFFEN) - 10) || null; if (z === F.von) return; F.von = z; }
+  else { z = Math.max(z, (F.von || 0) + 10); z = z >= ZEIT_OFFEN ? null : z; if (z === F.zeit) return; F.zeit = z; }
+  zeichne();
+};
+for (const [id, griff] of [['fVon', 'von'], ['fBis', 'bis']]) $(id).addEventListener('input', e => { setzeZeit(griff, Number(e.target.value)); zeichneFilter(); });
 {
-  const r = $('fRegler'), zieh = e => {
-    const b = r.getBoundingClientRect(), p = Math.min(1, Math.max(0, (e.clientX - b.left - 14) / (b.width - 28)));
-    setzeZeit(10 + Math.round(p * (ZEIT_OFFEN - 10) / 10) * 10);
-  };
+  let griff = 'bis';
+  const r = $('fRegler'), wert = e => {
+    const b = r.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (e.clientX - b.left - 14) / (b.width - 28))) * ZEIT_OFFEN;
+  }, zieh = e => setzeZeit(griff, Math.round(wert(e) / 10) * 10);
   // sonst wertet der Browser schnelles Ziehen als Rollen und schluckt das nächste Antippen
   r.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
-  r.addEventListener('pointerdown', e => { r.setPointerCapture(e.pointerId); zieh(e); });
+  r.addEventListener('pointerdown', e => {
+    const w = wert(e); griff = Math.abs(w - (F.von || 0)) < Math.abs(w - (F.zeit || ZEIT_OFFEN)) ? 'von' : 'bis';
+    r.setPointerCapture(e.pointerId); zieh(e);
+  });
   r.addEventListener('pointermove', e => { if (r.hasPointerCapture(e.pointerId)) zieh(e); });
 }
 $('gWeg').addEventListener('click', filterWeg);
