@@ -525,11 +525,12 @@ $('dTeil').addEventListener('close', () => {
 addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.classList.add('tasten'); }, true);
 addEventListener('pointerdown', () => document.documentElement.classList.remove('tasten'), true);
 // Raupe: der runde Knopf wächst nach oben zu drei Kreisen mit weichen Verengungen und zieht sich nach der Auswahl wieder zusammen
-// auf: 0 = Knopf, 1 = offen. y: Höhe der Kreise über dem Knopf (unten, Mitte, oben), v: Geschwindigkeit
-const RAUPE = { ziel: 0, auf: 0, y: [0, 0, 0], v: [0, 0, 0], zeit: 0, laeuft: false };
-const PERLE = 74, KEHLE = 14;
+// kopf: Höhe des obersten Kreises über dem Knopf. Er zieht den mittleren Kreis hinter sich her, tempo ist seine Geschwindigkeit
+const RAUPE = { offen: false, kopf: 0, tempo: 0, zeit: 0, laeuft: false };
+const PERLE = 74, KEHLE = 14, HOCH = 2 * PERLE;
 function stelleRaupe() {
-  const { auf, y } = RAUPE, r = 31 + 5 * auf, x = 71, Y = y.map(h => 229 - h), k = r + KEHLE;
+  const { kopf } = RAUPE, mitte = 10 * Math.log1p(Math.exp((kopf - PERLE) / 10)), y = [0, Math.min(kopf, mitte), kopf];
+  const auf = Math.min(1, kopf / HOCH), r = 31 + 5 * auf, x = 71, Y = y.map(h => 229 - h), k = r + KEHLE;
   // Zwischen zwei Kreisen liegt links und rechts je ein Bogen, der beide berührt: so entsteht die Verengung
   const naht = [0, 1].map(i => { const h = Math.min((y[i + 1] - y[i]) / 2, k - 9); return [r / k * Math.sqrt(k * k - h * h), r / k * h]; });
   const A = (rad, dreh, px, py) => `A${rad} ${rad} 0 0 ${dreh} ${px.toFixed(2)} ${py.toFixed(2)}`;
@@ -544,35 +545,29 @@ function stelleRaupe() {
   glas.style.clipPath = `path("${d}")`;
   ['rezepte', 'gang', 'kochen'].forEach((t, i) => {
     const p = $$(`.perle[data-tab=${t}]`)[0];
-    p.style.transform = `translateY(${-y[i]}px)`;
+    p.style.transform = `translateY(${-y[i].toFixed(2)}px)`;
     p.style.opacity = t === Z.tab ? 1 : Math.min(1, Math.max(0, ((i ? y[i] - y[i - 1] : y[1]) / PERLE - .62) / .3));
   });
 }
 function bewegeRaupe(jetzt) {
-  const R = RAUPE, zu = !R.ziel, schritte = Math.max(1, Math.min(8, Math.round((jetzt - R.zeit) / 4)));
-  R.zeit = jetzt;
-  for (let n = 0; n < schritte; n++) {
-    R.auf += (R.ziel - R.auf) * (zu ? .06 : .05);
-    // Feder: beim Öffnen leichtes Nachschwingen, beim Schließen nicht
-    for (const i of [1, 2]) {
-      const f = zu ? 420 : 330 - 50 * i, w = zu ? 41 : 24;
-      R.v[i] += ((R.ziel * PERLE * i - R.y[i]) * f - R.v[i] * w) * .004; R.y[i] += R.v[i] * .004;
-    }
-    R.y[1] = Math.max(0, R.y[1]); R.y[2] = Math.max(R.y[1], R.y[2]);
+  const R = RAUPE, ziel = R.offen ? HOCH : 0, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  // Feder: fährt weich an, schwingt beim Öffnen leicht nach (nicht bei „Bewegung reduzieren“) und läuft beim Schließen sanft aus
+  const w = R.offen ? 7.5 : 9.5, daempfung = R.offen && !still ? .74 : 1;
+  for (let rest = Math.min(40, Math.max(1, jetzt - R.zeit)); rest > 0; rest -= 4) {
+    const dt = Math.min(4, rest) / 1000;
+    R.tempo += ((ziel - R.kopf) * w * w - 2 * daempfung * w * R.tempo) * dt; R.kopf = Math.max(0, R.kopf + R.tempo * dt);
   }
-  const fertig = Math.abs(R.ziel - R.auf) < .004 && [1, 2].every(i => Math.abs(R.ziel * PERLE * i - R.y[i]) < .2 && Math.abs(R.v[i]) < 4);
-  if (fertig) ruheRaupe(); else { stelleRaupe(); requestAnimationFrame(bewegeRaupe); }
-}
-function ruheRaupe() {
-  const R = RAUPE; R.laeuft = false; R.auf = R.ziel; R.v = [0, 0, 0]; R.y = [0, 1, 2].map(i => R.ziel * PERLE * i); stelleRaupe();
+  R.zeit = jetzt;
+  if (Math.abs(ziel - R.kopf) < .3 && Math.abs(R.tempo) < 5) { R.kopf = ziel; R.tempo = 0; R.laeuft = false; }
+  else requestAnimationFrame(bewegeRaupe);
+  stelleRaupe();
 }
 function modusOffen(offen) {
   $('unten').classList.toggle('offen', offen); $('modus').setAttribute('aria-expanded', String(offen));
   $('wahl').inert = !offen; $('main').inert = offen; $('modus').inert = offen;
   (offen ? $$('[aria-current=page]', $('wahl'))[0] : $('modus'))?.focus({ preventScroll: true });
-  RAUPE.ziel = offen ? 1 : 0;
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) ruheRaupe();
-  else if (!RAUPE.laeuft) { RAUPE.laeuft = true; RAUPE.zeit = performance.now(); requestAnimationFrame(bewegeRaupe); }
+  RAUPE.offen = offen;
+  if (!RAUPE.laeuft) { RAUPE.laeuft = true; RAUPE.zeit = performance.now(); requestAnimationFrame(bewegeRaupe); }
 }
 $('modus').addEventListener('click', () => modusOffen(true));
 $('schleier').addEventListener('click', () => modusOffen(false));
