@@ -1,4 +1,4 @@
-// Rezepte – Version 2.35
+// Rezepte – Version 2.36
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -223,7 +223,7 @@ function enthaelt(begriff, zutat) {
 /* ---------- Zustand ---------- */
 let R = [];
 const F = { ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), mit: [], ohne: [] };
-const Z = { tab: 'rezepte', gang: { rezepte: new Set(), gang: new Set(['Hauptgang']) }, sort: { rezepte: 'name', gang: 'zeit' }, balken: erinnere('balken', false) === true };
+const Z = { tab: 'rezepte', gang: new Set(), sort: 'name', balken: erinnere('balken', false) === true };
 // "Was koche ich?" hat dieselbe Auswahl wie der Filter. Beim Start sind alle Filter leer, gemerkt werden nur die Art und der Vorrat
 const alt = erinnere('kochen', {});
 // Der Gang gilt je Art für sich: bei 3 in 1 ist Hauptgang vorgewählt, bei einem Gericht nichts
@@ -243,12 +243,12 @@ function wahlPasst(r, W, teil = '') {
   return !W.ohne.some(o => r.zutaten.some(z => enthaelt(o, z)));
 }
 const filterPasst = r => wahlPasst(r, F) && F.mit.every(m => istZutat(m) ? r.zutaten.some(z => enthaelt(m, z)) : wortPasst(r, m));
-// Gang gehört zum selben Filter; im Bereich "Gang" ist nur Hauptgang vorgewählt und oben sichtbar
-const gangFilter = () => Z.gang[Z.tab === 'gang' ? 'gang' : 'rezepte'];
+// Der Gang steht als Leiste über den Rezepten und ist derselbe wie im Filterfenster und in der Suche. Leer heißt "Alle"
 const gangPasst = (r, wahl) => !wahl.size || r.gang.some(g => wahl.has(g));
 // Gewählte Zeitspanne als Text, leer ohne Grenze
 const zeitSpanne = ({ von, zeit }) => von && zeit ? `${von} bis ${zeit} min` : von ? `ab ${von} min` : zeit ? `bis ${zeit} min` : '';
-const filterZahl = () => (Z.tab === 'gang' ? 0 : Z.gang.rezepte.size) + F.ern.size + (F.protein ? 1 : 0) + (zeitSpanne(F) ? 1 : 0) + F.zub.size + F.mit.length + F.ohne.length;
+// Ohne den Gang: der ist in der Leiste oben immer zu sehen
+const filterZahl = () => F.ern.size + (F.protein ? 1 : 0) + (zeitSpanne(F) ? 1 : 0) + F.zub.size + F.mit.length + F.ohne.length;
 // In "Mit" stehen Zutaten und freie Suchwörter. Ein Wort, das keine bekannte Zutat ist (Quiche, Suppe), sucht auch im Namen
 const zutatSchluessel = z => worte(z).map(stamm).join(' ');
 let zutatenVon = null, zutatenSatz = null;
@@ -258,7 +258,7 @@ function istZutat(m) {
 }
 const wortPasst = (r, text) => worte(text).every(w => glatt([r.name, r.unter, r.ern, r.protein ? PROTEIN : '', ...r.gang].join(' ')).includes(w) || r.zutaten.some(z => enthaelt(w, z)));
 const SORT = { name: (a, b) => a.name.localeCompare(b.name, 'de'), zeit: (a, b) => (a.zeit ?? 1e9) - (b.zeit ?? 1e9) || a.name.localeCompare(b.name, 'de') };
-const auswahl = tab => R.filter(r => filterPasst(r) && gangPasst(r, Z.gang[tab])).sort(SORT[Z.sort[tab]]);
+const auswahl = () => R.filter(r => filterPasst(r) && gangPasst(r, Z.gang)).sort(SORT[Z.sort]);
 const anzahl = (n, e = 'Rezept', m = 'Rezepte') => `${n} ${n === 1 ? e : m}`;
 
 /* ---------- Bilder ---------- */
@@ -308,8 +308,8 @@ function segment(ziel, werte, wert, klick) {
 const kachel = r => { const k = el('button', { class: 'kachel', klick: e => zeige(r, e.currentTarget) }, bildVon(r), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r))); k.rezept = r; auge.observe(k); return k; };
 function leer() {
   if (!R.length) return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Rezepte' }), 'Wähle deinen Rezeptordner aus, dann erscheinen sie hier.', el('button', { class: 'gross', text: 'Rezepte einlesen', klick: () => $('dEinlesen').showModal() }));
-  if (filterZahl()) return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), 'Mit diesen Filtern passt kein Rezept.', el('button', { class: 'gross hell', text: 'Filter zurücksetzen', klick: filterWeg }));
-  return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), Z.tab === 'gang' && Z.gang.gang.size ? `Für „${[...Z.gang.gang].join(' oder ')}“ gibt es noch kein Rezept.` : 'Versuche einen anderen Namen oder eine Zutat.');
+  if (filterZahl()) return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), 'Mit diesen Filtern passt kein Rezept.', el('button', { class: 'gross hell', text: 'Filter zurücksetzen', klick: allesWeg }));
+  return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), Z.gang.size ? `Für „${[...Z.gang].join(' oder ')}“ gibt es noch kein Rezept.` : 'Versuche einen anderen Namen oder eine Zutat.');
 }
 
 /* ---------- Ansichten zeichnen ---------- */
@@ -318,7 +318,6 @@ function zeigeKacheln(id, l) { auge.disconnect(); $(id).className = l.length ? '
 function filterMarken() {
   const marke = (t, weg) => el('button', { class: 'marke', 'aria-label': `${t} entfernen`, klick: () => { weg(); zeichne(); } }, el('span', {}, t, ikon('x')));
   return [
-    ...(Z.tab === 'gang' ? [] : [...Z.gang.rezepte].map(g => marke(g, () => Z.gang.rezepte.delete(g)))),
     ...[...F.ern].map(e => marke(kurz(e), () => F.ern.delete(e))),
     ...(F.protein ? [marke(PROTEIN, () => { F.protein = false; })] : []),
     ...(zeitSpanne(F) ? [marke(zeitSpanne(F), () => { F.von = F.zeit = null; })] : []),
@@ -327,9 +326,9 @@ function filterMarken() {
     ...F.ohne.map(o => marke('ohne ' + o, () => { F.ohne = F.ohne.filter(x => x !== o); })),
   ];
 }
-const MODUS = { rezepte: 'Rezepte', gang: 'Gang', kochen: 'Was koche ich?' };
+const MODUS = { rezepte: 'Rezepte', kochen: 'Was koche ich?' };
 function zeichne() {
-  for (const t of ['rezepte', 'gang', 'kochen']) $('s-' + t).hidden = Z.tab !== t;
+  for (const t of ['rezepte', 'kochen']) $('s-' + t).hidden = Z.tab !== t;
   for (const b of $$('[data-tab]')) b.dataset.tab === Z.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   const n = filterZahl();
   for (const b of $$('#haupt [data-tu=filter]')) {
@@ -341,19 +340,17 @@ function zeichne() {
   $('gewaehlt').hidden = !n || Z.tab === 'kochen';
   const rolle = $('gMarken').scrollLeft;
   $('gMarken').replaceChildren(...filterMarken()); $('gMarken').scrollLeft = rolle;
-  for (const b of $$('[data-sort]')) b.textContent = Z.sort[b.dataset.sort] === 'name' ? 'A bis Z' : 'Schnellste zuerst';
+  for (const b of $$('[data-sort]')) b.textContent = Z.sort === 'name' ? 'A bis Z' : 'Schnellste zuerst';
   for (const b of $$('[data-ansicht]')) { b.replaceChildren(ikon(Z.balken ? 'kacheln' : 'balken')); b.setAttribute('aria-label', Z.balken ? 'Als Kacheln zeigen' : 'Als Balken zeigen'); }
   if (Z.tab === 'rezepte') {
-    const l = auswahl('rezepte');
+    segment($('segGang'), [['Alle', ''], ...GAENGE.map(g => [g, g])], Z.gang.size ? Z.gang : '', g => { Z.gang = new Set(g ? [g] : []); zeichne(); });
+    const l = auswahl();
     $('z-rezepte').textContent = anzahl(l.length); zeigeKacheln('l-rezepte', l);
-  } else if (Z.tab === 'gang') {
-    segment($('segGang'), GAENGE.map(g => [g, g]), Z.gang.gang, g => { Z.gang.gang = new Set([g]); zeichne(); });
-    const l = auswahl('gang');
-    $('z-gang').textContent = anzahl(l.length); zeigeKacheln('l-gang', l);
   } else zeichneFragen();
   if ($('dFilter').open) zeichneFilter();
 }
-const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.von = F.zeit = null; F.mit = []; F.ohne = []; Z.gang.rezepte.clear(); zeichne(); };
+const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.von = F.zeit = null; F.mit = []; F.ohne = []; zeichne(); };
+const allesWeg = () => { Z.gang.clear(); filterWeg(); };
 const ZEIT_OFFEN = 100; // letzte Stufe des Reglers: ohne Grenze, auch über 1,5 Stunden
 
 // Fenster nur rollen lassen, wenn der Inhalt wirklich nicht passt (sehr kleiner Bildschirm)
@@ -398,8 +395,8 @@ function zeichneWahl(v, W, gang, mit, neu) {
   }
 }
 function zeichneFilter() {
-  zeichneWahl('f', F, gangFilter(), 'mit', zeichne);
-  const n = auswahl(Z.tab === 'gang' ? 'gang' : 'rezepte').length;
+  zeichneWahl('f', F, Z.gang, 'mit', zeichne);
+  const n = auswahl().length;
   $('fLos').textContent = n ? `${anzahl(n)} anzeigen` : 'Kein Rezept passt';
   filterHoehe();
 }
@@ -591,27 +588,24 @@ $('dTeil').addEventListener('close', () => {
 // Blauen Rahmen nur bei Bedienung mit einer Tastatur zeigen, nicht beim Antippen
 addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.classList.add('tasten'); }, true);
 addEventListener('pointerdown', () => document.documentElement.classList.remove('tasten'), true);
-// Raupe: der runde Knopf wächst nach oben zu drei Kreisen mit weichen Verengungen und zieht sich nach der Auswahl wieder zusammen
-// kopf: Höhe des obersten Kreises über dem Knopf. Der mittlere ist immer auf halber Höhe, tempo ist die Geschwindigkeit
+// Raupe: der runde Knopf wächst nach oben zu zwei Kreisen mit weicher Verengung und zieht sich nach der Auswahl wieder zusammen
+// kopf: Höhe des oberen Kreises über dem Knopf, tempo ist die Geschwindigkeit
 const RAUPE = { offen: false, kopf: 0, tempo: 0, zeit: 0, laeuft: false };
-const PERLE = 74, KEHLE = 14, HOCH = 2 * PERLE;
+const KEHLE = 14, HOCH = 74;
 function stelleRaupe() {
-  const { kopf } = RAUPE, y = [0, kopf / 2, kopf];
+  const { kopf } = RAUPE, y = [0, kopf];
   const auf = Math.min(1, kopf / HOCH), r = 31 + 5 * auf, x = 71, Y = y.map(h => 229 - h), k = r + KEHLE;
-  // Zwischen zwei Kreisen liegt links und rechts je ein Bogen, der beide berührt: so entsteht die Verengung
-  const naht = [0, 1].map(i => { const h = Math.min((y[i + 1] - y[i]) / 2, k - 9); return [r / k * Math.sqrt(k * k - h * h), r / k * h]; });
+  // Zwischen den Kreisen liegt links und rechts je ein Bogen, der beide berührt: so entsteht die Verengung
+  const h = Math.min(kopf / 2, k - 9), b = r / k * Math.sqrt(k * k - h * h), v = r / k * h;
   const A = (rad, dreh, px, py) => `A${rad} ${rad} 0 0 ${dreh} ${px.toFixed(2)} ${py.toFixed(2)}`;
-  let d = `M${x} ${Y[0] + r}`;
-  naht.forEach(([b, h], i) => { d += A(r, 0, x + b, Y[i] - h) + A(KEHLE, 1, x + b, Y[i + 1] + h); });
-  d += A(r, 0, x + r, Y[2]) + A(r, 0, x, Y[2] - r) + A(r, 0, x - r, Y[2]);
-  for (const i of [1, 0]) { const [b, h] = naht[i]; d += A(r, 0, x - b, Y[i + 1] + h) + A(KEHLE, 1, x - b, Y[i] - h); }
-  d += A(r, 0, x, Y[0] + r) + 'Z';
+  const d = `M${x} ${Y[0] + r}` + A(r, 0, x + b, Y[0] - v) + A(KEHLE, 1, x + b, Y[1] + v) + A(r, 0, x + r, Y[1]) + A(r, 0, x, Y[1] - r) + A(r, 0, x - r, Y[1])
+    + A(r, 0, x - b, Y[1] + v) + A(KEHLE, 1, x - b, Y[0] - v) + A(r, 0, x, Y[0] + r) + 'Z';
   const [schatten, glas, rand] = $$('.haut>*');
   for (const s of [schatten.firstChild, rand]) s.firstChild.setAttribute('d', d);
   schatten.style.clipPath = `path(evenodd, "M-60 -60H260V400H-60Z${d}")`;
   glas.style.clipPath = $('wahl').style.clipPath = `path("${d}")`;
   // Die Symbole wandern mit ihren Kreisen nach oben und werden dabei von blass zu kräftig, das aktuelle bleibt immer kräftig
-  ['rezepte', 'gang', 'kochen'].forEach((t, i) => {
+  ['rezepte', 'kochen'].forEach((t, i) => {
     const p = $$(`.perle[data-tab=${t}]`)[0];
     p.style.transform = `translateY(${(-y[i]).toFixed(2)}px)`; p.style.opacity = t === Z.tab ? 1 : (auf ** 1.5).toFixed(3);
   });
@@ -681,7 +675,7 @@ for (const b of $$('[data-tab]')) b.addEventListener('click', () => {
 for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => { $('dFilter').showModal(); zeichneFilter(); });
 for (const b of $$('[data-tu=einlesen]')) b.addEventListener('click', () => { melde(''); zaehle(0, 0); $('dEinlesen').showModal(); });
 for (const b of $$('[data-ansicht]')) b.addEventListener('click', () => { Z.balken = !Z.balken; merke('balken', Z.balken); zeichne(); });
-for (const b of $$('[data-sort]')) b.addEventListener('click', () => { const t = b.dataset.sort; Z.sort[t] = Z.sort[t] === 'name' ? 'zeit' : 'name'; zeichne(); });
+for (const b of $$('[data-sort]')) b.addEventListener('click', () => { Z.sort = Z.sort === 'name' ? 'zeit' : 'name'; zeichne(); });
 for (const b of $$('[data-zu]')) b.addEventListener('click', () => b.closest('dialog').close());
 for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
 for (const [id, W, art, titel, neu] of [['fMitPlus', F, 'mit', 'Mit dieser Zutat', zeichne], ['fOhnePlus', F, 'ohne', 'Ohne diese Zutat', zeichne], ['kMitPlus', K, 'vorrat', 'Was hast du da?', kNeu], ['kOhnePlus', K, 'ohne', 'Ohne diese Zutat', kNeu]])
@@ -712,20 +706,17 @@ function zeitRegler(v, W, neu) {
 zeitRegler('f', F, zeichne); zeitRegler('k', K, kNeu);
 $('kWeg').addEventListener('click', kWeg);
 $('gWeg').addEventListener('click', filterWeg);
-// Im Fenster zurück auf den Anfang, im Bereich "Gang" also wieder Hauptgang
-$('fWeg').addEventListener('click', () => { if (Z.tab === 'gang') Z.gang.gang = new Set(['Hauptgang']); filterWeg(); });
+$('fWeg').addEventListener('click', allesWeg);
 // Suche: Zutaten antippen oder Wörter mit der Eingabetaste sammeln, die Lupe übernimmt alles in den Filter (F.mit)
 // Ernährung und Gang werden mit erkannt und landen dort im Filter. Rechts andere Schreibweisen, die dasselbe meinen
 const SUCHARTEN = [
   ...[['Vegan', 'vegane veganes veganer'], ['Vegetarisch', 'veggie vegetarier vegetarische vegetarisches'], ['Fleisch', 'fleischgericht'], ['Fisch', 'fischgericht'], [PROTEIN, 'high-protein|protein|proteinreich|eiweiß|eiweißreich']].map(([wert, auch]) => ({ art: 'Ernährung', wert, auch })),
   ...[['Frühstück', ''], ['Hauptgang', 'hauptgericht hauptspeise mittagessen abendessen'], ['Dessert', 'nachtisch nachspeise desserts'], ['Backen', 'gebäck'], ['Snack', 'snacks']].map(([wert, auch]) => ({ art: 'Gang', wert, auch })),
 ].map(s => ({ ...s, namen: [s.wert, ...s.auch.split(/[ |]/).filter(Boolean)].map(n => worte(n).join(' ')), bild: () => s.art === 'Gang' ? ikon('gang') : ernIkon(s.wert, s.wert === PROTEIN ? 'protein' : undefined) }));
-const artAn = s => s.wert === PROTEIN ? F.protein : (s.art === 'Gang' ? gangFilter() : F.ern).has(s.wert);
+const artAn = s => s.wert === PROTEIN ? F.protein : (s.art === 'Gang' ? Z.gang : F.ern).has(s.wert);
 function setzeArt(s, an) {
   if (s.wert === PROTEIN) { F.protein = an; return; }
-  const m = s.art === 'Gang' ? gangFilter() : F.ern;
-  // Im Bereich "Gang" ersetzt der gesuchte Gang den vorgewählten Hauptgang
-  if (an && s.art === 'Gang' && Z.tab === 'gang' && [...m].join() === 'Hauptgang') m.clear();
+  const m = s.art === 'Gang' ? Z.gang : F.ern;
   an ? m.add(s.wert) : m.delete(s.wert);
 }
 // Alles, was als Pille oben steht
@@ -773,7 +764,7 @@ function zeichneSuche() {
   // nur neue Pillen einblenden, die anderen stehen lassen
   for (const c of [...$('sPillen').children]) if (!pillen.some(p => p.id === c.dataset.wort)) c.remove();
   for (const p of pillen) if (!da.has(p.id)) { p.bild?.setAttribute('aria-hidden', 'true'); $('sPillen').append(el('button', { class: 'chip an', 'data-wort': p.id, 'aria-label': `${p.text} entfernen`, klick: () => { p.weg(); zeichne(); zeichneSuche(); } }, p.bild, p.text, ikon('x'))); }
-  const n = auswahl(Z.tab === 'gang' ? 'gang' : 'rezepte').length;
+  const n = auswahl().length;
   $('sZahl').textContent = pillen.length ? (n ? `${anzahl(n)} ${n === 1 ? 'passt' : 'passen'}` : 'Kein Rezept passt') : '';
   const rang = z => { const g = glatt(z); return g.startsWith(ein) ? 0 : worte(z).some(w => w.startsWith(ein)) ? 1 : 2; };
   // Ernährung und Gang zuerst, dann die Zutaten
