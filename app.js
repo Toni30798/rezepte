@@ -1,4 +1,4 @@
-// Rezepte – Version 2.9
+// Rezepte – Version 2.10
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -125,9 +125,8 @@ function modell(k) {
   const ern = ERN.find(e => e.toLowerCase() === txt(d.ernaehrung).toLowerCase()) || ERN.find(e => tags.includes(e.toLowerCase())) || '';
   const summe = (zahl(d.arbeitszeit_min) || 0) + (zahl(d.backzeit_min) || 0);
   const grob = grobVon(d);
-  const farbe = grob ? 'ygbrp'[[...grob.gruppen].sort((a, b) => b[1] - a[1])[0][0] % 5] : 'y';
   return {
-    k, grob, farbe, ern, bild: k.bild, name: txt(d.titel) || k.datei.replace(/\.pdf$/i, ''), unter: txt(d.untertitel),
+    k, grob, ern, bild: k.bild, name: txt(d.titel) || k.datei.replace(/\.pdf$/i, ''), unter: txt(d.untertitel),
     zeit: zahl(d.gesamtzeit_min) || summe || null, arbeit: zahl(d.arbeitszeit_min), gang: listeVon(d.gang), zub: listeVon(d.zubereitung),
     zutaten: [...new Set((Array.isArray(d.zutaten) ? d.zutaten : []).map(z => txt(z?.name)).filter(Boolean))],
   };
@@ -231,9 +230,9 @@ function grobBild({ gruppen, ende }) {
   return s;
 }
 function bildVon(r) {
-  if (r.grob) return el('div', { class: 'bild ' + r.farbe }, grobBild(r.grob));
+  if (r.grob) return el('div', { class: 'bild' }, grobBild(r.grob));
   if (r.bild) return el('div', { class: 'bild foto' }, el('img', { src: r.bild, alt: '' }));
-  return el('div', { class: 'bild y' }, ikon('buch'));
+  return el('div', { class: 'bild ohne' }, ikon('buch'));
 }
 
 /* ---------- Bausteine ---------- */
