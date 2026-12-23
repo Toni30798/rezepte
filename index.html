@@ -17,11 +17,11 @@
 <link rel="icon" href="icon.png?v=5">
 <style>
 :root{--bg:#f8f1e8;--e1:#2f9a48;--e2:#dd9a00;--e3:#a5472f;--e4:#2f7fd0;--v1:#ffd9b8;--v2:#cfe9d8;--v3:#c9dcf8;--fl:#ffffffa3;--rand:#ffffffc7;--tx:#1c1c1e;--le:#5f5f66;--fu:#3c3c4317;--li:#3c3c4326;
- --ak:#b93f1c;--akf:#cf4a24;--glas:#ffffffb3;--leiste:#fffdfae0;--blatt:#fbf6ef;--box:#ffffffc9;--daumen:#fff;--zell:#ffffffe6;--kalt:#b4bec8;--ja:#2a7d40;--schatten:#00000024;
- --y:#fdeec2;--g:#d5efd9;--b:#d6e7fd;--r:#fddcd2;--p:#eadcf7;--unten:max(14px,calc(env(safe-area-inset-bottom) - 10px))}
+ --ak:#b93f1c;--akf:#cf4a24;--glas:#ffffffb3;--leiste:#fffdfae0;--blatt:#fbf6ef;--box:#ffffffc9;--daumen:#fff;--zell:#dcdce1;--kalt:#b4bec8;--ja:#2a7d40;--schatten:#00000024;
+ --y:#fdeec2;--unten:max(14px,calc(env(safe-area-inset-bottom) - 10px))}
 @media (prefers-color-scheme:dark){:root{--bg:#131318;--e1:#62d17e;--e2:#f6c544;--e3:#dd8368;--e4:#74b4f5;--v1:#4b2d20;--v2:#1a3b2e;--v3:#1f3155;--fl:#ffffff17;--rand:#ffffff1f;--tx:#fff;--le:#aeaeb6;--fu:#ffffff1f;--li:#ffffff24;
  --ak:#ff8a6b;--glas:#35353bb8;--leiste:#2b2b32e0;--blatt:#26262c;--box:#ffffff12;--daumen:#ffffff42;--zell:#ffffff5c;--kalt:#7d8792;--ja:#5fcf7b;--schatten:#00000073;
- --y:#5c4c20;--g:#23482f;--b:#243f63;--r:#5e2f26;--p:#46355c}}
+ --y:#5c4c20}}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}
@@ -50,20 +50,19 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .kopf+.unter{margin-top:0}
 .unter{display:flex;justify-content:space-between;align-items:center;margin:16px 4px 8px;min-height:36px}
 .unter b{font-size:20px;letter-spacing:-.015em}.unter button{color:var(--ak);font-weight:500;padding:8px 0}
-.bild{border-radius:17px;overflow:hidden;display:grid;place-items:center}
+.bild{border-radius:15px;overflow:hidden;display:grid;place-items:center}
 .bild svg,.bild img{display:block;width:100%}.bild svg{overflow:visible}
-.bild.y{background:var(--y)}.bild.g{background:var(--g)}.bild.b{background:var(--b)}.bild.r{background:var(--r)}.bild.p{background:var(--p)}.bild.foto{background:#fff}
+.bild.foto{background:#fff}.bild.ohne{background:var(--fu);aspect-ratio:196/138;color:var(--le)}.bild.ohne svg{width:44px;height:44px}
 .kachel b{display:block;font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:anywhere}.kachel span{color:var(--le)}
 .ern{width:17px;height:17px;flex:none;fill:currentColor}
 .ern.vegan{color:var(--e1)}.ern.vegetarisch{color:var(--e2)}.ern.fleisch{color:var(--e3)}.ern.fisch{color:var(--e4)}
 .chip.an .ern{color:inherit}
 .zt .ern,.vor p .ern{width:23px;height:23px;padding:4.500px;border-radius:50%;background:color-mix(in srgb,currentColor 18%,transparent)}
-.kachel .zt{display:flex;align-items:center;gap:7px;margin-top:5px}
+.kachel .zt{display:flex;align-items:center;gap:7px;margin-top:4px}
 .raster{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 @media (max-width:350px){.kachel .zt{gap:4px!important;letter-spacing:-.02em}.seg button{padding:0 4px}.box{padding:17px 12px}}
-.kachel{background:var(--fl);border:1px solid var(--rand);border-radius:24px;padding:8px 8px 14px;align-self:stretch;display:flex;flex-direction:column}
-.kachel .bild{padding:13px}.kachel .bild.foto{padding:4px}
-.kachel b,.kachel span{padding:0 6px}.kachel b{margin-top:11px;font-size:16.500px}.kachel span{font-size:14px;margin-top:2px}
+.kachel{background:var(--fl);border:1px solid var(--rand);border-radius:24px;padding:9px 9px 12px;align-self:stretch;display:flex;flex-direction:column}
+.kachel b,.kachel span{padding:0 5px}.kachel b{margin-top:17px;font-size:16.500px}.kachel span{font-size:14px;margin-top:2px}
 .seg{display:flex;background:var(--fu);border-radius:22px;padding:3px}
 .seg button{flex:1 1 auto;min-height:38px;padding:0 7px;border-radius:19px;text-align:center;font-size:clamp(12.500px,3.75vw,14.500px);font-weight:500;letter-spacing:-.01em}
 .seg [aria-pressed=true]{background:var(--daumen);font-weight:600;box-shadow:0 2px 7px var(--schatten)}
@@ -78,8 +77,8 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .leer{text-align:center;color:var(--le);padding:34px 20px}.leer b{display:block;color:var(--tx);font-size:19px;margin-bottom:4px}.leer .gross{margin-top:16px}
 .hinweis{background:var(--y);border-radius:20px;padding:14px 16px;margin-bottom:14px}.hinweis b{display:block}
 .vor{background:var(--fl);border:1px solid var(--rand);border-radius:30px;padding:10px 10px 8px;margin-bottom:16px}
-.vor .bild{border-radius:22px;padding:20px}.vor .bild.foto{padding:6px}
-.vor h2{margin:16px 8px 3px}.vor p{display:flex;gap:6px;align-items:center;color:var(--le);margin:0 8px 12px}.vor p .ic{width:18px;height:18px}
+.vor .bild{border-radius:20px}
+.vor h2{margin:22px 8px 3px}.vor p{display:flex;gap:6px;align-items:center;color:var(--le);margin:0 8px 12px}.vor p .ic{width:18px;height:18px}
 .hab{display:flex;gap:12px;align-items:center;border-top:1px solid var(--li);margin:0 8px;padding:11px 0;font-weight:600}.hab span{display:block;font-weight:400;color:var(--le);font-size:14.500px}.hab .ic{color:var(--ak);width:20px;height:20px;stroke-width:2.600}.hab.ja .ic{color:var(--ja)}
 .glas{background:var(--leiste);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid var(--rand);box-shadow:0 8px 30px var(--schatten)}
 .unten{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:var(--unten);width:min(calc(100% - 36px),420px);height:62px;display:flex;gap:8px}
@@ -220,7 +219,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.9. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.10. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
