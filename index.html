@@ -99,7 +99,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .tausch{position:absolute;right:9px;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--fu);color:var(--ak);font-weight:600}.tausch span{display:none}
 .glas{background:var(--leiste);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid var(--rand);box-shadow:0 8px 30px var(--schatten)}
 .unten{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:var(--unten);width:min(calc(100% - 36px),420px);height:62px;display:flex;gap:8px}
-.unten.tastatur{bottom:calc(var(--tast) + 8px)}
+.unten{transition:transform .28s cubic-bezier(.2,.8,.2,1)}.unten.tastatur{transform:translate(-50%,calc(var(--unten) - var(--tast) - 8px))}
 .gewaehlt{position:absolute;left:0;right:0;bottom:70px;height:40px;border-radius:20px;display:flex;color:var(--ak)}
 #gMarken{flex:1;min-width:0;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 12px 0 2px;border-radius:20px 0 0 20px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
 #gMarken::-webkit-scrollbar{display:none}
@@ -130,13 +130,14 @@ body:has(#gewaehlt:not([hidden])){--streifen:48px}
 .haupt .rund{width:48px;height:48px;background:var(--fu);border:0;position:relative}
 .haupt .rund.an{background:var(--akf);color:#fff}
 .haupt .rund u{position:absolute;top:-5px;right:-4px;text-decoration:none;background:#fff;color:#b03a17;border-radius:12px;min-width:22px;height:22px;display:grid;place-items:center;font-size:13px;font-weight:600;box-shadow:0 1px 5px #0005}
-.unten:has(#suche:focus) :is(.raupe,[data-tu=einlesen]){display:none}
+.raupe,.haupt [data-tu=einlesen]{transition:width .28s cubic-bezier(.2,.8,.2,1),margin .28s cubic-bezier(.2,.8,.2,1),opacity .15s,visibility 0s}
+.unten:has(#suche:focus) :is(.raupe,[data-tu=einlesen]){width:0;margin-right:-8px;opacity:0;visibility:hidden;pointer-events:none;transition-delay:0s,0s,0s,.15s}.unten:has(#suche:focus) [data-tu=einlesen]{margin-right:-5px;overflow:hidden}
 .unten .gross{flex:1;width:auto;min-width:0;border-radius:31px;box-shadow:0 8px 30px var(--schatten)}
 .unten .gross[disabled]{background:var(--leiste);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
 .unten>:not(.raupe){transition:opacity .2s}.offen{pointer-events:none}.offen .perle{pointer-events:auto}.offen>:not(.raupe){pointer-events:none}.offen>.gewaehlt{opacity:0}.haupt>*{transition:opacity .2s}.offen>.haupt>*{opacity:.45}
 .schleier{position:fixed;inset:0;z-index:4;background:#14141830;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 .schleier:has(+.offen){opacity:1;visibility:visible;transition-delay:0s}
-@media (prefers-reduced-motion:reduce){.schleier,.unten>*,.perle *,.perle::before{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.schleier,.unten,.unten>*,.haupt>*,.perle *,.perle::before{transition:none!important}}
 dialog{border:0;padding:0;margin:auto auto 6px;width:min(calc(100% - 12px),520px);max-width:none;max-height:calc(100dvh - env(safe-area-inset-top) - 20px);border-radius:38px;background:var(--blatt);color:var(--tx);overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#14141866}
 .innen{padding:10px 14px calc(16px + env(safe-area-inset-bottom) / 2)}
@@ -343,7 +344,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.24. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.25. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
