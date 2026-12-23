@@ -1,4 +1,4 @@
-// Rezepte – Version 2.20
+// Rezepte – Version 2.21
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -224,28 +224,35 @@ function enthaelt(begriff, zutat) {
 let R = [];
 const F = { ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), mit: [], ohne: [] };
 const Z = { tab: 'rezepte', suche: '', gang: { rezepte: new Set(), gang: new Set(['Hauptgang']) }, sort: { rezepte: 'name', gang: 'zeit' } };
-const K = Object.assign({ gang: 'Hauptgang', zeit: null, ern: 'Alles', vorrat: [], drei: false }, erinnere('kochen', {}));
-if (!GAENGE.includes(K.gang)) K.gang = 'Hauptgang';
-if (!Array.isArray(K.vorrat)) K.vorrat = [];
-K.vorrat = K.vorrat.map(txt).filter(Boolean);
+// "Was koche ich?" hat dieselbe Auswahl wie der Filter und merkt sie sich; ältere Versionen speicherten Gang und Ernährung als einzelnen Text
+const alt = erinnere('kochen', {}), menge = (v, erlaubt) => new Set(listeVon(v).filter(x => erlaubt.includes(x)));
+const stufe = v => Number.isInteger(v / 10) && v >= 10 && v <= 90 ? v : null;
+const K = {
+  drei: alt.drei === true, gang: menge(alt.gang ?? 'Hauptgang', GAENGE), ern: menge(alt.ern, ERN), protein: alt.protein === true,
+  von: stufe(alt.von), zeit: stufe(alt.zeit), zub: menge(alt.zub, ZUB), vorrat: listeVon(alt.vorrat), ohne: listeVon(alt.ohne),
+};
+if (K.von && K.zeit && K.von >= K.zeit) K.von = null;
 
 const ernPasst = (r, w) => w === r.ern || (w === 'Vegetarisch' && r.ern === 'Vegan');
-function filterPasst(r) {
-  if (F.ern.size && ![...F.ern].some(w => ernPasst(r, w))) return false;
-  if (F.protein && !r.protein) return false;
-  if (zeitFilter() && !(r.zeit && r.zeit >= (F.von || 0) && r.zeit <= (F.zeit || Infinity))) return false;
-  if (F.zub.size && ![...F.zub].some(z => r.zub.includes(z))) return false;
-  if (!F.mit.every(m => r.zutaten.some(z => enthaelt(m, z)))) return false;
+// W: Auswahl im Filter (F) oder bei "Was koche ich?" (K). Mit "teil" wird ein Baustein für 3 in 1 geprüft:
+// Fleisch, Fisch und High Protein meinen dort die Proteinquelle, Reis und Gemüse dazu dürfen vegetarisch oder vegan sein
+function wahlPasst(r, W, teil = '') {
+  const dazu = teil && teil !== 'Proteinquelle', ohneTier = ['Vegan', 'Vegetarisch'].includes(r.ern);
+  if (W.ern.size && ![...W.ern].some(w => ernPasst(r, w) || (dazu && ohneTier && ['Fleisch', 'Fisch'].includes(w)))) return false;
+  if (W.protein && !dazu && !r.protein) return false;
+  if (zeitSpanne(W) && !(r.zeit && r.zeit >= (W.von || 0) && r.zeit <= (W.zeit || Infinity))) return false;
+  if (W.zub.size && ![...W.zub].some(z => r.zub.includes(z))) return false;
   // ohne bekannte Zutaten lässt sich "ohne …" nicht zusagen
-  if (F.ohne.length && !r.zutaten.length) return false;
-  return !F.ohne.some(o => r.zutaten.some(z => enthaelt(o, z)));
+  if (W.ohne.length && !r.zutaten.length) return false;
+  return !W.ohne.some(o => r.zutaten.some(z => enthaelt(o, z)));
 }
+const filterPasst = r => wahlPasst(r, F) && F.mit.every(m => r.zutaten.some(z => enthaelt(m, z)));
 // Gang gehört zum selben Filter; im Bereich "Gang" ist nur Hauptgang vorgewählt und oben sichtbar
 const gangFilter = () => Z.gang[Z.tab === 'gang' ? 'gang' : 'rezepte'];
 const gangPasst = (r, wahl) => !wahl.size || r.gang.some(g => wahl.has(g));
 // Gewählte Zeitspanne als Text, leer ohne Grenze
-const zeitFilter = () => F.von && F.zeit ? `${F.von} bis ${F.zeit} min` : F.von ? `ab ${F.von} min` : F.zeit ? `bis ${F.zeit} min` : '';
-const filterZahl = () => (Z.tab === 'gang' ? 0 : Z.gang.rezepte.size) + F.ern.size + (F.protein ? 1 : 0) + (zeitFilter() ? 1 : 0) + F.zub.size + F.mit.length + F.ohne.length;
+const zeitSpanne = ({ von, zeit }) => von && zeit ? `${von} bis ${zeit} min` : von ? `ab ${von} min` : zeit ? `bis ${zeit} min` : '';
+const filterZahl = () => (Z.tab === 'gang' ? 0 : Z.gang.rezepte.size) + F.ern.size + (F.protein ? 1 : 0) + (zeitSpanne(F) ? 1 : 0) + F.zub.size + F.mit.length + F.ohne.length;
 const suchePasst = r => worte(Z.suche).every(w => glatt([r.name, r.unter, r.ern, r.protein ? PROTEIN : '', ...r.gang].join(' ')).includes(w) || r.zutaten.some(z => enthaelt(w, z)));
 const SORT = { name: (a, b) => a.name.localeCompare(b.name, 'de'), zeit: (a, b) => (a.zeit ?? 1e9) - (b.zeit ?? 1e9) || a.name.localeCompare(b.name, 'de') };
 const auswahl = tab => R.filter(r => filterPasst(r) && suchePasst(r) && gangPasst(r, Z.gang[tab])).sort(SORT[Z.sort[tab]]);
@@ -288,8 +295,8 @@ function bildVon(r) {
 
 /* ---------- Bausteine ---------- */
 const chip = (t, an, klick) => el('button', { class: 'chip' + (an ? ' an' : ''), 'aria-pressed': String(!!an), text: t, klick });
+const symbolChip = (t, an, klick, art) => { const c = chip(kurz(t), an, klick), s = ernIkon(t, art); s.setAttribute('aria-hidden', 'true'); c.prepend(s); return c; };
 const chipWeg = (t, klick) => el('button', { class: 'chip an', 'aria-label': `${t} entfernen`, klick }, el('span', { text: t }), ikon('x'));
-const chipPlus = klick => el('button', { class: 'chip pl', klick }, ikon('plus'), 'Zutat');
 function segment(ziel, werte, wert, klick) {
   const fokus = ziel.contains(document.activeElement) ? $$('button', ziel).indexOf(document.activeElement) : -1;
   ziel.replaceChildren(...werte.map(([t, w]) => el('button', { 'aria-pressed': String(wert instanceof Set ? wert.has(w) : w === wert), text: t, klick: () => klick(w) })));
@@ -311,7 +318,7 @@ function filterMarken() {
     ...(Z.tab === 'gang' ? [] : [...Z.gang.rezepte].map(g => marke(g, () => Z.gang.rezepte.delete(g)))),
     ...[...F.ern].map(e => marke(kurz(e), () => F.ern.delete(e))),
     ...(F.protein ? [marke(PROTEIN, () => { F.protein = false; })] : []),
-    ...(zeitFilter() ? [marke(zeitFilter(), () => { F.von = F.zeit = null; })] : []),
+    ...(zeitSpanne(F) ? [marke(zeitSpanne(F), () => { F.von = F.zeit = null; })] : []),
     ...[...F.zub].map(e => marke(e, () => F.zub.delete(e))),
     ...F.mit.map(m => marke('mit ' + m, () => { F.mit = F.mit.filter(x => x !== m); })),
     ...F.ohne.map(o => marke('ohne ' + o, () => { F.ohne = F.ohne.filter(x => x !== o); })),
@@ -346,28 +353,32 @@ function zeichne() {
 }
 const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.von = F.zeit = null; F.mit = []; F.ohne = []; Z.gang.rezepte.clear(); zeichne(); };
 const ZEIT_OFFEN = 100; // letzte Stufe des Reglers: ohne Grenze, auch über 1,5 Stunden
-const kippe = (menge, w) => { menge.has(w) ? menge.delete(w) : menge.add(w); zeichne(); };
+
 // Fenster nur rollen lassen, wenn der Inhalt wirklich nicht passt (sehr kleiner Bildschirm)
 const filterHoehe = () => { const d = $('dFilter'); d.classList.toggle('lang', d.scrollHeight > d.clientHeight + 4); };
 addEventListener('resize', filterHoehe);
-function zeichneFilter() {
-  const ernChip = (t, an, klick, art) => { const c = chip(kurz(t), an, klick), s = ernIkon(t, art); s.setAttribute('aria-hidden', 'true'); c.prepend(s); return c; };
-  $('fGang').replaceChildren(...GAENGE.map(g => chip(g, gangFilter().has(g), () => kippe(gangFilter(), g))));
+// Gemeinsame Auswahl für das Filterfenster (v = 'f') und "Was koche ich?" (v = 'k'); neu: speichern und neu zeichnen
+function zeichneWahl(v, W, gang, mit, neu) {
+  const kippe = (m, w) => { m.has(w) ? m.delete(w) : m.add(w); neu(); };
+  $(v + 'Gang').replaceChildren(...GAENGE.map(g => chip(g, gang.has(g), () => kippe(gang, g))));
   // High Protein gilt zusätzlich zur gewählten Ernährung
-  $('fErn').replaceChildren(...ERN.map(e => ernChip(e, F.ern.has(e), () => kippe(F.ern, e))), ernChip(PROTEIN, F.protein, () => { F.protein = !F.protein; zeichne(); }, 'protein'));
-  $('fZub').replaceChildren(...ZUB.map(e => ernChip(e, F.zub.has(e), () => kippe(F.zub, e), ZUB_BILD[e])));
-  const von = F.von || 0, bis = F.zeit || ZEIT_OFFEN;
-  $('fVon').value = von; $('fBis').value = bis;
-  $('fRegler').style.setProperty('--v', von / ZEIT_OFFEN * 100 + '%'); $('fRegler').style.setProperty('--b', bis / ZEIT_OFFEN * 100 + '%');
-  $('fSkala').replaceChildren(...Array.from({ length: ZEIT_OFFEN / 10 + 1 }, (_, i) => el('span', { class: (i * 10 === von || i * 10 === bis) && 'an', style: `left:${i * 1000 / ZEIT_OFFEN}%`, text: i * 10 === ZEIT_OFFEN ? '>1,5 h' : i * 10 })));
-  $('fZeitWert').textContent = zeitFilter() || 'Alle';
-  $('fVon').setAttribute('aria-valuetext', `${von} Minuten`); $('fBis').setAttribute('aria-valuetext', F.zeit ? `${bis} Minuten` : 'über 1,5 Stunden');
+  $(v + 'Ern').replaceChildren(...ERN.map(e => symbolChip(e, W.ern.has(e), () => kippe(W.ern, e))), symbolChip(PROTEIN, W.protein, () => { W.protein = !W.protein; neu(); }, 'protein'));
+  $(v + 'Zub').replaceChildren(...ZUB.map(e => symbolChip(e, W.zub.has(e), () => kippe(W.zub, e), ZUB_BILD[e])));
+  const von = W.von || 0, bis = W.zeit || ZEIT_OFFEN, regler = $(v + 'Regler').style;
+  $(v + 'Von').value = von; $(v + 'Bis').value = bis;
+  regler.setProperty('--v', von / ZEIT_OFFEN * 100 + '%'); regler.setProperty('--b', bis / ZEIT_OFFEN * 100 + '%');
+  $(v + 'Skala').replaceChildren(...Array.from({ length: ZEIT_OFFEN / 10 + 1 }, (_, i) => el('span', { class: (i * 10 === von || i * 10 === bis) && 'an', style: `left:${i * 1000 / ZEIT_OFFEN}%`, text: i * 10 === ZEIT_OFFEN ? '>1,5 h' : i * 10 })));
+  $(v + 'ZeitWert').textContent = zeitSpanne(W) || 'Alle';
+  $(v + 'Von').setAttribute('aria-valuetext', `${von} Minuten`); $(v + 'Bis').setAttribute('aria-valuetext', W.zeit ? `${bis} Minuten` : 'über 1,5 Stunden');
   // Auf dem iPad quer stehen alle bekannten Zutaten direkt daneben
-  const bekannt = bekannteZutaten(), gewaehlt = new Set([...F.mit, ...F.ohne].map(glatt));
-  for (const [id, art] of [['fMit', 'mit'], ['fOhne', 'ohne']]) {
-    $(id).replaceChildren(...F[art].map(z => el('button', { 'aria-label': `${z} entfernen`, klick: () => { F[art] = F[art].filter(x => x !== z); zeichne(); } }, el('span', { text: z }), ikon('x'))));
-    $(id + 'Vor').replaceChildren(...bekannt.filter(z => !gewaehlt.has(glatt(z))).map(z => el('button', { 'aria-label': `${art} ${z}`, klick: () => { F[art] = [...F[art], z]; zeichne(); } }, ikon('plus'), z)));
+  const bekannt = bekannteZutaten(), gewaehlt = new Set([...W[mit], ...W.ohne].map(glatt));
+  for (const [id, art] of [[v + 'Mit', mit], [v + 'Ohne', 'ohne']]) {
+    $(id).replaceChildren(...W[art].map(z => el('button', { 'aria-label': `${z} entfernen`, klick: () => { W[art] = W[art].filter(x => x !== z); neu(); } }, el('span', { text: z }), ikon('x'))));
+    $(id + 'Vor').replaceChildren(...bekannt.filter(z => !gewaehlt.has(glatt(z))).map(z => el('button', { 'aria-label': `${art === 'vorrat' ? 'Hab ich' : art} ${z}`, klick: () => { W[art] = [...W[art], z]; neu(); } }, ikon('plus'), z)));
   }
+}
+function zeichneFilter() {
+  zeichneWahl('f', F, gangFilter(), 'mit', zeichne);
   const n = auswahl(Z.tab === 'gang' ? 'gang' : 'rezepte').length;
   $('fLos').textContent = n ? `${anzahl(n)} anzeigen` : 'Kein Rezept passt';
   filterHoehe();
@@ -402,15 +413,15 @@ $('dZutat').addEventListener('close', () => { if ($('zEin').value.trim()) nimmZu
 
 /* ---------- Was koche ich? ---------- */
 let reihe = [], stelle = 0;
-const kPasst = () => R.filter(r => r.gang.includes(K.gang) && (!K.zeit || (r.zeit && r.zeit <= K.zeit)) && (K.ern === 'Alles' || ernPasst(r, K.ern)));
-const kSetze = (k, v) => { K[k] = v; merke('kochen', K); zeichneFragen(); };
+const kPasst = () => R.filter(r => gangPasst(r, K.gang) && wahlPasst(r, K));
+const kNeu = () => { merke('kochen', { ...K, gang: [...K.gang], ern: [...K.ern], zub: [...K.zub] }); zeichneFragen(); };
+// Der Vorrat bleibt beim Zurücksetzen stehen, er ist kein Filter
+const kWeg = () => { K.gang = new Set(['Hauptgang']); K.ern.clear(); K.zub.clear(); K.protein = false; K.von = K.zeit = null; K.ohne = []; kNeu(); };
 function zeichneFragen() {
-  segment($('kArt'), [['Ein Gericht', false], ['3 in 1', true]], K.drei, d => kSetze('drei', d));
+  segment($('kArt'), [['Ein Gericht', false], ['3 in 1', true]], K.drei, d => { K.drei = d; kNeu(); });
   $('kGangBox').hidden = K.drei; $('kTeileBox').hidden = !K.drei;
-  segment($('kGang'), GAENGE.map(g => [g, g]), K.gang, g => kSetze('gang', g));
-  segment($('kZeit'), [['30 min', 30], ['60 min', 60], ['Egal', null]], K.zeit, z => kSetze('zeit', z));
-  segment($('kErn'), [['Alles', 'Alles'], ['Vegetarisch', 'Vegetarisch'], ['Vegan', 'Vegan']], K.ern, e => kSetze('ern', e));
-  $('kVorrat').replaceChildren(...K.vorrat.map(z => chipWeg(z, () => kSetze('vorrat', K.vorrat.filter(x => x !== z)))), chipPlus(() => waehleZutat('Was hast du da?', () => K.vorrat, l => kSetze('vorrat', l))));
+  zeichneWahl('k', K, K.gang, 'vorrat', kNeu);
+  $('kWeg').hidden = !(K.ern.size || K.zub.size || K.protein || zeitSpanne(K) || K.ohne.length || (!K.drei && [...K.gang].join() !== 'Hauptgang'));
   if (K.drei) return zeichneTeile();
   const n = kPasst().length;
   $('kLos').disabled = !n; $('kLos').textContent = n ? `${anzahl(n)} ${n === 1 ? 'passt' : 'passen'}` : R.length ? 'Kein Rezept passt' : 'Noch keine Rezepte';
@@ -452,7 +463,7 @@ $('kLos').addEventListener('click', losGehts);
 
 /* ---------- 3 in 1 ---------- */
 let kombi = [];
-const teilPasst = t => R.filter(r => teilVon(r) === t && (!K.zeit || (r.zeit && r.zeit <= K.zeit)) && (K.ern === 'Alles' || ernPasst(r, K.ern)));
+const teilPasst = t => R.filter(r => teilVon(r) === t && wahlPasst(r, K, t));
 // Zufällig, mit Vorrat zuerst das, wofür am wenigsten fehlt; "nicht" möglichst vermeiden
 function zieheTeil(t, nicht = null) {
   const l = teilPasst(t), andere = l.filter(r => r !== nicht), wahl = (andere.length ? andere : l).map(r => ({ r, f: K.vorrat.length && !nicht ? vergleiche(r).fehlt.length : 0, z: Math.random() }));
@@ -460,8 +471,10 @@ function zieheTeil(t, nicht = null) {
 }
 function zeichneTeile() {
   $('kTeile').replaceChildren(...TEILE.map(t => {
-    const n = teilPasst(t).length;
-    return el('button', { class: 'zeile', klick: () => ordneZu(t) }, el('b', { text: t }), el('span', { class: !n && 'fehlt', text: n ? anzahl(n) : 'noch keins' }), ikon('vor'));
+    const n = teilPasst(t).length, c = symbolChip(t, false, () => ordneZu(t));
+    c.removeAttribute('aria-pressed'); // öffnet ein Fenster, ist kein Schalter
+    c.append(el('span', { class: n ? 'anz' : 'fehlt', text: n ? anzahl(n) : R.some(r => teilVon(r) === t) ? 'keins passt' : 'noch keins' }));
+    return c;
   }));
   const fehlt = TEILE.filter(t => !teilPasst(t).length);
   $('kLos').disabled = fehlt.length > 0;
@@ -532,30 +545,33 @@ for (const b of $$('[data-tu=einlesen]')) b.addEventListener('click', () => { me
 for (const b of $$('[data-sort]')) b.addEventListener('click', () => { const t = b.dataset.sort; Z.sort[t] = Z.sort[t] === 'name' ? 'zeit' : 'name'; zeichne(); });
 for (const b of $$('[data-zu]')) b.addEventListener('click', () => b.closest('dialog').close());
 for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
-for (const [id, art, titel] of [['fMitPlus', 'mit', 'Mit dieser Zutat'], ['fOhnePlus', 'ohne', 'Ohne diese Zutat']])
-  $(id).addEventListener('click', () => waehleZutat(titel, () => F[art], l => { F[art] = l; zeichne(); }));
+for (const [id, W, art, titel, neu] of [['fMitPlus', F, 'mit', 'Mit dieser Zutat', zeichne], ['fOhnePlus', F, 'ohne', 'Ohne diese Zutat', zeichne], ['kMitPlus', K, 'vorrat', 'Was hast du da?', kNeu], ['kOhnePlus', K, 'ohne', 'Ohne diese Zutat', kNeu]])
+  $(id).addEventListener('click', () => waehleZutat(titel, () => W[art], l => { W[art] = l; neu(); }));
 // Zeitregler: überall auf der Leiste antippen oder ziehen
-// Es zählt der nähere Griff; beide bleiben mindestens eine Stufe auseinander
-const setzeZeit = (griff, z) => {
-  if (griff === 'von') { z = Math.min(z, (F.zeit || ZEIT_OFFEN) - 10) || null; if (z === F.von) return; F.von = z; }
-  else { z = Math.max(z, (F.von || 0) + 10); z = z >= ZEIT_OFFEN ? null : z; if (z === F.zeit) return; F.zeit = z; }
-  zeichne();
-};
-for (const [id, griff] of [['fVon', 'von'], ['fBis', 'bis']]) $(id).addEventListener('input', e => { setzeZeit(griff, Number(e.target.value)); zeichneFilter(); });
-{
+function zeitRegler(v, W, neu) {
+  // Es zählt der nähere Griff; beide bleiben mindestens eine Stufe auseinander
+  const setze = (griff, z) => {
+    if (griff === 'von') { z = Math.min(z, (W.zeit || ZEIT_OFFEN) - 10) || null; if (z === W.von) return; W.von = z; }
+    else { z = Math.max(z, (W.von || 0) + 10); z = z >= ZEIT_OFFEN ? null : z; if (z === W.zeit) return; W.zeit = z; }
+    neu();
+  };
+  // auch ohne Änderung neu zeichnen, damit der unsichtbare Regler nicht über die Grenze wandert
+  for (const [id, griff] of [['Von', 'von'], ['Bis', 'bis']]) $(v + id).addEventListener('input', e => { setze(griff, Number(e.target.value)); neu(); });
   let griff = 'bis';
-  const r = $('fRegler'), wert = e => {
+  const r = $(v + 'Regler'), wert = e => {
     const b = r.getBoundingClientRect();
     return Math.min(1, Math.max(0, (e.clientX - b.left - 14) / (b.width - 28))) * ZEIT_OFFEN;
-  }, zieh = e => setzeZeit(griff, Math.round(wert(e) / 10) * 10);
+  }, zieh = e => setze(griff, Math.round(wert(e) / 10) * 10);
   // sonst wertet der Browser schnelles Ziehen als Rollen und schluckt das nächste Antippen
   r.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   r.addEventListener('pointerdown', e => {
-    const w = wert(e); griff = Math.abs(w - (F.von || 0)) < Math.abs(w - (F.zeit || ZEIT_OFFEN)) ? 'von' : 'bis';
+    const w = wert(e); griff = Math.abs(w - (W.von || 0)) < Math.abs(w - (W.zeit || ZEIT_OFFEN)) ? 'von' : 'bis';
     r.setPointerCapture(e.pointerId); zieh(e);
   });
   r.addEventListener('pointermove', e => { if (r.hasPointerCapture(e.pointerId)) zieh(e); });
 }
+zeitRegler('f', F, zeichne); zeitRegler('k', K, kNeu);
+$('kWeg').addEventListener('click', kWeg);
 $('gWeg').addEventListener('click', filterWeg);
 // Im Fenster zurück auf den Anfang, im Bereich "Gang" also wieder Hauptgang
 $('fWeg').addEventListener('click', () => { if (Z.tab === 'gang') Z.gang.gang = new Set(['Hauptgang']); filterWeg(); });
