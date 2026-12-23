@@ -1,4 +1,4 @@
-// Rezepte – Version 2.34
+// Rezepte – Version 2.35
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -980,7 +980,7 @@ function merkeKorb(z, neu) {
   da[z.id] = { ...da[z.id], ...neu }; merke('korb', e);
 }
 // Von Hand einordnen, gilt für alle Rezepte. „Hab ich“ ist derselbe Vorrat wie bei „Was koche ich?“
-function ordneEin(z, teil) {
+function ordneEin(z, teil, mitgehen = false) {
   if (teil === z.teil) return;
   if (teil === 'da') K.vorrat = [...K.vorrat, z.name];
   else {
@@ -989,9 +989,57 @@ function ordneEin(z, teil) {
   }
   kNeu();
   z.teil = teil; z.an = teil === 'kauf';
-  zeichneKorb();
-  // die Zutat ist in eine andere Gruppe gewandert: mitgehen
-  $$('.art', $('einkaufListe')).find(x => x.dataset.id === z.id)?.scrollIntoView({ block: 'center' });
+  wandere(z, mitgehen);
+}
+// Alle Zeilen gleiten an ihren neuen Platz. mitgehen: das Fenster folgt der Zutat in die andere Gruppe
+function wandere(z, mitgehen) {
+  const liste = $('einkaufListe'), fenster = $('dEinkauf'), alle = () => $$('.art,h3', liste), id = n => n.dataset.id || n.textContent;
+  const vorher = new Map(alle().map(n => [id(n), n.getBoundingClientRect().top])), hoehe = fenster.scrollTop, amHaken = document.activeElement?.classList.contains('hak');
+  zeichneKorb(); fenster.scrollTop = hoehe;
+  const neu = alle().find(n => n.dataset.id === z.id);
+  if (mitgehen) { neu.scrollIntoView({ block: 'center' }); return; }
+  if (amHaken) $$('.hak', neu)[0].focus({ preventScroll: true });
+  neu.classList.add('mit'); liste.classList.add('wandert');
+  const laeuft = alle().filter(n => vorher.has(id(n))).map(n => [n, vorher.get(id(n)) - n.getBoundingClientRect().top]).filter(([, weg]) => Math.abs(weg) > 1)
+    .map(([n, weg]) => n.animate([{ transform: `translateY(${weg}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,.75,.2,1)' }).finished);
+  Promise.allSettled(laeuft).then(() => { if (neu.isConnected) { neu.classList.remove('mit'); liste.classList.remove('wandert'); } });
+}
+// Nach links wischen: rechts erscheint das Haus. Antippen oder weit wischen ordnet die Zutat ein
+const HAUS = 92;
+let gewischt = null; // schließt die offene Zeile
+function wischbar(zug, knopf, tu) {
+  let start = null, x = 0, basis = 0, zieht = false, klickWeg = 0;
+  const setze = (n, weich) => { x = n; zug.classList.toggle('los', weich); zug.style.transform = n ? `translateX(${n}px)` : ''; knopf.inert = n === 0; };
+  const zu = () => { setze(0, true); if (gewischt === zu) gewischt = null; };
+  knopf.inert = true;
+  zug.addEventListener('pointerdown', e => {
+    if (knopf.contains(e.target) || !e.isPrimary) return;
+    if (gewischt && gewischt !== zu) gewischt();
+    start = { x: e.clientX, y: e.clientY, t: e.timeStamp }; basis = x; zieht = false;
+  });
+  zug.addEventListener('pointermove', e => {
+    if (!start) return;
+    const dx = e.clientX - start.x;
+    if (!zieht) {
+      if (Math.abs(e.clientY - start.y) > 10) { start = null; return; }
+      if (Math.abs(dx) < 10) return;
+      zieht = true; zug.setPointerCapture(e.pointerId);
+    }
+    setze(Math.min(0, basis + dx), false);
+  });
+  const ende = e => {
+    if (!start) return;
+    const schnell = (e.clientX - start.x) / Math.max(1, e.timeStamp - start.t) < -.5; start = null;
+    if (!zieht) { if (x) { zu(); klickWeg = e.timeStamp + 400; } return; }
+    zieht = false; klickWeg = e.timeStamp + 400;
+    if (e.type === 'pointerup' && x < -zug.clientWidth * .55) { gewischt = null; tu(); }
+    else if (e.type === 'pointerup' && (x < -HAUS / 2 || (schnell && x < 0))) { setze(-HAUS, true); gewischt = zu; }
+    else zu();
+  };
+  zug.addEventListener('pointerup', ende); zug.addEventListener('pointercancel', ende);
+  // der Finger hat gewischt, nicht getippt
+  zug.addEventListener('click', e => { if (e.timeStamp < klickWeg && !knopf.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } }, true);
+  knopf.addEventListener('click', () => { gewischt = null; tu(); });
 }
 function korbZeile(z) {
   const unter = el('small'), felder = el('div', { class: 'felder', hidden: !z.offen });
@@ -1009,10 +1057,14 @@ function korbZeile(z) {
     berechne(z, art.value); merkeArt(); merkeKorb(z, { wert: z.wert, art: z.art });
     $$('input', felder)[0].value = zahlText(z.wert); male();
   });
-  const hak = el('button', { class: 'hak', role: 'checkbox', 'aria-checked': String(z.an), 'aria-label': z.name, klick: () => { z.an = !z.an; hak.setAttribute('aria-checked', String(z.an)); zaehleKorb(); } }, el('i', {}, ikon('ok')));
+  const hak = el('button', { class: 'hak', role: 'checkbox', 'aria-checked': String(z.an), 'aria-label': z.name, klick: () => {
+    // abgehakt heißt „hab ich schon“, wieder angehakt „fehlt noch“. Was meist im Haus ist, bleibt dort und kommt nur diesmal mit
+    if (z.teil !== 'haus') return ordneEin(z, z.teil === 'kauf' ? 'da' : 'kauf');
+    z.an = !z.an; hak.setAttribute('aria-checked', String(z.an)); zaehleKorb();
+  } }, el('i', {}, ikon('ok')));
   const was = el('button', { class: 'was', 'aria-expanded': String(z.offen), klick: () => { z.offen = !z.offen; felder.hidden = !z.offen; was.setAttribute('aria-expanded', String(z.offen)); } }, el('span', {}, el('b', { text: z.name }), unter), ikon('vor'));
   const wohin = el('div', { class: 'seg', role: 'group', 'aria-label': 'Einordnen' });
-  segment(wohin, [['Fehlt noch', 'kauf'], ['Hab ich', 'da'], ['Meist im Haus', 'haus']], z.teil, t => ordneEin(z, t));
+  segment(wohin, [['Fehlt noch', 'kauf'], ['Hab ich', 'da'], ['Meist im Haus', 'haus']], z.teil, t => ordneEin(z, t, true));
   felder.append(wohin,
     feld('Größe', zahlText(z.wert), 'z. B. 200', v => {
       const n = parseFloat(v.replace(',', '.')); z.wert = n > 0 ? n : null;
@@ -1023,13 +1075,18 @@ function korbZeile(z) {
     feld('Eigenschaften', z.eig, 'z. B. in Scheiben, light', v => { z.eig = v; merkeKorb(z, { eig: v }); }),
     el('p', { text: 'Größe und Eigenschaften gelten nur für dieses Rezept, der Rest für alle.' }));
   male();
-  return el('div', { class: 'art', 'data-id': z.id }, el('div', {}, hak, was), felder);
+  const imHaus = z.teil === 'haus';
+  const knopf = el('button', { class: imHaus ? 'haus zurueck' : 'haus', 'aria-label': `${z.name}: ${imHaus ? 'Fehlt noch' : 'Meist im Haus'}` }, el('span', {}, ikon(imHaus ? 'korb' : 'haus'), imHaus ? 'Fehlt noch' : 'Meist da'));
+  const zug = el('div', { class: 'zug' }, hak, was, knopf);
+  wischbar(zug, knopf, () => ordneEin(z, imHaus ? 'kauf' : 'haus'));
+  return el('div', { class: 'art', 'data-id': z.id }, zug, felder);
 }
 function zaehleKorb() {
   const n = korb.filter(z => z.an).length;
   $('anPon').textContent = n ? `${n} Artikel an Pon senden` : 'Nichts ausgewählt'; $('anPon').disabled = !n;
 }
 function zeichneKorb() {
+  gewischt = null; $('einkaufListe').classList.remove('wandert');
   const teil = (titel, l) => l.length ? [el('h3', { text: titel }), el('div', { class: 'box' }, ...l.map(korbZeile))] : [];
   $('einkaufListe').replaceChildren(...teil('Fehlt noch', korb.filter(z => z.teil === 'kauf')), ...teil('Hast du schon', korb.filter(z => z.teil === 'da')), ...teil('Meist im Haus', korb.filter(z => z.teil === 'haus')));
   zaehleKorb();
