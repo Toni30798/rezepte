@@ -108,24 +108,34 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .marke .ic{width:13px;height:13px;stroke-width:2.6;opacity:.75}
 #gWeg{flex:none;width:46px;display:grid;place-items:center;position:relative}#gWeg::before{content:"";position:absolute;width:32px;height:32px;right:3px;border-radius:50%;background:var(--fu)}#gWeg .ic{width:18px;height:18px;margin-left:8px;stroke-width:2.2;position:relative}
 body:has(#gewaehlt:not([hidden])){--streifen:48px}
-.blase{flex:none;width:66px;border-radius:31px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--ak)}
-.blase .ic{width:25px;height:25px}
+/* Raupe: runder Knopf, der nach oben zu drei verbundenen Kreisen wächst. Den Umriss zeichnet app.js (stelleRaupe) */
+.raupe{flex:none;width:62px;position:relative;z-index:1}
+.haut{position:absolute;left:-40px;bottom:-40px;width:142px;height:300px;pointer-events:none}
+.haut>*{position:absolute;inset:0;width:100%;height:100%}
+.haut .hs path{fill:var(--schatten);filter:blur(13px);transform:translateY(8px)}
+.haut .hg{background:var(--leiste);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8)}
+.haut .hr{fill:none;stroke:var(--rand)}
+#modus{position:absolute;inset:0;border-radius:50%}
+.perle{position:absolute;left:-5px;top:-5px;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:11px;line-height:1.05;font-weight:600;text-align:center}
+.perle::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--fu);opacity:0;transition:opacity .2s}
+.offen .perle:is([aria-current=page],:active)::before{opacity:1}
+.perle .ic{position:absolute;top:14px;width:25px;height:25px;transition:transform .25s}
+.perle span{position:absolute;top:41px;left:0;right:0;transition:opacity .1s .1s}
+.perle .lang{opacity:0;top:36px;font-size:10.500px;letter-spacing:-.01em}
+.offen .perle:has(.lang) .ic{transform:translateY(-4px)}.offen .perle .lang{opacity:1}.offen .perle .lang+.kurz{opacity:0}.perle .lang,.offen .perle .kurz{transition-delay:0s}.offen .perle .lang{transition-delay:.1s}
+.perle[aria-current=page]{color:var(--ak)}
 .haupt{flex:1;min-width:0;border-radius:31px;padding:6px;display:flex;gap:5px;align-items:center}
 .haupt .such{flex:1;min-width:0;background:none;padding:0 0 0 12px}.tasten .haupt .such:focus-within{outline:0}
 .haupt .rund{width:48px;height:48px;background:var(--fu);border:0;position:relative}
 .haupt .rund.an{background:var(--akf);color:#fff}
 .haupt .rund u{position:absolute;top:-5px;right:-4px;text-decoration:none;background:#fff;color:#b03a17;border-radius:12px;min-width:22px;height:22px;display:grid;place-items:center;font-size:13px;font-weight:600;box-shadow:0 1px 5px #0005}
-.unten:has(#suche:focus) :is(.blase,[data-tu=einlesen]){display:none}
+.unten:has(#suche:focus) :is(.raupe,[data-tu=einlesen]){display:none}
 .unten .gross{flex:1;width:auto;min-width:0;border-radius:31px;box-shadow:0 8px 30px var(--schatten)}
 .unten .gross[disabled]{background:var(--leiste);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
-.tabs{position:absolute;left:0;top:0;height:100%;width:66px;border-radius:31px;padding:5px;overflow:hidden;opacity:0;visibility:hidden;display:grid;grid-template-columns:repeat(3,1fr);background:var(--leiste);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid var(--rand);box-shadow:0 8px 30px var(--schatten);transition:width .28s cubic-bezier(.2,.9,.3,1),opacity .16s,visibility 0s .28s}
-.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11.500px;font-weight:600;border-radius:26px;white-space:nowrap;min-width:0}
-.tabs .ic{width:25px;height:25px}.tabs [aria-current=page]{color:var(--ak);background:var(--fu)}
-.offen .tabs{width:100%;opacity:1;visibility:visible;transition-delay:0s}
-.unten>:not(.tabs){transition:opacity .16s}.offen>:not(.tabs){opacity:0;pointer-events:none}
-.schleier{position:fixed;inset:0;z-index:4;background:#14141830;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
+.unten>:not(.raupe){transition:opacity .2s}.offen{pointer-events:none}.offen .perle{pointer-events:auto}.offen>:not(.raupe){pointer-events:none}.offen>.gewaehlt{opacity:0}.haupt>*{transition:opacity .2s}.offen>.haupt>*{opacity:.45}
+.schleier{position:fixed;inset:0;z-index:4;background:#14141830;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 .schleier:has(+.offen){opacity:1;visibility:visible;transition-delay:0s}
-@media (prefers-reduced-motion:reduce){.tabs,.schleier,.unten>*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.schleier,.unten>*,.perle *,.perle::before{transition:none!important}}
 dialog{border:0;padding:0;margin:auto auto 6px;width:min(calc(100% - 12px),520px);max-width:none;max-height:calc(100dvh - env(safe-area-inset-top) - 20px);border-radius:38px;background:var(--blatt);color:var(--tx);overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#14141866}
 .innen{padding:10px 14px calc(16px + env(safe-area-inset-bottom) / 2)}
@@ -273,18 +283,21 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 <div class="schleier" id="schleier"></div>
 <div class="unten" id="unten">
   <div class="gewaehlt glas" id="gewaehlt" hidden><div id="gMarken" role="group" aria-label="Gewählte Filter"></div><button id="gWeg" aria-label="Alle Filter zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button></div>
-  <button class="blase glas" id="modus" aria-expanded="false" aria-controls="wahl"></button>
+  <div class="raupe">
+    <div class="haut" aria-hidden="true"><svg class="hs"><path/></svg><div class="hg"></div><svg class="hr"><path/></svg></div>
+    <button id="modus" aria-expanded="false" aria-controls="wahl"></button>
+    <nav id="wahl" aria-label="Bereiche" inert>
+      <button class="perle" data-tab="kochen" aria-label="Was koche ich?"><svg class="ic"><use href="#i-stern"/></svg><span class="lang">Was koche<br>ich?</span><span class="kurz">Kochen</span></button>
+      <button class="perle" data-tab="gang"><svg class="ic"><use href="#i-gang"/></svg><span>Gang</span></button>
+      <button class="perle" data-tab="rezepte"><svg class="ic"><use href="#i-buch"/></svg><span>Rezepte</span></button>
+    </nav>
+  </div>
   <div class="haupt glas" id="haupt">
     <label class="such"><svg class="ic"><use href="#i-such"/></svg><input id="suche" type="search" placeholder="Suchen" aria-label="Rezepte durchsuchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button id="sucheWeg" hidden aria-label="Suche löschen"><svg class="ic"><use href="#i-x"/></svg></button></label>
     <button class="rund" data-tu="einlesen" aria-label="Rezepte neu einlesen"><svg class="ic"><use href="#i-neu"/></svg></button>
     <button class="rund" data-tu="filter"></button>
   </div>
   <button class="gross" id="kLos" hidden></button>
-  <nav class="tabs" id="wahl" aria-label="Bereiche" inert>
-    <button data-tab="rezepte"><svg class="ic"><use href="#i-buch"/></svg>Rezepte</button>
-    <button data-tab="gang"><svg class="ic"><use href="#i-gang"/></svg>Gang</button>
-    <button data-tab="kochen"><svg class="ic"><use href="#i-stern"/></svg>Was koche ich?</button>
-  </nav>
 </div>
 <div class="toast" id="toast" hidden role="status"><span>Neue Version ist bereit.</span><button id="toastNeu">Neu laden</button></div>
 
@@ -327,7 +340,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.22. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.23. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
