@@ -220,6 +220,15 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .vorschlaege::-webkit-scrollbar{display:none}
 .vorschlaege button{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;font-size:15px;color:var(--le)}.vorschlaege .ic{width:13px;height:13px;stroke-width:2.6;color:var(--ak)}
 }
+/* Balken statt Kacheln (Knopf oben rechts) */
+[data-ansicht]{color:var(--ak)}[data-ansicht] .ic{stroke-width:1.8}
+.raster.balken{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px}
+.balken .kachel{display:grid;grid-template-columns:64px 1fr;column-gap:13px;align-items:center;border-radius:18px;padding:7px 14px 7px 7px;min-height:60px}
+.balken .kachel .bild{grid-row:1/3;border-radius:10px}.balken .kachel b{align-self:end;margin:0;padding:0;font-size:16.500px;line-height:1.2}
+.balken .kachel .zt{align-self:start;margin:3px 0 0;padding:0;font-size:14px;gap:6px}.balken .zt .ern{width:20px;height:20px;padding:3.500px}
+.schmal .raster.balken{gap:6px}.schmal .balken .kachel{display:flex;flex-direction:row;gap:10px;min-height:46px;padding:6px 14px 6px 10px;border-radius:16px}
+.schmal .balken .bild{display:none}.schmal .balken .kachel b{flex:1;min-width:0;align-self:center}.schmal .balken .kachel .zt{display:contents;color:var(--le)}
+.schmal .balken .zt .ern{width:26px;height:26px;padding:5px;order:-1}.schmal .balken .zt .protein{order:0;width:22px;height:22px;padding:4px}.schmal .balken .kachel{color:var(--le);font-size:14px}.schmal .balken .kachel b{color:var(--tx)}
 .meldung{min-height:1.4em;color:var(--le);margin:12px 4px}.meldung.fehler{color:var(--ak);font-weight:600}
 .status{color:var(--le);font-size:15px;display:grid;gap:3px;margin:4px}.status b{color:var(--tx);font-weight:600}
 .zahlen{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 6px}.zahlen[hidden]{display:none}.zahlen div{display:flex;flex-direction:column-reverse;align-items:center;min-width:0}.zahlen div+div{border-left:1px solid var(--li)}.zahlen dd{margin:0;font-size:30px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}.zahlen dt{color:var(--le);font-size:14px;margin-top:3px}
@@ -250,6 +259,8 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 <symbol id="i-kohlenhydrate" viewBox="0 0 24 24"><path d="M12 22v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 1.500c2 1.900 2.500 4 0 6.500-2.500-2.500-2-4.600 0-6.500ZM11.300 12.300C7.900 12.200 6.100 10.400 6 7c3.400.1 5.200 1.900 5.300 5.300ZM12.700 12.300C16.100 12.200 17.900 10.400 18 7c-3.400.1-5.200 1.900-5.300 5.300ZM11.300 18.300C7.900 18.200 6.100 16.400 6 13c3.400.1 5.200 1.900 5.300 5.300ZM12.700 18.300c3.400-.1 5.200-1.900 5.300-5.300-3.400.1-5.200 1.900-5.300 5.300Z"/></symbol>
 <symbol id="i-beilage" viewBox="0 0 24 24"><path d="M8.300 8.600c2.200-1.700 5-.9 6.500.6s2.300 4.300.6 6.500c-2.500 3.200-7.300 5.300-11.900 6.200-.9.200-1.600-.5-1.400-1.400.9-4.600 3-9.400 6.200-11.900ZM15.300 7.900c-1.500-2.300-1.300-4.500.6-6.400 1.800 1.500 2.300 3.200 1.700 5 1.800-.6 3.500-.1 5 1.700-1.900 1.900-4.100 2.100-6.400.6l-.9-.9Z"/></symbol>
 <symbol id="i-proteinquelle" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9.500 3c3-1 5 .8 7.300 1.800 2.700 1.200 5.200 3 5.200 6.400 0 3-2.200 4-3.700 5.900-1.700 2.200-3.600 4.400-7 3.900-2.700-.4-3.700-2.200-5.700-3.600C3.400 15.800 1.800 14 2.200 11.200c.4-2.600 2.300-3.500 3.600-5.100C6.900 4.700 7.700 3.600 9.500 3ZM11.800 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/><circle cx="11.800" cy="12" r="3.300"/></symbol>
+<symbol id="i-balken" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="4" rx="1.6"/><rect x="4" y="10" width="16" height="4" rx="1.6"/><rect x="4" y="15.5" width="16" height="4" rx="1.6"/></symbol>
+<symbol id="i-kacheln" viewBox="0 0 24 24"><rect x="4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="1.8"/></symbol>
 <symbol id="i-buch" viewBox="0 0 24 24"><path d="M5 4.500h11a3 3 0 0 1 3 3v12.500H8a3 3 0 0 1-3-3V4.500ZM9 9h6M9 13h4"/></symbol>
 <symbol id="i-gang" viewBox="0 0 24 24"><path d="M6 3.500v5a3 3 0 0 0 6 0v-5M9 3.500v17M17.500 20.500v-17c-2.600 1.200-3.500 4-3.500 6.800 0 2 1 3 3.500 3"/></symbol>
 <symbol id="i-stern" viewBox="0 0 24 24"><path d="M11 4l1.900 5.600L18.500 11.500l-5.600 1.900L11 19l-1.900-5.600L3.500 11.500l5.600-1.900L11 4ZM18.500 3.500v4M16.500 5.500h4"/></symbol>
@@ -266,12 +277,12 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 <div class="grund"></div>
 <main id="main">
 <section id="s-rezepte">
-  <div class="kopf"><h1>Rezepte</h1></div>
+  <div class="kopf"><h1>Rezepte</h1><button class="rund" data-ansicht></button></div>
   <div class="unter"><b id="z-rezepte" role="status"></b><button data-sort="rezepte"></button></div>
   <div class="raster" id="l-rezepte"></div>
 </section>
 <section id="s-gang" hidden>
-  <div class="kopf"><h1>Gang</h1></div>
+  <div class="kopf"><h1>Gang</h1><button class="rund" data-ansicht></button></div>
   <div class="seg" id="segGang" role="group" aria-label="Gang"></div>
   <div class="unter"><b id="z-gang" role="status"></b><button data-sort="gang"></button></div>
   <div class="raster" id="l-gang"></div>
