@@ -1,4 +1,4 @@
-// Rezepte – Version 2.22
+// Rezepte – Version 2.23
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -324,7 +324,7 @@ function filterMarken() {
     ...F.ohne.map(o => marke('ohne ' + o, () => { F.ohne = F.ohne.filter(x => x !== o); })),
   ];
 }
-const MODUS = { rezepte: ['buch', 'Rezepte'], gang: ['gang', 'Gang'], kochen: ['stern', 'Kochen'] };
+const MODUS = { rezepte: 'Rezepte', gang: 'Gang', kochen: 'Was koche ich?' };
 function zeichne() {
   for (const t of ['rezepte', 'gang', 'kochen']) $('s-' + t).hidden = Z.tab !== t;
   for (const b of $$('[data-tab]')) b.dataset.tab === Z.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
@@ -333,8 +333,7 @@ function zeichne() {
     b.classList.toggle('an', n > 0); b.setAttribute('aria-label', n ? `Filter, ${n} aktiv` : 'Filter');
     b.replaceChildren(ikon('filter'), ...(n ? [el('u', { text: n })] : []));
   }
-  const [symbol, name] = MODUS[Z.tab];
-  $('modus').replaceChildren(ikon(symbol), name); $('modus').setAttribute('aria-label', `Modus: ${name}. Wechseln`);
+  $('modus').setAttribute('aria-label', `Bereich: ${MODUS[Z.tab]}. Wechseln`); stelleRaupe();
   $('haupt').hidden = Z.tab === 'kochen'; $('kLos').hidden = Z.tab !== 'kochen' || !$('vorschlag').hidden;
   $('sucheWeg').hidden = !Z.suche;
   $('gewaehlt').hidden = !n || Z.tab === 'kochen';
@@ -525,11 +524,55 @@ $('dTeil').addEventListener('close', () => {
 // Blauen Rahmen nur bei Bedienung mit einer Tastatur zeigen, nicht beim Antippen
 addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.classList.add('tasten'); }, true);
 addEventListener('pointerdown', () => document.documentElement.classList.remove('tasten'), true);
-// Modus-Blase: zieht sich beim Antippen zur Leiste mit den drei Bereichen auf
+// Raupe: der runde Knopf wächst nach oben zu drei Kreisen mit weichen Verengungen und zieht sich nach der Auswahl wieder zusammen
+// auf: 0 = Knopf, 1 = offen. y: Höhe der Kreise über dem Knopf (unten, Mitte, oben), v: Geschwindigkeit
+const RAUPE = { ziel: 0, auf: 0, y: [0, 0, 0], v: [0, 0, 0], zeit: 0, laeuft: false };
+const PERLE = 74, KEHLE = 14;
+function stelleRaupe() {
+  const { auf, y } = RAUPE, r = 31 + 5 * auf, x = 71, Y = y.map(h => 229 - h), k = r + KEHLE;
+  // Zwischen zwei Kreisen liegt links und rechts je ein Bogen, der beide berührt: so entsteht die Verengung
+  const naht = [0, 1].map(i => { const h = Math.min((y[i + 1] - y[i]) / 2, k - 9); return [r / k * Math.sqrt(k * k - h * h), r / k * h]; });
+  const A = (rad, dreh, px, py) => `A${rad} ${rad} 0 0 ${dreh} ${px.toFixed(2)} ${py.toFixed(2)}`;
+  let d = `M${x} ${Y[0] + r}`;
+  naht.forEach(([b, h], i) => { d += A(r, 0, x + b, Y[i] - h) + A(KEHLE, 1, x + b, Y[i + 1] + h); });
+  d += A(r, 0, x + r, Y[2]) + A(r, 0, x, Y[2] - r) + A(r, 0, x - r, Y[2]);
+  for (const i of [1, 0]) { const [b, h] = naht[i]; d += A(r, 0, x - b, Y[i + 1] + h) + A(KEHLE, 1, x - b, Y[i] - h); }
+  d += A(r, 0, x, Y[0] + r) + 'Z';
+  const [schatten, glas, rand] = $$('.haut>*');
+  for (const s of [schatten, rand]) s.firstChild.setAttribute('d', d);
+  schatten.style.clipPath = `path(evenodd, "M-60 -60H260V400H-60Z${d}")`;
+  glas.style.clipPath = `path("${d}")`;
+  ['rezepte', 'gang', 'kochen'].forEach((t, i) => {
+    const p = $$(`.perle[data-tab=${t}]`)[0];
+    p.style.transform = `translateY(${-y[i]}px)`;
+    p.style.opacity = t === Z.tab ? 1 : Math.min(1, Math.max(0, ((i ? y[i] - y[i - 1] : y[1]) / PERLE - .62) / .3));
+  });
+}
+function bewegeRaupe(jetzt) {
+  const R = RAUPE, zu = !R.ziel, schritte = Math.max(1, Math.min(8, Math.round((jetzt - R.zeit) / 4)));
+  R.zeit = jetzt;
+  for (let n = 0; n < schritte; n++) {
+    R.auf += (R.ziel - R.auf) * (zu ? .06 : .05);
+    // Feder: beim Öffnen leichtes Nachschwingen, beim Schließen nicht
+    for (const i of [1, 2]) {
+      const f = zu ? 420 : 330 - 50 * i, w = zu ? 41 : 24;
+      R.v[i] += ((R.ziel * PERLE * i - R.y[i]) * f - R.v[i] * w) * .004; R.y[i] += R.v[i] * .004;
+    }
+    R.y[1] = Math.max(0, R.y[1]); R.y[2] = Math.max(R.y[1], R.y[2]);
+  }
+  const fertig = Math.abs(R.ziel - R.auf) < .004 && [1, 2].every(i => Math.abs(R.ziel * PERLE * i - R.y[i]) < .2 && Math.abs(R.v[i]) < 4);
+  if (fertig) ruheRaupe(); else { stelleRaupe(); requestAnimationFrame(bewegeRaupe); }
+}
+function ruheRaupe() {
+  const R = RAUPE; R.laeuft = false; R.auf = R.ziel; R.v = [0, 0, 0]; R.y = [0, 1, 2].map(i => R.ziel * PERLE * i); stelleRaupe();
+}
 function modusOffen(offen) {
   $('unten').classList.toggle('offen', offen); $('modus').setAttribute('aria-expanded', String(offen));
-  $('wahl').inert = !offen; $('main').inert = offen;
+  $('wahl').inert = !offen; $('main').inert = offen; $('modus').inert = offen;
   (offen ? $$('[aria-current=page]', $('wahl'))[0] : $('modus'))?.focus({ preventScroll: true });
+  RAUPE.ziel = offen ? 1 : 0;
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) ruheRaupe();
+  else if (!RAUPE.laeuft) { RAUPE.laeuft = true; RAUPE.zeit = performance.now(); requestAnimationFrame(bewegeRaupe); }
 }
 $('modus').addEventListener('click', () => modusOffen(true));
 $('schleier').addEventListener('click', () => modusOffen(false));
