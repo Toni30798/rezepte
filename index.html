@@ -82,9 +82,9 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .vor h2{margin:22px 8px 3px}.vor p{display:flex;gap:6px;align-items:center;color:var(--le);margin:0 8px 12px}.vor p .ic{width:18px;height:18px}
 .hab{display:flex;gap:12px;align-items:center;border-top:1px solid var(--li);margin:0 8px;padding:11px 0;font-weight:600}.hab span{display:block;font-weight:400;color:var(--le);font-size:14.500px}.hab .ic{color:var(--ak);width:20px;height:20px;stroke-width:2.600}.hab.ja .ic{color:var(--ja)}
 /* 3 in 1 */
-#kArt{margin-bottom:12px}#kGangBox[hidden]+.fr{margin-top:0}#kArt button{flex:1 1 0}#fragen .kopf{margin-bottom:10px}#kWeg{color:var(--ak)}
-.bausteine{grid-auto-columns:1fr!important}#fragen .bausteine .chip{padding:8px 3px;gap:2px}.bausteine .ern{margin-bottom:2px}.bausteine .anz{color:var(--le);font-weight:400}.bausteine .fehlt{color:var(--ak);font-weight:600}
-.fr>b .tipp{float:right;line-height:22px;color:var(--le);font-weight:400;font-size:14px}
+#kArt{margin-bottom:12px}#kArt button{flex:1 1 0}#fragen .kopf{margin-bottom:10px}#kWeg{color:var(--ak)}
+.teil.fehlt .auf{flex:none}.teil.fehlt{border-style:dashed;border-color:var(--le)}.teil.fehlt b{font-weight:500}.teil.fehlt .zt{color:var(--ak);font-weight:600}
+.bild.ohne .ern{width:44px;height:44px}
 .ern.kohlenhydrate{color:var(--e2)}.ern.beilage{color:var(--z1)}.ern.proteinquelle{color:var(--e3)}
 .zeile{display:flex;width:100%;align-items:center;gap:8px;min-height:46px}.zeile+.zeile{border-top:1px solid var(--li)}
 .zeile b{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}.zeile span{color:var(--le);font-size:15px}.zeile .ic{width:18px;height:18px;color:var(--le)}
@@ -254,8 +254,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
     <div class="kopf"><h1>Was koche ich?</h1><button class="rund" id="kWeg" hidden aria-label="Auswahl zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button></div>
     <div class="seg" id="kArt" role="group" aria-label="Ein Gericht oder 3 in 1"></div>
     <div class="box">
-    <div class="fr" id="kGangBox"><b>Gang</b><div class="reihe fuenf" id="kGang" role="group" aria-label="Gang"></div></div>
-    <div class="fr" id="kTeileBox" hidden><b>Bausteine<span class="tipp">Antippen zum Ändern</span></b><div class="reihe symbole bausteine" id="kTeile" role="group" aria-label="Bausteine"></div></div>
+    <div class="fr"><b>Gang</b><div class="reihe fuenf" id="kGang" role="group" aria-label="Gang"></div></div>
     <div class="fr"><b>Ernährung</b><div class="reihe symbole" id="kErn" role="group" aria-label="Ernährung"></div></div>
     <div class="fr"><b>Zeit gesamt<output id="kZeitWert" for="kVon kBis"></output></b><div class="regler" id="kRegler"><div class="strecke"><i></i><span class="zg von" aria-hidden="true"><svg class="ic"><use href="#i-links"/></svg></span><span class="zg bis" aria-hidden="true"><svg class="ic"><use href="#i-vor"/></svg></span></div><input type="range" id="kVon" min="0" max="90" step="10" aria-label="Zeit von"><input type="range" id="kBis" min="10" max="100" step="10" aria-label="Zeit bis"><div class="skala" id="kSkala" aria-hidden="true"></div></div></div>
     <div class="fr"><b>Zubereitung</b><div class="reihe symbole" id="kZub" role="group" aria-label="Zubereitung"></div></div>
@@ -318,6 +317,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <div class="bk"><span></span><b id="tTeil"></b><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <p class="dazu" id="teilHinweis"></p>
   <div class="box" id="teilListe"></div>
+  <button class="zweit" id="teilMehr">Zuordnung ändern</button>
 </div></dialog>
 
 <dialog id="dEinlesen" aria-labelledby="tEin"><div class="innen"><div class="griff"></div>
@@ -327,7 +327,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.21. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.22. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
