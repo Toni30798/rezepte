@@ -1,4 +1,4 @@
-// Rezepte – Version 2.26
+// Rezepte – Version 2.27
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -633,7 +633,7 @@ for (const b of $$('[data-tab]')) b.addEventListener('click', () => {
   Z.tab = b.dataset.tab; zeichne(); modusOffen(false); scrollTo(0, 0);
 });
 for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => { $('dFilter').showModal(); zeichneFilter(); });
-for (const b of $$('[data-tu=einlesen]')) b.addEventListener('click', () => { melde(''); $('dEinlesen').showModal(); });
+for (const b of $$('[data-tu=einlesen]')) b.addEventListener('click', () => { melde(''); zaehle(0, 0); $('dEinlesen').showModal(); });
 for (const b of $$('[data-sort]')) b.addEventListener('click', () => { const t = b.dataset.sort; Z.sort[t] = Z.sort[t] === 'name' ? 'zeit' : 'name'; zeichne(); });
 for (const b of $$('[data-zu]')) b.addEventListener('click', () => b.closest('dialog').close());
 for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
@@ -759,25 +759,30 @@ $('sucheWeg').addEventListener('click', e => { e.preventDefault(); $('suche').va
 
 /* ---------- Einlesen ---------- */
 const melde = (t, fehler = false) => { $('meldung').textContent = t; $('meldung').classList.toggle('fehler', fehler); };
+const zaehle = (neu, akt) => { $('zNeu').textContent = neu; $('zAkt').textContent = akt; };
+const gleicherInhalt = (a, b) => { if (a?.byteLength !== b.byteLength) return false; const x = new Uint8Array(a), y = new Uint8Array(b); return x.every((w, i) => w === y[i]); };
 async function einlesen(dateien, ordner) {
   const pdfs = dateien.filter(f => /\.pdf$/i.test(f.name) && !f.name.startsWith('.'));
   if (!pdfs.length) return melde(dateien.length ? 'In der Auswahl war kein PDF.' : 'Es wurde nichts ausgewählt.', true);
   const vorher = new Map((await alle()).map(k => [k.datei, k])), gesehen = new Set(), schlecht = [];
-  let gut = 0, neu = 0, weg = 0;
+  let gut = 0, neu = 0, akt = 0, weg = 0;
+  zaehle(0, 0);
   for (const [i, f] of pdfs.entries()) {
     melde(`Lese ${i + 1} von ${pdfs.length} …`);
     const datei = f.name.normalize('NFC'); gesehen.add(datei);
     try {
-      const inhalt = await f.arrayBuffer(), { daten, bild } = await lesePdf(inhalt);
+      const inhalt = await f.arrayBuffer(), alt = vorher.get(datei), anders = alt && !gleicherInhalt(alt.inhalt, inhalt);
+      const { daten, bild } = await lesePdf(inhalt);
       await sichern({ datei, inhalt, daten, bild, ordner });
-      gut++; if (!vorher.has(datei)) neu++;
+      gut++; if (!alt) neu++; else if (anders) akt++;
+      zaehle(neu, akt);
     } catch (e) { console.error(f.name, e); schlecht.push(f.name); }
   }
   // Ordner einlesen gleicht ab: Was dort nicht mehr liegt, verschwindet auch hier
   if (ordner && gut) for (const k of vorher.values()) if (!gesehen.has(k.datei) && k.ordner !== false) { await loeschen(k.datei); weg++; }
   navigator.storage?.persist?.().catch(() => {});
   await lade();
-  const t = [`${anzahl(gut)} eingelesen`, neu && neu !== gut ? `${neu} neu` : '', weg ? `${weg} entfernt` : ''].filter(Boolean).join(', ') + '.';
+  const t = (gut ? 'Fertig.' : 'Nichts eingelesen.') + (weg ? ` ${anzahl(weg)} entfernt.` : '');
   schlecht.length ? melde(`${t} Nicht lesbar: ${schlecht.join(', ')}`, true) : melde(t);
 }
 for (const id of ['ordner', 'dateien']) $(id).addEventListener('change', async e => {
@@ -787,8 +792,7 @@ for (const id of ['ordner', 'dateien']) $(id).addEventListener('change', async e
 });
 async function lade() {
   R = (await alle()).map(modell);
-  $('gespBox').hidden = !R.length;
-  $('gesp').replaceChildren(...[...R].sort(SORT.name).map(r => el('li', {}, el('span', { text: r.name }), el('button', { text: 'Entfernen', 'aria-label': `${r.name} entfernen`, klick: async () => { await loeschen(r.k.datei); await lade(); melde('Entfernt. Das PDF in deinem Ordner bleibt erhalten.'); } }))));
+  $('zahlen').hidden = !R.length; $('zAlle').textContent = R.length;
   zuFragen(); zeichne();
 }
 // Rezepte aus älteren Versionen bekommen ihr Bild nachträglich

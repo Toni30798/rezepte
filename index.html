@@ -222,7 +222,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 }
 .meldung{min-height:1.4em;color:var(--le);margin:12px 4px}.meldung.fehler{color:var(--ak);font-weight:600}
 .status{color:var(--le);font-size:15px;display:grid;gap:3px;margin:4px}.status b{color:var(--tx);font-weight:600}
-.gesp{list-style:none;padding:0}.gesp li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px}.gesp li+li{border-top:1px solid var(--li)}.gesp span{min-width:0;overflow-wrap:anywhere}.gesp button{color:var(--ak);padding:10px 0 10px 10px}
+.zahlen{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 6px}.zahlen[hidden]{display:none}.zahlen div{display:flex;flex-direction:column-reverse;align-items:center;min-width:0}.zahlen div+div{border-left:1px solid var(--li)}.zahlen dd{margin:0;font-size:30px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}.zahlen dt{color:var(--le);font-size:14px;margin-top:3px}
 .toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--unten) + 78px + var(--streifen,0px));width:min(calc(100% - 36px),420px);background:var(--blatt);border:1px solid var(--li);border-radius:22px;padding:8px 10px 8px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 30px var(--schatten)}.toast button{color:var(--ak);font-weight:600;padding:12px}
 #anzeige{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
 .wischt{will-change:transform}#anzeige.wischt{box-shadow:0 0 30px var(--schatten)}
@@ -359,8 +359,8 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <label class="gross">Rezeptordner einlesen<input type="file" id="ordner" webkitdirectory multiple></label>
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
-  <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.26. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.27</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
