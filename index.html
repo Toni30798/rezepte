@@ -16,10 +16,10 @@
 <link rel="apple-touch-icon" href="icon.png?v=5">
 <link rel="icon" href="icon.png?v=5">
 <style>
-:root{--bg:#f8f1e8;--e1:#2f9a48;--e2:#dd9a00;--e3:#a5472f;--e4:#2f7fd0;--e5:#85858e;--z1:#d9652b;--z2:#5b7f9c;--z3:#23918a;--z4:#8462c4;--v1:#ffd9b8;--v2:#cfe9d8;--v3:#c9dcf8;--fl:#ffffffa3;--rand:#ffffffc7;--tx:#1c1c1e;--le:#5f5f66;--fu:#3c3c4317;--li:#3c3c4326;
+:root{--bg:#f8f1e8;--e1:#2f9a48;--e2:#dd9a00;--e3:#a5472f;--e4:#2f7fd0;--e5:#85858e;--z1:#d9652b;--z2:#5b7f9c;--z3:#23918a;--z4:#1c1c1e;--griff:#fff;--pfeil:#b93f1c;--v1:#ffd9b8;--v2:#cfe9d8;--v3:#c9dcf8;--fl:#ffffffa3;--rand:#ffffffc7;--tx:#1c1c1e;--le:#5f5f66;--fu:#3c3c4317;--li:#3c3c4326;
  --ak:#b93f1c;--akf:#cf4a24;--glas:#ffffffb3;--leiste:#fffdfae0;--blatt:#fbf6ef;--box:#ffffffc9;--daumen:#fff;--zell:#dcdce1;--kalt:#b4bec8;--ja:#2a7d40;--schatten:#00000024;
  --y:#fdeec2;--unten:max(14px,calc(env(safe-area-inset-bottom) - 10px))}
-@media (prefers-color-scheme:dark){:root{--bg:#131318;--e1:#62d17e;--e2:#f6c544;--e3:#dd8368;--e4:#74b4f5;--e5:#c9c9d1;--z1:#ff9a62;--z2:#9dc0dc;--z3:#5fcdc3;--z4:#b99bf0;--v1:#4b2d20;--v2:#1a3b2e;--v3:#1f3155;--fl:#ffffff17;--rand:#ffffff1f;--tx:#fff;--le:#aeaeb6;--fu:#ffffff1f;--li:#ffffff24;
+@media (prefers-color-scheme:dark){:root{--bg:#131318;--e1:#62d17e;--e2:#f6c544;--e3:#dd8368;--e4:#74b4f5;--e5:#c9c9d1;--z1:#ff9a62;--z2:#9dc0dc;--z3:#5fcdc3;--z4:#fff;--griff:#cf4a24;--pfeil:#fff;--v1:#4b2d20;--v2:#1a3b2e;--v3:#1f3155;--fl:#ffffff17;--rand:#ffffff1f;--tx:#fff;--le:#aeaeb6;--fu:#ffffff1f;--li:#ffffff24;
  --ak:#ff8a6b;--glas:#35353bb8;--leiste:#2b2b32e0;--blatt:#26262c;--box:#ffffff12;--daumen:#ffffff42;--zell:#ffffff5c;--kalt:#7d8792;--ja:#5fcf7b;--schatten:#00000073;
  --y:#5c4c20}}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -136,9 +136,9 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 .regler{position:relative}.regler input{position:absolute;left:0;top:0;width:100%;height:28px;margin:0;opacity:0;pointer-events:none}
 .strecke{position:relative;height:30px;margin:0 14px}
 .strecke::before,.strecke i{content:"";position:absolute;top:12px;height:6px;border-radius:3px;left:0;right:0;background:var(--fu)}
-.strecke i{left:calc(var(--v) - 3px);right:calc(100% - var(--b) - 3px);background:var(--ak)}
-.zg{position:absolute;top:0;width:22px;height:30px;margin-left:-11px;left:var(--v);display:grid;place-items:center;color:var(--ak)}.zg.bis{left:var(--b)}
-.zg .ic{width:30px;height:30px;stroke-width:3.2}
+.strecke i{left:var(--v);right:calc(100% - var(--b));background:var(--akf)}
+.zg{position:absolute;top:0;width:22px;height:30px;margin-left:-11px;left:var(--v);display:grid;place-items:center;border-radius:9px;background:var(--griff);color:var(--pfeil);box-shadow:0 1px 7px #0004,0 0 1px #0006}.zg.bis{left:var(--b)}
+.zg .ic{width:20px;height:20px;stroke-width:3.2}
 .tasten #fVon:focus-visible~.skala,.tasten #fBis:focus-visible~.skala{outline:3px solid #3f86d8;border-radius:8px}
 .spalten{display:grid;grid-template-columns:1fr 1fr}.spalten .fr{min-width:0}.spalten .fr+.fr{margin-top:0!important;border-left:1px solid var(--li);padding-left:14px}
 /* viele Zutaten: nur die Spalte rollt, nicht das ganze Fenster */
