@@ -1,4 +1,4 @@
-// Rezepte – Version 2.17
+// Rezepte – Version 2.18
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -512,6 +512,29 @@ async function ergaenze() {
   if (geaendert) { const v = $('vorschlag').hidden; if (v) await lade(); }
 }
 
+/* ---------- Bildschirm anlassen, solange ein Rezept offen ist ---------- */
+const WACH_MAX = 2 * 60 * 60 * 1000; // so lange ohne Berührung, dann darf er wieder ausgehen
+let sperre = null, holt = false, wachBis = 0, wachUhr = 0;
+const sollWach = () => !$('anzeige').hidden && !document.hidden && Date.now() < wachBis;
+async function pruefeWach() {
+  if (!sollWach()) { const s = sperre; sperre = null; s?.release().catch(() => {}); return; }
+  if (sperre || holt || !navigator.wakeLock) return;
+  holt = true;
+  try {
+    const s = sperre = await navigator.wakeLock.request('screen');
+    s.addEventListener('release', () => { if (sperre === s) sperre = null; });
+  } catch { /* z. B. Stromsparmodus: dann gilt die normale Einstellung */ }
+  holt = false;
+  if (!sollWach()) pruefeWach(); // inzwischen geschlossen
+}
+function wach() {
+  clearTimeout(wachUhr);
+  if (!$('anzeige').hidden) { wachBis = Date.now() + WACH_MAX; wachUhr = setTimeout(pruefeWach, WACH_MAX + 50); }
+  pruefeWach();
+}
+document.addEventListener('visibilitychange', pruefeWach);
+$('anzeige').addEventListener('pointerdown', wach);
+
 /* ---------- Karte anzeigen ---------- */
 let weit = false, lauf = 0, zurueckZu = null;
 function passeAn(px = .5, py = .5) {
@@ -528,7 +551,7 @@ function passeAn(px = .5, py = .5) {
 }
 async function zeige(r) {
   const nr = ++lauf; weit = false; zurueckZu = document.activeElement;
-  $('titel').textContent = r.name; $('seiten').replaceChildren(); $('anzeige').hidden = false; $('main').inert = true; $('zurueck').focus({ preventScroll: true });
+  $('titel').textContent = r.name; $('seiten').replaceChildren(); $('anzeige').hidden = false; wach(); $('main').inert = true; $('zurueck').focus({ preventScroll: true });
   let pdf;
   try {
     pdf = await oeffnePdf(r.k.inhalt);
@@ -542,7 +565,7 @@ async function zeige(r) {
     if (nr === lauf) $('seiten').replaceChildren(el('p', { class: 'leer', text: 'Diese Karte lässt sich nicht anzeigen. Lies den Ordner neu ein.' }));
   } finally { pdf?.destroy(); }
 }
-function zurueck() { lauf++; $('anzeige').hidden = true; $('main').inert = false; $('seiten').replaceChildren(); zurueckZu?.focus?.({ preventScroll: true }); }
+function zurueck() { lauf++; $('anzeige').hidden = true; wach(); $('main').inert = false; $('seiten').replaceChildren(); zurueckZu?.focus?.({ preventScroll: true }); }
 $('zurueck').addEventListener('click', zurueck);
 $('zoom').addEventListener('click', () => { weit = !weit; passeAn(0, 0); });
 $('seiten').addEventListener('click', e => {
