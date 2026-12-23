@@ -1,4 +1,4 @@
-// Rezepte – Version 2.18
+// Rezepte – Version 2.19
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -6,7 +6,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url
 const $ = id => document.getElementById(id);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const NS = 'http://www.w3.org/2000/svg';
-const GAENGE = ['Frühstück', 'Hauptgang', 'Dessert', 'Snack'];
+const GAENGE = ['Frühstück', 'Hauptgang', 'Dessert', 'Backen', 'Snack'];
 const ERN = ['Vegan', 'Vegetarisch', 'Fleisch', 'Fisch'];
 const ZUB = ['Ofen', 'Herd', 'Airfryer', 'Ohne Kochen'];
 const ZUB_BILD = { Ofen: 'ofen', Herd: 'herd', Airfryer: 'airfryer', 'Ohne Kochen': 'kalt' };
