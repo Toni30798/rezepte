@@ -1,4 +1,4 @@
-// Rezepte – Version 2.33
+// Rezepte – Version 2.34
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -956,7 +956,7 @@ function berechne(z, art) {
 const mengeText = (wert, art) => wert ? `${zahlText(wert)} ${wert === 1 ? art : ARTEN[art] || ''}`.trim() : '';
 // Gemerkt wird die Packungsart für alle Rezepte (packung), Größe und Eigenschaften nur für dieses (korb)
 function korbVon(r) {
-  const liste = new Map(), arten = erinnere('packung', {}), eigen = erinnere('korb', {})[r.k.datei] || {}, alt = erinnere('einkauf', {})[r.k.datei] || {}; // alt: bis Version 2.32
+  const liste = new Map(), arten = erinnere('packung', {}), haus = erinnere('haus', {}), eigen = erinnere('korb', {})[r.k.datei] || {}, alt = erinnere('einkauf', {})[r.k.datei] || {}; // alt: bis Version 2.32
   for (const z of Array.isArray(r.k.daten?.zutaten) ? r.k.daten.zutaten : []) {
     const name = txt(z?.name), id = zutatSchluessel(name);
     if (!name) continue;
@@ -967,7 +967,7 @@ function korbVon(r) {
     const l = mengen.map(leseMenge).filter(Boolean), laut = l.length ? summe(l) : null;
     // die Karten nennen bei Knoblauch Zehen, gekauft wird eine Knolle
     if (id === zutatSchluessel('Knoblauch') && laut?.art === 'Stück') laut.wert = 1;
-    const teil = K.vorrat.some(v => passt(v, name)) ? 'da' : !laut || istBasis(name) ? 'haus' : 'kauf';
+    const teil = K.vorrat.some(v => passt(v, name)) ? 'da' : haus[id] ?? (!laut || istBasis(name)) ? 'haus' : 'kauf'; // haus: von Hand eingeordnet
     const text = laut && !laut.gemischt ? mengeText(laut.wert, laut.art) : mengen.filter(Boolean).join(' + ');
     const z = berechne({ id, name, laut, text }, arten[id]), e = eigen[id] || {};
     // die eigene Größe gilt nur, solange die Packungsart dieselbe ist
@@ -978,6 +978,20 @@ function korbVon(r) {
 function merkeKorb(z, neu) {
   const e = erinnere('korb', {}), da = (e[korbRezept.k.datei] ||= {});
   da[z.id] = { ...da[z.id], ...neu }; merke('korb', e);
+}
+// Von Hand einordnen, gilt für alle Rezepte. „Hab ich“ ist derselbe Vorrat wie bei „Was koche ich?“
+function ordneEin(z, teil) {
+  if (teil === z.teil) return;
+  if (teil === 'da') K.vorrat = [...K.vorrat, z.name];
+  else {
+    K.vorrat = K.vorrat.filter(v => !passt(v, z.name));
+    merke('haus', { ...erinnere('haus', {}), [z.id]: teil === 'haus' });
+  }
+  kNeu();
+  z.teil = teil; z.an = teil === 'kauf';
+  zeichneKorb();
+  // die Zutat ist in eine andere Gruppe gewandert: mitgehen
+  $$('.art', $('einkaufListe')).find(x => x.dataset.id === z.id)?.scrollIntoView({ block: 'center' });
 }
 function korbZeile(z) {
   const unter = el('small'), felder = el('div', { class: 'felder', hidden: !z.offen });
@@ -997,7 +1011,9 @@ function korbZeile(z) {
   });
   const hak = el('button', { class: 'hak', role: 'checkbox', 'aria-checked': String(z.an), 'aria-label': z.name, klick: () => { z.an = !z.an; hak.setAttribute('aria-checked', String(z.an)); zaehleKorb(); } }, el('i', {}, ikon('ok')));
   const was = el('button', { class: 'was', 'aria-expanded': String(z.offen), klick: () => { z.offen = !z.offen; felder.hidden = !z.offen; was.setAttribute('aria-expanded', String(z.offen)); } }, el('span', {}, el('b', { text: z.name }), unter), ikon('vor'));
-  felder.append(
+  const wohin = el('div', { class: 'seg', role: 'group', 'aria-label': 'Einordnen' });
+  segment(wohin, [['Fehlt noch', 'kauf'], ['Hab ich', 'da'], ['Meist im Haus', 'haus']], z.teil, t => ordneEin(z, t));
+  felder.append(wohin,
     feld('Größe', zahlText(z.wert), 'z. B. 200', v => {
       const n = parseFloat(v.replace(',', '.')); z.wert = n > 0 ? n : null;
       if (z.wert && !z.art) { z.art = art.value = 'Stück'; merkeArt(); }
@@ -1005,20 +1021,22 @@ function korbZeile(z) {
     }, { inputmode: 'decimal', maxlength: 7 }),
     el('label', {}, 'Packungsart', art),
     feld('Eigenschaften', z.eig, 'z. B. in Scheiben, light', v => { z.eig = v; merkeKorb(z, { eig: v }); }),
-    el('p', { text: 'Die Packungsart gilt für alle Rezepte, der Rest nur für dieses.' }));
+    el('p', { text: 'Größe und Eigenschaften gelten nur für dieses Rezept, der Rest für alle.' }));
   male();
-  return el('div', { class: 'art' }, el('div', {}, hak, was), felder);
+  return el('div', { class: 'art', 'data-id': z.id }, el('div', {}, hak, was), felder);
 }
 function zaehleKorb() {
   const n = korb.filter(z => z.an).length;
   $('anPon').textContent = n ? `${n} Artikel an Pon senden` : 'Nichts ausgewählt'; $('anPon').disabled = !n;
 }
-$('korb').addEventListener('click', () => {
-  if (!korbRezept) return;
-  korb = korbVon(korbRezept);
+function zeichneKorb() {
   const teil = (titel, l) => l.length ? [el('h3', { text: titel }), el('div', { class: 'box' }, ...l.map(korbZeile))] : [];
   $('einkaufListe').replaceChildren(...teil('Fehlt noch', korb.filter(z => z.teil === 'kauf')), ...teil('Hast du schon', korb.filter(z => z.teil === 'da')), ...teil('Meist im Haus', korb.filter(z => z.teil === 'haus')));
-  zaehleKorb(); $('dEinkauf').showModal(); $('dEinkauf').scrollTop = 0;
+  zaehleKorb();
+}
+$('korb').addEventListener('click', () => {
+  if (!korbRezept) return;
+  korb = korbVon(korbRezept); zeichneKorb(); $('dEinkauf').showModal(); $('dEinkauf').scrollTop = 0;
 });
 $('anPon').addEventListener('click', () => {
   // leere Angaben weglassen, dann nimmt Pon die zuletzt benutzten

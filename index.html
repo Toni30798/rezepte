@@ -249,7 +249,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .art .hak{width:44px;height:52px;margin-left:-9px;display:grid;place-items:center;flex:none}.art .hak i{width:25px;height:25px;border-radius:50%;border:2px solid var(--li);display:grid;place-items:center;color:#fff}.art .hak .ic{width:17px;height:17px;stroke-width:3;opacity:0}
 .art .hak[aria-checked=true] i{background:var(--akf);border-color:var(--akf)}.art .hak[aria-checked=true] .ic{opacity:1}
 .art .was{flex:1;min-width:0;min-height:52px;text-align:left;display:flex;align-items:center;gap:8px}.art .was span{flex:1;min-width:0}.art .was b{display:block;font-weight:600}.art .was small{display:block;color:var(--le);font-size:14px;overflow-wrap:anywhere}.art .was .ic{width:18px;height:18px;color:var(--le);transition:transform .2s}.art .was[aria-expanded=true] .ic{transform:rotate(90deg)}
-.art .felder{display:grid;grid-template-columns:2fr 3fr;gap:8px;padding:0 0 12px 45px}.art label{font-size:13px;color:var(--le);min-width:0}.art label:nth-child(3),.art p{grid-column:1/-1}.art p{font-size:13px;color:var(--le)}.art select{appearance:none;-webkit-appearance:none}.art :is(input,select){display:block;width:100%;margin-top:3px;height:44px;border:0;border-radius:14px;padding:0 12px;background:var(--fu);color:var(--tx);font:inherit;font-size:16px;outline:0}.tasten .art :is(input,select):focus-visible{outline:3px solid #3f86d8}
+.art .felder{display:grid;grid-template-columns:2fr 3fr;gap:8px;padding:0 0 12px 45px}.art label{font-size:13px;color:var(--le);min-width:0}.art label:nth-of-type(3),.art :is(p,.seg){grid-column:1/-1}.art .seg{margin:4px 0}.art p{font-size:13px;color:var(--le)}.art select{appearance:none;-webkit-appearance:none}.art :is(input,select){display:block;width:100%;margin-top:3px;height:44px;border:0;border-radius:14px;padding:0 12px;background:var(--fu);color:var(--tx);font:inherit;font-size:16px;outline:0}.tasten .art :is(input,select):focus-visible{outline:3px solid #3f86d8}
 .senden{position:sticky;bottom:0;background:linear-gradient(transparent,var(--blatt) 18px);padding:22px 0 calc(16px + env(safe-area-inset-bottom) / 2)}.senden .gross:disabled{opacity:.45}
 #seiten{margin:auto;display:grid;gap:8px;flex:none}canvas{display:block;background:#fff;border-radius:6px;box-shadow:0 2px 14px var(--schatten)}
 </style>
@@ -384,7 +384,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.33</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.34</div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
