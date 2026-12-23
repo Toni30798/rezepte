@@ -1,4 +1,4 @@
-// Rezepte – Version 2.31
+// Rezepte – Version 2.32
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -981,6 +981,8 @@ function passeAn(px = .5, py = .5) {
     c.style.width = breite + 'px'; c.style.height = breite / v + 'px';
   }
   $('zoom').textContent = weit ? 'Ganze Karte' : 'Größer';
+  // ganze Karte: ein Finger zieht die Karte weg, statt zu rollen
+  b.classList.toggle('ganz', !weit && b.scrollHeight <= b.clientHeight + 1);
   b.scrollLeft = b.scrollWidth * px - b.clientWidth / 2;
   b.scrollTop = b.scrollHeight * py - b.clientHeight / 2;
 }
@@ -1086,13 +1088,18 @@ async function zeige(r, von = null) {
     if (nr === lauf) $('seiten').replaceChildren(el('p', { class: 'leer', text: 'Diese Karte lässt sich nicht anzeigen. Lies den Ordner neu ein.' }));
   } finally { pdf?.destroy(); }
 }
-function zurueck(weich = true) {
-  if (schliesse) return;
-  lauf++; $('main').inert = false;
+// Räumt nach dem Schließen auf; solange es läuft, beendet schliesse() es sofort
+function abschluss() {
   const ende = () => {
-    schliesse = null; $('anzeige').hidden = true; $('anzeige').classList.remove('schliesst'); raeumeFlug(); wach();
+    schliesse = null; $('anzeige').hidden = true; $('anzeige').classList.remove('schliesst'); raeumeFlug(); raeumeZug(); wach();
     $('seiten').replaceChildren(); zurueckZu?.focus?.({ preventScroll: true });
   };
+  return ende;
+}
+function zurueck(weich = true) {
+  if (schliesse || zug) return;
+  lauf++; $('main').inert = false;
+  const ende = abschluss();
   const q = quelle?.isConnected && quelle.getBoundingClientRect();
   // ohne sichtbare Kachel (z. B. nach dem Drehen) oder nach dem Wischen direkt schließen
   if (!weich || !q || !q.height || q.bottom < 0 || q.top > innerHeight) return ende();
@@ -1112,15 +1119,75 @@ $('seiten').addEventListener('click', e => {
   const r = e.currentTarget.getBoundingClientRect();
   weit = !weit; passeAn((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
 });
-addEventListener('resize', () => { if ($('anzeige').hidden) return; if (schliesse) return schliesse(); raeumeFlug(); passeAn(); });
+addEventListener('resize', () => { if ($('anzeige').hidden) return; if (schliesse) return schliesse(); raeumeFlug(); raeumeZug(); passeAn(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('anzeige').hidden) zurueck(); });
+
+/* ---------- Karte mit dem Finger wegwischen ---------- */
+// Die Karte hängt am Finger. Je weiter sie gezogen wird (weg: 0 bis 1), desto mehr schrumpft sie zur Kachel, wird zum schematischen Bild
+// und gibt die Übersicht frei. Zurück zur Mitte gestrichen kommt alles genauso zurück
+const ZUG = { hoechstens: .85, ab: .42, zu: 340, halt: 300 };
+let zug = null;
+const mische = (a, b, t) => a + (b - a) * t, begrenzt = x => Math.min(1, Math.max(0, x));
+const zugGeht = () => !weit && !zug && !flug && !schliesse && !!$$('canvas', $('seiten'))[0] && !!quelle?.isConnected && quelle.offsetHeight > 0;
+function beginneZug(x, y) {
+  if (quelle.getBoundingClientRect().bottom < 0 || quelle.getBoundingClientRect().top > innerHeight) quelle.scrollIntoView({ block: 'center' });
+  const vorn = $('anzeige'), original = $$('.bild', quelle)[0], z = $$('canvas', $('seiten'))[0].getBoundingClientRect();
+  const bild = original.cloneNode(true), dunkel = el('div', { class: 'dunkel' });
+  bild.classList.add('flug'); bild.setAttribute('aria-hidden', 'true');
+  for (const k of ['left', 'top', 'width', 'height']) bild.style[k] = z[k] + 'px';
+  vorn.before(dunkel); vorn.prepend(bild); vorn.classList.add('zieht');
+  zug = { z, q: quelle.getBoundingClientRect(), b: original.getBoundingClientRect(), radius: parseFloat(getComputedStyle(quelle).borderTopLeftRadius) || 0, bild, dunkel, quelle,
+    u: begrenzt((x - z.left) / z.width), v: begrenzt((y - z.top) / z.height), weg: 0, links: z.left, oben: z.top };
+}
+function raeumeZug() {
+  if (!zug) return;
+  const { bild, dunkel, quelle: q } = zug; zug = null;
+  bild.remove(); dunkel.remove(); q.style.opacity = '';
+  $('anzeige').classList.remove('zieht');
+  for (const n of [$('anzeige'), $('seiten'), $$('.leiste', $('anzeige'))[0]]) n.style.clipPath = n.style.opacity = n.style.transform = '';
+}
+function stelleZug(weg, links, oben) {
+  const { z, q, b, radius, bild, dunkel, quelle: kachel } = zug, vorn = $('anzeige');
+  Object.assign(zug, { weg, links, oben });
+  const breite = mische(z.width, b.width, weg), k = breite / b.width, form = 1 - (1 - weg) ** 2;
+  bild.style.transform = $('seiten').style.transform = `translate(${links - z.left}px,${oben - z.top}px) scale(${breite / z.width})`;
+  // Die Fläche zieht sich vom ganzen Bildschirm zu einer Kachel um die Karte zusammen
+  const l = mische(0, links - (b.left - q.left) * k, form), o = mische(0, oben - (b.top - q.top) * k, form);
+  const re = mische(vorn.clientWidth, links - (b.left - q.left) * k + q.width * k, form), u = mische(vorn.clientHeight, oben - (b.top - q.top) * k + q.height * k, form);
+  vorn.style.clipPath = `inset(${o}px ${vorn.clientWidth - re}px ${vorn.clientHeight - u}px ${l}px round ${radius * k * Math.min(1, weg * 6)}px)`;
+  $('seiten').style.opacity = 1 - begrenzt((weg - .06) / .7);
+  $$('.leiste', vorn)[0].style.opacity = 1 - begrenzt(weg * 2.5);
+  dunkel.style.opacity = 1 - weg;
+  // Ganz am Ende übernimmt wieder die echte Kachel
+  const da = begrenzt((weg - .86) / .14);
+  vorn.style.opacity = 1 - da; kachel.style.opacity = da;
+}
+function zieheZug(dx, dy) {
+  const { z, b, u, v } = zug, weg = Math.min(ZUG.hoechstens, Math.hypot(dx, dy) / (Math.min(innerWidth, innerHeight) * .75));
+  const kleiner = 1 - mische(z.width, b.width, weg) / z.width;
+  stelleZug(weg, z.left + dx + z.width * kleiner * u, z.top + dy + z.height * kleiner * v);
+}
+function beendeZug(fertig) {
+  const lauft = zug, { weg, links, oben } = zug, ziel = fertig ? [1, zug.b.left, zug.b.top] : [0, zug.z.left, zug.z.top], start = performance.now();
+  let ende = raeumeZug;
+  if (fertig) { lauf++; $('main').inert = false; schliesse = ende = abschluss(); $('anzeige').classList.add('schliesst'); }
+  const schritt = jetzt => {
+    if (zug !== lauft) return;
+    const t = begrenzt((jetzt - start) / (fertig ? ZUG.zu : ZUG.halt)), sanft = 1 - (1 - t) ** 3;
+    if (t === 1) return ende();
+    stelleZug(mische(weg, ziel[0], sanft), mische(links, ziel[1], sanft), mische(oben, ziel[2], sanft));
+    requestAnimationFrame(schritt);
+  };
+  requestAnimationFrame(schritt);
+}
 
 /* ---------- Vom linken Rand wischen = zurück ---------- */
 const RAND = 28; // so nah am Rand muss der Finger starten (px)
 let wisch = null;
 function wischZiel() {
   if (document.querySelector('dialog[open], .offen')) return null;
-  if (schliesse) return null;
+  if (schliesse || zug) return null;
+  if (!$('anzeige').hidden && zugGeht()) return { frei: true };
   if (!$('anzeige').hidden) return { was: $('anzeige'), tu: () => zurueck(false) };
   if (Z.tab === 'kochen' && !$('vorschlag').hidden) return { was: $('vorschlag'), tu: vorschlagZurueck };
   return null;
@@ -1129,6 +1196,7 @@ async function wischEnde(fertig) {
   const w = wisch;
   if (!w || w.endet) return;
   if (!w.zieht) { wisch = null; return; }
+  if (w.frei) { wisch = null; if (zug) beendeZug(fertig); return; }
   w.endet = true;
   const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
   try {
@@ -1141,15 +1209,29 @@ async function wischEnde(fertig) {
 document.addEventListener('touchstart', e => {
   if (wisch) { if (e.touches.length > 1) wischEnde(false); return; }
   const t = e.touches[0];
-  if (e.touches.length > 1 || t.clientX > RAND || (window.visualViewport?.scale ?? 1) > 1.01) return;
+  if (e.touches.length > 1 || (window.visualViewport?.scale ?? 1) > 1.01) return;
   const ziel = wischZiel();
-  if (ziel) wisch = { ...ziel, x: t.clientX, y: t.clientY, dx: 0, tempo: 0, zeit: e.timeStamp, zieht: false };
+  if (ziel && (t.clientX <= RAND || (ziel.frei && e.target.closest?.('#blatt')))) wisch = { ...ziel, x: t.clientX, y: t.clientY, dx: 0, tempo: 0, zeit: e.timeStamp, zieht: false };
 }, { passive: true });
 document.addEventListener('touchmove', e => {
   const w = wisch;
   if (!w) return;
   if (w.endet) { if (e.cancelable) e.preventDefault(); return; }
   const t = e.touches[0], dx = t.clientX - w.x, dy = t.clientY - w.y;
+  if (w.frei) {
+    if (!w.zieht) {
+      if (Math.hypot(dx, dy) < 8) return;
+      // mehrere Seiten untereinander: senkrecht wird gerollt
+      if (!e.cancelable || !zugGeht() || (!$('blatt').classList.contains('ganz') && Math.abs(dy) >= Math.abs(dx))) { wisch = null; return; }
+      w.zieht = true; w.x = t.clientX; w.y = t.clientY; beginneZug(w.x, w.y);
+    }
+    e.preventDefault();
+    if (!zug) { wisch = null; return; } // z. B. gedreht
+    const x = t.clientX - w.x, y = t.clientY - w.y, dt = e.timeStamp - w.zeit, weit = Math.hypot(x, y);
+    if (dt > 0) w.tempo = (weit - w.dx) / dt;
+    w.dx = weit; w.zeit = e.timeStamp; zieheZug(x, y);
+    return;
+  }
   if (!w.zieht) {
     if (Math.hypot(dx, dy) < 5) return;
     // senkrecht, nach links oder schon am Scrollen: kein Zurück
@@ -1166,6 +1248,7 @@ document.addEventListener('touchend', e => {
   if (!wisch) return;
   // weit genug gezogen oder kurz und schnell gewischt; wer anhält oder zurückzieht, bleibt
   const { dx } = wisch, tempo = e.timeStamp - wisch.zeit > 80 ? 0 : wisch.tempo;
+  if (wisch.frei) return wischEnde(tempo > -.2 && !!zug && (zug.weg > ZUG.ab || (dx > 30 && tempo > .4)));
   wischEnde(tempo > -.2 && (dx > innerWidth * .35 || (dx > 30 && tempo > .4)));
 });
 document.addEventListener('touchcancel', () => wischEnde(false));
