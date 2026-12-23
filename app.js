@@ -1,4 +1,4 @@
-// Rezepte – Version 2.25
+// Rezepte – Version 2.26
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -223,7 +223,7 @@ function enthaelt(begriff, zutat) {
 /* ---------- Zustand ---------- */
 let R = [];
 const F = { ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), mit: [], ohne: [] };
-const Z = { tab: 'rezepte', suche: '', gang: { rezepte: new Set(), gang: new Set(['Hauptgang']) }, sort: { rezepte: 'name', gang: 'zeit' } };
+const Z = { tab: 'rezepte', gang: { rezepte: new Set(), gang: new Set(['Hauptgang']) }, sort: { rezepte: 'name', gang: 'zeit' } };
 // "Was koche ich?" hat dieselbe Auswahl wie der Filter. Beim Start sind alle Filter leer, gemerkt werden nur die Art und der Vorrat
 const alt = erinnere('kochen', {});
 // Der Gang gilt je Art für sich: bei 3 in 1 ist Hauptgang vorgewählt, bei einem Gericht nichts
@@ -242,16 +242,23 @@ function wahlPasst(r, W, teil = '') {
   if (W.ohne.length && !r.zutaten.length) return false;
   return !W.ohne.some(o => r.zutaten.some(z => enthaelt(o, z)));
 }
-const filterPasst = r => wahlPasst(r, F) && F.mit.every(m => r.zutaten.some(z => enthaelt(m, z)));
+const filterPasst = r => wahlPasst(r, F) && F.mit.every(m => istZutat(m) ? r.zutaten.some(z => enthaelt(m, z)) : wortPasst(r, m));
 // Gang gehört zum selben Filter; im Bereich "Gang" ist nur Hauptgang vorgewählt und oben sichtbar
 const gangFilter = () => Z.gang[Z.tab === 'gang' ? 'gang' : 'rezepte'];
 const gangPasst = (r, wahl) => !wahl.size || r.gang.some(g => wahl.has(g));
 // Gewählte Zeitspanne als Text, leer ohne Grenze
 const zeitSpanne = ({ von, zeit }) => von && zeit ? `${von} bis ${zeit} min` : von ? `ab ${von} min` : zeit ? `bis ${zeit} min` : '';
 const filterZahl = () => (Z.tab === 'gang' ? 0 : Z.gang.rezepte.size) + F.ern.size + (F.protein ? 1 : 0) + (zeitSpanne(F) ? 1 : 0) + F.zub.size + F.mit.length + F.ohne.length;
-const suchePasst = r => worte(Z.suche).every(w => glatt([r.name, r.unter, r.ern, r.protein ? PROTEIN : '', ...r.gang].join(' ')).includes(w) || r.zutaten.some(z => enthaelt(w, z)));
+// In "Mit" stehen Zutaten und freie Suchwörter. Ein Wort, das keine bekannte Zutat ist (Quiche, Suppe), sucht auch im Namen
+const zutatSchluessel = z => worte(z).map(stamm).join(' ');
+let zutatenVon = null, zutatenSatz = null;
+function istZutat(m) {
+  if (zutatenVon !== R) { zutatenVon = R; zutatenSatz = new Set(R.flatMap(r => r.zutaten).map(zutatSchluessel)); }
+  return zutatenSatz.has(zutatSchluessel(m));
+}
+const wortPasst = (r, text) => worte(text).every(w => glatt([r.name, r.unter, r.ern, r.protein ? PROTEIN : '', ...r.gang].join(' ')).includes(w) || r.zutaten.some(z => enthaelt(w, z)));
 const SORT = { name: (a, b) => a.name.localeCompare(b.name, 'de'), zeit: (a, b) => (a.zeit ?? 1e9) - (b.zeit ?? 1e9) || a.name.localeCompare(b.name, 'de') };
-const auswahl = tab => R.filter(r => filterPasst(r) && suchePasst(r) && gangPasst(r, Z.gang[tab])).sort(SORT[Z.sort[tab]]);
+const auswahl = tab => R.filter(r => filterPasst(r) && gangPasst(r, Z.gang[tab])).sort(SORT[Z.sort[tab]]);
 const anzahl = (n, e = 'Rezept', m = 'Rezepte') => `${n} ${n === 1 ? e : m}`;
 
 /* ---------- Bilder ---------- */
@@ -302,7 +309,7 @@ const kachel = r => el('button', { class: 'kachel', klick: () => zeige(r) }, bil
 function leer() {
   if (!R.length) return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Rezepte' }), 'Wähle deinen Rezeptordner aus, dann erscheinen sie hier.', el('button', { class: 'gross', text: 'Rezepte einlesen', klick: () => $('dEinlesen').showModal() }));
   if (filterZahl()) return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), 'Mit diesen Filtern passt kein Rezept.', el('button', { class: 'gross hell', text: 'Filter zurücksetzen', klick: filterWeg }));
-  return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), Z.tab === 'gang' && !Z.suche && Z.gang.gang.size ? `Für „${[...Z.gang.gang].join(' oder ')}“ gibt es noch kein Rezept.` : 'Versuche einen anderen Namen oder eine Zutat.');
+  return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), Z.tab === 'gang' && Z.gang.gang.size ? `Für „${[...Z.gang.gang].join(' oder ')}“ gibt es noch kein Rezept.` : 'Versuche einen anderen Namen oder eine Zutat.');
 }
 
 /* ---------- Ansichten zeichnen ---------- */
@@ -316,7 +323,7 @@ function filterMarken() {
     ...(F.protein ? [marke(PROTEIN, () => { F.protein = false; })] : []),
     ...(zeitSpanne(F) ? [marke(zeitSpanne(F), () => { F.von = F.zeit = null; })] : []),
     ...[...F.zub].map(e => marke(e, () => F.zub.delete(e))),
-    ...F.mit.map(m => marke('mit ' + m, () => { F.mit = F.mit.filter(x => x !== m); })),
+    ...F.mit.map(m => marke(istZutat(m) ? 'mit ' + m : `„${m}“`, () => { F.mit = F.mit.filter(x => x !== m); })),
     ...F.ohne.map(o => marke('ohne ' + o, () => { F.ohne = F.ohne.filter(x => x !== o); })),
   ];
 }
@@ -331,7 +338,6 @@ function zeichne() {
   }
   $('modus').setAttribute('aria-label', `Bereich: ${MODUS[Z.tab]}. Wechseln`); stelleRaupe();
   $('haupt').hidden = Z.tab === 'kochen'; $('kLos').hidden = Z.tab !== 'kochen' || !$('vorschlag').hidden;
-  $('sucheWeg').hidden = !Z.suche;
   $('gewaehlt').hidden = !n || Z.tab === 'kochen';
   const rolle = $('gMarken').scrollLeft;
   $('gMarken').replaceChildren(...filterMarken()); $('gMarken').scrollLeft = rolle;
@@ -409,7 +415,7 @@ function nimmZutat(name) {
   $('zEin').value = ''; zeichneZutaten();
 }
 function bekannteZutaten() {
-  return [...new Map(R.flatMap(r => r.zutaten).filter(z => !istBasis(z)).map(z => [worte(z).map(stamm).join(' '), z])).values()].sort((a, b) => a.localeCompare(b, 'de'));
+  return [...new Map(R.flatMap(r => r.zutaten).filter(z => !istBasis(z)).map(z => [zutatSchluessel(z), z])).values()].sort((a, b) => a.localeCompare(b, 'de'));
 }
 function zeichneZutaten() {
   const da = zutatZiel.lies(), ein = glatt($('zEin').value.trim());
@@ -598,7 +604,7 @@ function setzeSuche() {
   let hoehe = 0;
   if (aktiv && h > 80) { hoehe = h; if (v.offsetTop < 1) { TAST.hoehen[tastSchluessel()] = h; merke('tastatur', TAST.hoehen); } }
   else if (aktiv && jetzt < TAST.bis) hoehe = tastErwartet();
-  $('unten').classList.toggle('tastatur', hoehe > 0); if (hoehe) $('unten').style.setProperty('--tast', hoehe + 'px');
+  $('unten').classList.toggle('tastatur', hoehe > 0); $('unten').style.setProperty('--tast', hoehe + 'px'); if (aktiv) kuerzeVorschlaege();
 }
 // Safari schiebt beim Antippen gern die ganze Seite hoch: solange die Tastatur aufgeht, zurück an die alte Stelle
 function halteSeite() {
@@ -607,6 +613,7 @@ function halteSeite() {
 if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.addEventListener(e, () => { halteSeite(); setzeSuche(); });
 addEventListener('scroll', halteSeite, { passive: true });
 for (const e of ['focus', 'blur']) $('suche').addEventListener(e, setzeSuche);
+$('suche').addEventListener('focus', sucheAuf);
 // Beim Antippen steht das Feld für einen Moment unsichtbar oben, wo keine Tastatur hinkommt: dann hat Safari keinen Grund, die Seite zu verschieben
 let suchTipp = null;
 const suchFeld = $('suche').closest('.such');
@@ -660,11 +667,95 @@ $('kWeg').addEventListener('click', kWeg);
 $('gWeg').addEventListener('click', filterWeg);
 // Im Fenster zurück auf den Anfang, im Bereich "Gang" also wieder Hauptgang
 $('fWeg').addEventListener('click', () => { if (Z.tab === 'gang') Z.gang.gang = new Set(['Hauptgang']); filterWeg(); });
-$('suche').addEventListener('input', e => { Z.suche = e.target.value; TAST.start = 0; if (scrollY) scrollTo(0, 0); zeichne(); });
-$('suche').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-// Fokus im Suchfeld lassen, sonst rutscht der Knopf beim Antippen weg
-$('sucheWeg').addEventListener('mousedown', e => e.preventDefault());
-$('sucheWeg').addEventListener('click', e => { e.preventDefault(); Z.suche = $('suche').value = ''; zeichne(); });
+// Suche: Zutaten antippen oder Wörter mit der Eingabetaste sammeln, die Lupe übernimmt alles in den Filter (F.mit)
+// Ernährung und Gang werden mit erkannt und landen dort im Filter. Rechts andere Schreibweisen, die dasselbe meinen
+const SUCHARTEN = [
+  ...[['Vegan', 'vegane veganes veganer'], ['Vegetarisch', 'veggie vegetarier vegetarische vegetarisches'], ['Fleisch', 'fleischgericht'], ['Fisch', 'fischgericht'], [PROTEIN, 'high-protein|protein|proteinreich|eiweiß|eiweißreich']].map(([wert, auch]) => ({ art: 'Ernährung', wert, auch })),
+  ...[['Frühstück', ''], ['Hauptgang', 'hauptgericht hauptspeise mittagessen abendessen'], ['Dessert', 'nachtisch nachspeise desserts'], ['Backen', 'gebäck'], ['Snack', 'snacks']].map(([wert, auch]) => ({ art: 'Gang', wert, auch })),
+].map(s => ({ ...s, namen: [s.wert, ...s.auch.split(/[ |]/).filter(Boolean)].map(n => worte(n).join(' ')), bild: () => s.art === 'Gang' ? ikon('gang') : ernIkon(s.wert, s.wert === PROTEIN ? 'protein' : undefined) }));
+const artAn = s => s.wert === PROTEIN ? F.protein : (s.art === 'Gang' ? gangFilter() : F.ern).has(s.wert);
+function setzeArt(s, an) {
+  if (s.wert === PROTEIN) { F.protein = an; return; }
+  const m = s.art === 'Gang' ? gangFilter() : F.ern;
+  // Im Bereich "Gang" ersetzt der gesuchte Gang den vorgewählten Hauptgang
+  if (an && s.art === 'Gang' && Z.tab === 'gang' && [...m].join() === 'Hauptgang') m.clear();
+  an ? m.add(s.wert) : m.delete(s.wert);
+}
+// Alles, was als Pille oben steht
+const suchPillen = () => [
+  ...SUCHARTEN.filter(artAn).map(s => ({ id: s.art + ':' + s.wert, text: kurz(s.wert), bild: s.bild(), weg: () => setzeArt(s, false) })),
+  ...F.mit.map(m => ({ id: 'Mit:' + m, text: m, weg: () => { F.mit = F.mit.filter(x => x !== m); } })),
+];
+const suchStand = () => suchPillen().map(p => p.id).join('|');
+let sucheVorher = '';
+const suchtGerade = () => document.body.classList.contains('suchend');
+function sucheAuf() {
+  if (suchtGerade()) return;
+  sucheVorher = suchStand(); document.body.classList.add('suchend');
+  $('suchblatt').removeAttribute('aria-hidden'); $('main').inert = true; $('suche').placeholder = 'Zutat, Gang, vegan …'; zeichneSuche();
+}
+function sucheZu() {
+  if (!suchtGerade()) return;
+  $('suche').value = ''; $('suche').blur(); document.body.classList.remove('suchend');
+  $('suchblatt').setAttribute('aria-hidden', 'true'); $('main').inert = false; $('suche').placeholder = 'Suchen'; zeichneSuche(); zeichne();
+  if (suchStand() !== sucheVorher) { TAST.start = 0; scrollTo(0, 0); }
+}
+function nimmSuchwort(wort) {
+  // eine bekannte Zutat in ihrer Schreibweise übernehmen, auch bei Einzahl oder Kleinschreibung
+  const n = bekannteZutaten().find(z => zutatSchluessel(z) === zutatSchluessel(wort)) || gross(wort), gleich = x => zutatSchluessel(x) === zutatSchluessel(n);
+  if (!F.mit.some(gleich)) F.mit = [...F.mit, n];
+  F.ohne = F.ohne.filter(x => !gleich(x));
+}
+// Eingabetaste oder Lupe: "veganes Frühstück" wird zu zwei Pillen, der Rest bleibt ein Suchwort
+function nimmEingabe() {
+  let rest = $('suche').value.trim().replace(/\s+/g, ' ').split(' ').filter(w => worte(w).length);
+  if (!rest.length) return;
+  if (!/^(ohne|kein)/i.test(rest[0])) for (const s of SUCHARTEN) for (const name of s.namen) {
+    // Eiweiß kann auch eine Zutat sein: dann gilt die Zutat
+    if (name !== s.namen[0] && istZutat(name)) continue;
+    const l = name.split(' ').length, i = rest.findIndex((_, i) => rest.slice(i, i + l).map(w => worte(w).join(' ')).join(' ') === name);
+    if (i >= 0) { rest.splice(i, l); setzeArt(s, true); }
+  }
+  if (rest.length) nimmSuchwort(rest.join(' '));
+  nachWahl();
+}
+function nachWahl() { $('suche').value = ''; zeichne(); zeichneSuche(); $('sPillen').scrollTop = 1e5; }
+function zeichneSuche() {
+  const text = $('suche').value.trim(), ein = glatt(text), pillen = suchPillen(), da = new Set([...$('sPillen').children].map(c => c.dataset.wort));
+  $('sucheWeg').hidden = !text;
+  // nur neue Pillen einblenden, die anderen stehen lassen
+  for (const c of [...$('sPillen').children]) if (!pillen.some(p => p.id === c.dataset.wort)) c.remove();
+  for (const p of pillen) if (!da.has(p.id)) { p.bild?.setAttribute('aria-hidden', 'true'); $('sPillen').append(el('button', { class: 'chip an', 'data-wort': p.id, 'aria-label': `${p.text} entfernen`, klick: () => { p.weg(); zeichne(); zeichneSuche(); } }, p.bild, p.text, ikon('x'))); }
+  const n = auswahl(Z.tab === 'gang' ? 'gang' : 'rezepte').length;
+  $('sZahl').textContent = pillen.length ? (n ? `${anzahl(n)} ${n === 1 ? 'passt' : 'passen'}` : 'Kein Rezept passt') : '';
+  const rang = z => { const g = glatt(z); return g.startsWith(ein) ? 0 : worte(z).some(w => w.startsWith(ein)) ? 1 : 2; };
+  // Ernährung und Gang zuerst, dann die Zutaten
+  const arten = ein ? SUCHARTEN.filter(s => !artAn(s) && s.namen.some(x => x.startsWith(worte(ein).join(' ')))) : [];
+  const zutaten = ein ? bekannteZutaten().filter(z => glatt(z).includes(ein) && !F.mit.some(m => zutatSchluessel(m) === zutatSchluessel(z))).sort((x, y) => rang(x) - rang(y)) : [];
+  const zeile = (bild, name, info, klick) => { bild.setAttribute('aria-hidden', 'true'); return el('button', { 'aria-label': `${name} hinzufügen`, klick: () => { klick(); nachWahl(); } }, bild, el('span', { text: name }), el('small', { text: info })); };
+  const zeilen = [
+    ...arten.map(s => zeile(s.bild(), kurz(s.wert), s.art, () => setzeArt(s, true))),
+    ...zutaten.slice(0, 5).map(z => zeile(ikon('plus'), z, anzahl(R.filter(r => r.zutaten.some(x => enthaelt(z, x))).length), () => nimmSuchwort(z))),
+  ].slice(0, 5);
+  $('sVor').hidden = !zeilen.length; $('sVor').replaceChildren(...zeilen);
+  kuerzeVorschlaege();
+}
+// Auf kleinen Bildschirmen nur so viele Vorschläge zeigen, wie ganz zwischen Pillen und Leiste passen
+function kuerzeVorschlaege() {
+  const v = $('sVor'), l = [...v.children]; for (const b of l) b.hidden = false;
+  while (l.length > 1 && v.scrollHeight > v.clientHeight + 1) l.pop().hidden = true;
+}
+$('suche').addEventListener('input', zeichneSuche);
+$('suche').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.stopPropagation(); sucheZu(); }
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault(); e.target.value.trim() ? nimmEingabe() : sucheZu();
+});
+$('sLos').addEventListener('click', () => { nimmEingabe(); sucheZu(); });
+$('suchblatt').addEventListener('click', e => { if (!e.target.closest('button')) sucheZu(); });
+// Tastatur offen lassen, wenn Vorschläge, Pillen oder Knöpfe angetippt werden
+for (const id of ['sucheWeg', 'sVor', 'sPillen', 'sLos']) $(id).addEventListener('mousedown', e => e.preventDefault());
+$('sucheWeg').addEventListener('click', e => { e.preventDefault(); $('suche').value = ''; zeichneSuche(); });
 
 /* ---------- Einlesen ---------- */
 const melde = (t, fehler = false) => { $('meldung').textContent = t; $('meldung').classList.toggle('fehler', fehler); };
