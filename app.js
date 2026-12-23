@@ -1,4 +1,4 @@
-// Rezepte – Version 2.28
+// Rezepte – Version 2.29
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -305,7 +305,7 @@ function segment(ziel, werte, wert, klick) {
   ziel.replaceChildren(...werte.map(([t, w]) => el('button', { 'aria-pressed': String(wert instanceof Set ? wert.has(w) : w === wert), text: t, klick: () => klick(w) })));
   if (fokus >= 0) ziel.children[fokus]?.focus({ preventScroll: true });
 }
-const kachel = r => el('button', { class: 'kachel', klick: () => zeige(r) }, bildVon(r), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)));
+const kachel = r => el('button', { class: 'kachel', klick: e => zeige(r, e.currentTarget) }, bildVon(r), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)));
 function leer() {
   if (!R.length) return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Rezepte' }), 'Wähle deinen Rezeptordner aus, dann erscheinen sie hier.', el('button', { class: 'gross', text: 'Rezepte einlesen', klick: () => $('dEinlesen').showModal() }));
   if (filterZahl()) return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), 'Mit diesen Filtern passt kein Rezept.', el('button', { class: 'gross hell', text: 'Filter zurücksetzen', klick: filterWeg }));
@@ -451,25 +451,68 @@ function vergleiche(r) {
   return { r, da, fehlt: z.filter(x => !da.includes(x)) };
 }
 function losGehts() {
-  if (K.drei) { kombi = TEILE.map(t => zieheTeil(t)); return zeichneKombi(); }
+  if (K.drei) { kombi = TEILE.map(t => zieheTeil(t)); zeichneKombi(); return rolleKombi(); }
   reihe = kPasst().map(r => ({ ...vergleiche(r), zufall: Math.random() }));
   // mit Vorrat: am wenigsten fehlt zuerst, sonst gemischt
   reihe.sort((a, b) => (K.vorrat.length ? a.fehlt.length - b.fehlt.length || b.da.length - a.da.length : 0) || a.zufall - b.zufall);
-  stelle = 0; zeichneVorschlag();
+  stelle = 0; zeichneVorschlag(); rolleVorschlag();
 }
+/* Würfel-Moment: wie bei einer Walze laufen andere passende Rezepte durch und werden langsamer, bis der Vorschlag stehen bleibt */
+const ROLLE = { erst: { ms: 3000, zahl: 14 }, weiter: { ms: 1500, zahl: 7 } }; // weiter: „Anderer Vorschlag“, soll nicht aufhalten
+let rollen = [];
+const beendeRollen = () => { for (const f of rollen) f(); };
+// ziel ist schon fertig gezeichnet, darüber laufen für einen Moment die anderen Seiten durch
+function rolle(ziel, seiten, ms) {
+  const hoch = ziel.offsetHeight, schritt = hoch + 14, band = el('div', { class: 'band' }), walze = el('div', { class: 'walze', 'aria-hidden': 'true' }, band);
+  [ziel.cloneNode(true), ...seiten].forEach((s, i) => { s.inert = true; const seite = el('div', { class: 'seite' + (i ? ' fremd' : '') }, s); seite.style.top = -i * schritt + 'px'; band.append(seite); });
+  for (const [k, v] of [['left', ziel.offsetLeft], ['top', ziel.offsetTop], ['width', ziel.offsetWidth], ['height', hoch]]) walze.style[k] = v + 'px';
+  ziel.after(walze); ziel.style.visibility = 'hidden';
+  const lauf = band.animate([{ transform: `translateY(${seiten.length * schritt}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.22,.61,.2,1)', fill: 'both' });
+  const ende = () => { rollen = rollen.filter(f => f !== ende); ziel.style.visibility = ''; walze.remove(); lauf.cancel(); };
+  rollen.push(ende); lauf.finished.then(ende, () => {});
+  walze.addEventListener('click', beendeRollen); // Antippen überspringt
+}
+// Die Rezepte vor dem Ergebnis, das nächste zuerst; ganz hinten steht das bisherige, damit es nahtlos losläuft
+function rollFolge(pool, ergebnis, vorher, zahl) {
+  const i = pool.indexOf(ergebnis), n = pool.length;
+  if (n < 2) return [];
+  const l = Array.from({ length: zahl }, (_, j) => pool[(((i - 1 - j) % n) + n) % n]);
+  if (vorher && vorher !== ergebnis) { while (l.at(-1) === vorher) l.pop(); l.push(vorher); }
+  return l;
+}
+function rolleRest(ms) {
+  for (const n of $$('.hab,.dazu', $('vorschlag'))) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: ms - 120, fill: 'backwards' });
+  $$('.zweit .ic', $('vorschlag'))[0]?.animate([{ transform: 'rotate(-360deg)' }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.22,.61,.2,1)' });
+}
+function rolleVorschlag(vorher = null) {
+  const { ms, zahl } = vorher ? ROLLE.weiter : ROLLE.erst, folge = rollFolge(reihe.map(v => v.r), reihe[stelle]?.r, vorher, zahl);
+  if (!folge.length) return;
+  rolle($$('.vk', $('vorschlag'))[0], folge.map(vorKopf), ms); rolleRest(ms);
+}
+// 3 in 1: drei Walzen, die nacheinander stehen bleiben
+function rolleKombi(vorher = []) {
+  const { ms, zahl } = vorher.length ? ROLLE.weiter : ROLLE.erst;
+  let ende = 0;
+  $$('.teil', $('vorschlag')).forEach((t, i) => {
+    const folge = kombi[i] ? rollFolge(teilPasst(TEILE[i]).sort(SORT.name), kombi[i], vorher[i], zahl + i) : [];
+    if (folge.length) rolle(t.firstChild, folge.map(r => kombiKachel(r, i, false).firstChild), ende = ms * (.6 + i * .2));
+  });
+  if (ende) rolleRest(ende);
+}
+const vorKopf = r => el('div', { class: 'vk' }, bildVon(r), el('h2', { text: r.name }), el('p', {}, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || [zeitPaar(r), r.ern, r.protein && PROTEIN].filter(Boolean).join(' · ')));
 function zeichneVorschlag() {
   const v = reihe[stelle]; if (!v) return;
   const { r, da, fehlt } = v, mit = K.vorrat.length > 0;
   const punkt = (ja, t, u) => el('div', { class: 'hab' + (ja ? ' ja' : '') }, ikon(ja ? 'ok' : 'plus'), el('div', {}, t, el('span', { text: u })));
   $('vorschlag').replaceChildren(
     el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück zu den Fragen', klick: zuFragen }, ikon('zurueck')), el('b', { text: `Vorschlag ${stelle + 1} von ${reihe.length}`, role: 'status' }), el('span', { style: 'width:44px' })),
-    el('div', { class: 'vor' }, bildVon(r), el('h2', { text: r.name }), el('p', {}, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || [zeitPaar(r), r.ern, r.protein && PROTEIN].filter(Boolean).join(' · ')),
+    el('div', { class: 'vor' }, vorKopf(r),
       mit && da.length ? punkt(true, da.join(', '), 'hast du da') : null,
       mit && fehlt.length ? punkt(false, fehlt.join(', '), 'fehlt noch') : null,
       mit && !fehlt.length && r.zutaten.length ? punkt(true, 'Alles da', 'du kannst sofort loslegen') : null,
       !mit && fehlt.length ? punkt(false, fehlt.join(', '), 'brauchst du') : null),
-    el('button', { class: 'gross', text: 'Rezept öffnen', klick: () => zeige(r) }),
-    reihe.length > 1 ? el('button', { class: 'zweit', klick: () => { stelle = (stelle + 1) % reihe.length; zeichneVorschlag(); } }, ikon('wurf'), 'Anderer Vorschlag') : '');
+    el('button', { class: 'gross', text: 'Rezept öffnen', klick: () => zeige(r, $$('.vor', $('vorschlag'))[0]) }),
+    reihe.length > 1 ? el('button', { class: 'zweit', klick: () => { stelle = (stelle + 1) % reihe.length; zeichneVorschlag(); rolleVorschlag(r); } }, ikon('wurf'), 'Anderer Vorschlag') : '');
   zeigeVorschlag(zuFragen);
 }
 let vorschlagZurueck = null; // wohin Pfeil und Wischen führen
@@ -503,7 +546,7 @@ function fehltKachel(i) {
   return el('div', { class: 'teil fehlt' }, el('button', { class: 'auf', klick: () => ordneZu(t) }, el('div', { class: 'bild ohne' }, ernIkon(t)), el('div', {}, el('small', { text: t }), el('b', { text: teilDa(t) ? 'Keins passt zu den Filtern' : 'Noch kein Rezept' }), el('span', { class: 'zt', text: 'Rezept zuordnen' }))));
 }
 const kombiKachel = (r, i, tausch) => !r ? fehltKachel(i) : el('div', { class: 'teil' },
-  el('button', { class: 'auf', klick: () => zeige(r) }, bildVon(r), el('div', {}, el('small', { text: TEILE[i] }), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)))),
+  el('button', { class: 'auf', klick: e => zeige(r, e.currentTarget.closest('.teil')) }, bildVon(r), el('div', {}, el('small', { text: TEILE[i] }), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)))),
   tausch ? el('button', { class: 'tausch', 'aria-label': `${TEILE[i]} tauschen`, klick: () => tausche(i) }, ikon('tausch'), el('span', { text: 'Tauschen' })) : null);
 const kombiKopf = (titel, nach) => el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück', klick: nach }, ikon('zurueck')), el('b', { text: titel, role: 'status' }), el('span', { style: 'width:44px' }));
 function zeichneKombi() {
@@ -512,7 +555,7 @@ function zeichneKombi() {
     el('div', { class: 'teile' }, ...kombi.map((r, i) => kombiKachel(r, i, true))),
     mit && ganz ? el('p', { class: 'dazu', text: fehlt.length ? `Fehlt noch: ${fehlt.join(', ')}` : 'Alles da, du kannst sofort loslegen.' }) : '',
     el('div', { class: 'knoepfe' }, ganz ? el('button', { class: 'gross', text: 'Das koche ich', klick: zeichneFertig }) : '',
-      TEILE.some(t => teilPasst(t).length > 1) ? el('button', { class: 'zweit', klick: () => { kombi = TEILE.map((t, i) => zieheTeil(t, kombi[i])); zeichneKombi(); } }, ikon('wurf'), 'Andere Kombi') : ''));
+      TEILE.some(t => teilPasst(t).length > 1) ? el('button', { class: 'zweit', klick: () => { const vorher = kombi; kombi = TEILE.map((t, i) => zieheTeil(t, kombi[i])); zeichneKombi(); rolleKombi(vorher); } }, ikon('wurf'), 'Andere Kombi') : ''));
   zeigeVorschlag(zuFragen, true);
 }
 function zeichneFertig() {
@@ -843,31 +886,99 @@ function passeAn(px = .5, py = .5) {
   b.scrollLeft = b.scrollWidth * px - b.clientWidth / 2;
   b.scrollTop = b.scrollHeight * py - b.clientHeight / 2;
 }
-async function zeige(r) {
+// Weicher Übergang: die angetippte Kachel (quelle) wächst zum Rezept auf, ihr Bild fliegt an die Stelle der Karte und wird dort zur Karte.
+// Beim Schließen läuft alles rückwärts. Bewegt sich wie das Raupen-Menü auch bei „Bewegung reduzieren“
+const FLUG = { auf: 320, zu: 280, kurve: 'cubic-bezier(.3,.75,.2,1)' };
+let quelle = null, flug = null, schliesse = null; // schliesse: beendet das laufende Schließen sofort
+function raeumeFlug() {
+  if (!flug) return;
+  for (const t of flug.teile) t.cancel();
+  flug.bild.remove(); flug.dunkel.remove(); flug = null;
+}
+// Platz der Karte auf dem Bildschirm, solange sie noch nicht geladen ist
+function kartenPlatz(v) {
+  const b = $('blatt'), r = b.getBoundingClientRect(), st = getComputedStyle(b), l = parseFloat(st.paddingLeft), o = parseFloat(st.paddingTop);
+  const w = r.width - l - parseFloat(st.paddingRight), h = r.height - o - parseFloat(st.paddingBottom), breite = Math.min(w, h * v);
+  return { left: r.left + l + (w - breite) / 2, top: r.top + o + (h - breite / v) / 2, width: breite, height: breite / v };
+}
+function fliege(auf) {
+  raeumeFlug();
+  const vorn = $('anzeige'), original = $$('.bild', quelle)[0], q = quelle.getBoundingClientRect(), b = original.getBoundingClientRect();
+  const karte = !auf && $$('canvas', $('seiten'))[0], z = karte ? karte.getBoundingClientRect() : kartenPlatz(b.width / b.height);
+  const bild = original.cloneNode(true), dunkel = el('div', { class: 'dunkel' });
+  bild.classList.add('flug'); bild.setAttribute('aria-hidden', 'true');
+  for (const k of ['left', 'top', 'width', 'height']) bild.style[k] = z[k] + 'px';
+  vorn.before(dunkel); vorn.append(bild);
+  const klein = `inset(${q.top}px ${vorn.clientWidth - q.right}px ${vorn.clientHeight - q.bottom}px ${q.left}px round ${getComputedStyle(quelle).borderTopLeftRadius})`;
+  const hin = `translate(${b.left - z.left}px,${b.top - z.top}px) scale(${b.width / z.width},${b.height / z.height})`;
+  const lauf = (was, ...bilder) => was.animate(auf ? bilder : bilder.reverse().map(k => 'offset' in k ? { ...k, offset: 1 - k.offset } : k), { duration: auf ? FLUG.auf : FLUG.zu, easing: FLUG.kurve, fill: 'both' });
+  const teile = [
+    lauf(vorn, { clipPath: klein }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }),
+    lauf(vorn, { opacity: 0 }, { opacity: 1, offset: auf ? .2 : .1 }, { opacity: 1 }),
+    lauf(bild, { transform: hin }, { transform: 'none' }),
+    lauf(dunkel, { opacity: 0 }, { opacity: 1 }),
+    lauf($$('.leiste', vorn)[0], { opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1 }),
+  ];
+  if (karte) {
+    // Karte und Bild schrumpfen gemeinsam, dabei geht die Karte in das Bild über
+    teile.push(lauf($('seiten'), { transform: hin }, { transform: 'none' }), lauf($('seiten'), { opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1 }), lauf(bild, { opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }));
+  }
+  flug = { bild, dunkel, teile };
+  return Promise.allSettled(teile.map(t => t.finished));
+}
+async function zeige(r, von = null) {
+  schliesse?.(); raeumeFlug(); beendeRollen(); quelle = von;
   const nr = ++lauf; weit = false; zurueckZu = document.activeElement;
   $('titel').textContent = r.name; $('seiten').replaceChildren(); $('anzeige').hidden = false; wach(); $('main').inert = true; $('zurueck').focus({ preventScroll: true });
+  const gelandet = von && fliege(true);
   let pdf;
   try {
     pdf = await oeffnePdf(r.k.inhalt);
-    for (let i = 1; i <= pdf.numPages; i++) {
+    await gelandet; // erst danach zeichnen, sonst ruckelt der Übergang
+    for (let i = 1; i <= pdf.numPages && nr === lauf; i++) {
       const c = await maleSeite(await pdf.getPage(i), 2600);
       if (nr !== lauf) return;
       $('seiten').append(c); passeAn();
+      if (i === 1 && flug) {
+        const f = flug, weich = { duration: 180, easing: 'ease-out', fill: 'both' };
+        c.animate([{ opacity: 0 }, { opacity: 1 }], { ...weich, fill: 'none' });
+        f.teile.push(f.bild.animate([{ opacity: 1 }, { opacity: 0 }], weich));
+        f.teile.at(-1).finished.then(() => { if (flug === f) raeumeFlug(); }, () => {});
+      }
     }
   } catch (e) {
     console.error(e);
+    if (nr === lauf) raeumeFlug();
     if (nr === lauf) $('seiten').replaceChildren(el('p', { class: 'leer', text: 'Diese Karte lässt sich nicht anzeigen. Lies den Ordner neu ein.' }));
   } finally { pdf?.destroy(); }
 }
-function zurueck() { lauf++; $('anzeige').hidden = true; wach(); $('main').inert = false; $('seiten').replaceChildren(); zurueckZu?.focus?.({ preventScroll: true }); }
-$('zurueck').addEventListener('click', zurueck);
+function zurueck(weich = true) {
+  if (schliesse) return;
+  lauf++; $('main').inert = false;
+  const ende = () => {
+    schliesse = null; $('anzeige').hidden = true; $('anzeige').classList.remove('schliesst'); raeumeFlug(); wach();
+    $('seiten').replaceChildren(); zurueckZu?.focus?.({ preventScroll: true });
+  };
+  const q = quelle?.isConnected && quelle.getBoundingClientRect();
+  // ohne sichtbare Kachel (z. B. nach dem Drehen) oder nach dem Wischen direkt schließen
+  if (!weich || !q || !q.height || q.bottom < 0 || q.top > innerHeight) return ende();
+  schliesse = ende; $('anzeige').classList.add('schliesst');
+  let fertig;
+  if (flug?.teile.some(t => t.playState === 'running') && !$('seiten').firstChild) {
+    // noch im Aufgehen: denselben Weg zurück
+    for (const t of flug.teile) t.reverse();
+    fertig = Promise.allSettled(flug.teile.map(t => t.finished));
+  } else fertig = fliege(false);
+  fertig.then(() => { if (schliesse === ende) ende(); });
+}
+$('zurueck').addEventListener('click', () => zurueck());
 $('zoom').addEventListener('click', () => { weit = !weit; passeAn(0, 0); });
 $('seiten').addEventListener('click', e => {
   if (!(e.target instanceof HTMLCanvasElement)) return;
   const r = e.currentTarget.getBoundingClientRect();
   weit = !weit; passeAn((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
 });
-addEventListener('resize', () => { if (!$('anzeige').hidden) passeAn(); });
+addEventListener('resize', () => { if ($('anzeige').hidden) return; if (schliesse) return schliesse(); raeumeFlug(); passeAn(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('anzeige').hidden) zurueck(); });
 
 /* ---------- Vom linken Rand wischen = zurück ---------- */
@@ -875,7 +986,8 @@ const RAND = 28; // so nah am Rand muss der Finger starten (px)
 let wisch = null;
 function wischZiel() {
   if (document.querySelector('dialog[open], .offen')) return null;
-  if (!$('anzeige').hidden) return { was: $('anzeige'), tu: zurueck };
+  if (schliesse) return null;
+  if (!$('anzeige').hidden) return { was: $('anzeige'), tu: () => zurueck(false) };
   if (Z.tab === 'kochen' && !$('vorschlag').hidden) return { was: $('vorschlag'), tu: vorschlagZurueck };
   return null;
 }
