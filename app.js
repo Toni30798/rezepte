@@ -1,4 +1,4 @@
-// Rezepte – Version 2.24
+// Rezepte – Version 2.25
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -226,7 +226,8 @@ const F = { ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(
 const Z = { tab: 'rezepte', suche: '', gang: { rezepte: new Set(), gang: new Set(['Hauptgang']) }, sort: { rezepte: 'name', gang: 'zeit' } };
 // "Was koche ich?" hat dieselbe Auswahl wie der Filter. Beim Start sind alle Filter leer, gemerkt werden nur die Art und der Vorrat
 const alt = erinnere('kochen', {});
-const K = { drei: alt.drei === true, gang: new Set(), ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), vorrat: listeVon(alt.vorrat), ohne: [] };
+// Der Gang gilt je Art für sich: bei 3 in 1 ist Hauptgang vorgewählt, bei einem Gericht nichts
+const K = { drei: alt.drei === true, gaenge: { eins: new Set(), drei: new Set(['Hauptgang']) }, get gang() { return this.gaenge[this.drei ? 'drei' : 'eins']; }, ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), vorrat: listeVon(alt.vorrat), ohne: [] };
 
 const ernPasst = (r, w) => w === r.ern || (w === 'Vegetarisch' && r.ern === 'Vegan');
 // W: Auswahl im Filter (F) oder bei "Was koche ich?" (K). Mit "teil" wird ein Baustein für 3 in 1 geprüft:
@@ -428,11 +429,11 @@ let reihe = [], stelle = 0;
 const kPasst = () => R.filter(r => gangPasst(r, K.gang) && wahlPasst(r, K));
 const kNeu = () => { merke('kochen', { drei: K.drei, vorrat: K.vorrat }); zeichneFragen(); };
 // Der Vorrat bleibt beim Zurücksetzen stehen, er ist kein Filter
-const kWeg = () => { K.gang.clear(); K.ern.clear(); K.zub.clear(); K.protein = false; K.von = K.zeit = null; K.ohne = []; kNeu(); };
+const kWeg = () => { K.gang.clear(); if (K.drei) K.gang.add('Hauptgang'); K.ern.clear(); K.zub.clear(); K.protein = false; K.von = K.zeit = null; K.ohne = []; kNeu(); };
 function zeichneFragen() {
   segment($('kArt'), [['Ein Gericht', false], ['3 in 1', true]], K.drei, d => { K.drei = d; kNeu(); });
   zeichneWahl('k', K, K.gang, 'vorrat', kNeu);
-  $('kWeg').hidden = !(K.gang.size || K.ern.size || K.zub.size || K.protein || zeitSpanne(K) || K.ohne.length);
+  $('kWeg').hidden = !([...K.gang].join() !== (K.drei ? 'Hauptgang' : '') || K.ern.size || K.zub.size || K.protein || zeitSpanne(K) || K.ohne.length);
   fragenHoehe();
   if (K.drei) return zeichneDreiKnopf();
   const n = kPasst().length;
@@ -586,15 +587,40 @@ function modusOffen(offen) {
 $('modus').addEventListener('click', () => modusOffen(true));
 $('schleier').addEventListener('click', () => modusOffen(false));
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('unten').classList.contains('offen')) modusOffen(false); });
-// Suchleiste über der Bildschirmtastatur halten
-if (window.visualViewport) {
-  const v = visualViewport, setze = () => {
-    const h = v.scale > 1.01 ? 0 : Math.round(innerHeight - v.height - v.offsetTop), auf = h > 80 && document.activeElement === $('suche');
-    $('unten').classList.toggle('tastatur', auf); $('unten').style.setProperty('--tast', h + 'px');
-  };
-  for (const e of ['resize', 'scroll']) v.addEventListener(e, setze);
-  for (const e of ['focus', 'blur']) $('suche').addEventListener(e, setze);
+// Suche: Die Seite bleibt stehen, nur die Suchleiste gleitet über die Bildschirmtastatur.
+// Safari meldet die Tastatur erst spät, deshalb fährt die Leiste sofort zur zuletzt gemessenen Höhe (beim ersten Mal geschätzt)
+const TAST = { bis: 0, start: 0, hoehen: erinnere('tastatur', {}) };
+const tastSchluessel = () => innerWidth + 'x' + innerHeight;
+const tastErwartet = () => TAST.hoehen[tastSchluessel()] || Math.round(innerHeight * (innerWidth > innerHeight ? .52 : innerWidth > 700 ? .34 : .4));
+function setzeSuche() {
+  const v = window.visualViewport, aktiv = document.activeElement === $('suche'), jetzt = performance.now();
+  const h = !v || v.scale > 1.01 ? 0 : Math.round(innerHeight - v.height - v.offsetTop);
+  let hoehe = 0;
+  if (aktiv && h > 80) { hoehe = h; if (v.offsetTop < 1) { TAST.hoehen[tastSchluessel()] = h; merke('tastatur', TAST.hoehen); } }
+  else if (aktiv && jetzt < TAST.bis) hoehe = tastErwartet();
+  $('unten').classList.toggle('tastatur', hoehe > 0); if (hoehe) $('unten').style.setProperty('--tast', hoehe + 'px');
 }
+// Safari schiebt beim Antippen gern die ganze Seite hoch: solange die Tastatur aufgeht, zurück an die alte Stelle
+function halteSeite() {
+  if (performance.now() < TAST.bis && document.activeElement === $('suche') && (Math.abs(scrollY - TAST.start) > 1 || window.visualViewport?.offsetTop > 1)) scrollTo(0, TAST.start);
+}
+if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.addEventListener(e, () => { halteSeite(); setzeSuche(); });
+addEventListener('scroll', halteSeite, { passive: true });
+for (const e of ['focus', 'blur']) $('suche').addEventListener(e, setzeSuche);
+// Beim Antippen steht das Feld für einen Moment unsichtbar oben, wo keine Tastatur hinkommt: dann hat Safari keinen Grund, die Seite zu verschieben
+let suchTipp = null;
+const suchFeld = $('suche').closest('.such');
+suchFeld.addEventListener('touchstart', e => { const t = e.touches[0]; suchTipp = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true });
+suchFeld.addEventListener('touchend', e => {
+  const t = e.changedTouches[0], ein = $('suche');
+  if (!suchTipp || Math.hypot(t.clientX - suchTipp[0], t.clientY - suchTipp[1]) > 12 || document.activeElement === ein || e.target.closest('#sucheWeg')) return;
+  e.preventDefault();
+  TAST.start = scrollY; TAST.bis = performance.now() + 900;
+  ein.style.opacity = 0; ein.style.transform = `translateY(${Math.round(90 - ein.getBoundingClientRect().top)}px)`;
+  ein.focus({ preventScroll: true });
+  requestAnimationFrame(() => requestAnimationFrame(() => { ein.style.opacity = ein.style.transform = ''; }));
+  setTimeout(setzeSuche, 950);
+}, { passive: false });
 for (const b of $$('[data-tab]')) b.addEventListener('click', () => {
   if (Z.tab === b.dataset.tab && Z.tab === 'kochen') zuFragen();
   Z.tab = b.dataset.tab; zeichne(); modusOffen(false); scrollTo(0, 0);
@@ -634,11 +660,11 @@ $('kWeg').addEventListener('click', kWeg);
 $('gWeg').addEventListener('click', filterWeg);
 // Im Fenster zurück auf den Anfang, im Bereich "Gang" also wieder Hauptgang
 $('fWeg').addEventListener('click', () => { if (Z.tab === 'gang') Z.gang.gang = new Set(['Hauptgang']); filterWeg(); });
-$('suche').addEventListener('input', e => { Z.suche = e.target.value; zeichne(); scrollTo(0, 0); });
+$('suche').addEventListener('input', e => { Z.suche = e.target.value; TAST.start = 0; if (scrollY) scrollTo(0, 0); zeichne(); });
 $('suche').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 // Fokus im Suchfeld lassen, sonst rutscht der Knopf beim Antippen weg
 $('sucheWeg').addEventListener('mousedown', e => e.preventDefault());
-$('sucheWeg').addEventListener('click', e => { e.preventDefault(); Z.suche = $('suche').value = ''; zeichne(); $('suche').focus(); });
+$('sucheWeg').addEventListener('click', e => { e.preventDefault(); Z.suche = $('suche').value = ''; zeichne(); });
 
 /* ---------- Einlesen ---------- */
 const melde = (t, fehler = false) => { $('meldung').textContent = t; $('meldung').classList.toggle('fehler', fehler); };
