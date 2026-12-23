@@ -1,4 +1,4 @@
-// Rezepte – Version 2.32
+// Rezepte – Version 2.33
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -907,9 +907,56 @@ function summe(l) {
   return { art, wert: /^(g|kg|ml|l)$/.test(art) ? Math.round(wert * 100) / 100 : Math.ceil(wert - .01) };
 }
 const zahlText = n => n ? String(n).replace('.', ',') : '';
-// Eigene Angaben gelten für dieses Rezept und bleiben gemerkt
+// So wird üblicherweise gekauft: Packungsart und Inhalt je Packung (g oder ml, st = Stück). Fehlt ein Inhalt, reicht eine Packung
+const KAUF = [
+  ['Sack', {}, 'Kartoffel'],
+  ['Glas', {}, 'Gemüsebrühe Brühe Fond Honig Senf Marmelade Konfitüre Tahini Tahin Erdnussbutter Erdnussmus Mandelmus Pesto Kapern'],
+  ['Flasche', { ml: 500 }, 'Öl Essig Sojasauce Ahornsirup'], ['Flasche', { ml: 1000 }, 'Apfelsaft Orangensaft'],
+  ['Tube', {}, 'Tomatenmark'],
+  ['Dose', { ml: 400, g: 400 }, 'Kokosmilch'],
+  ['Becher', { g: 250, ml: 250 }, 'Quark'], ['Becher', { g: 200, ml: 200 }, 'Sahne Schmand'], ['Becher', { g: 500, ml: 500 }, 'Joghurt Skyr Buttermilch'], ['Becher', { g: 150, ml: 150 }, 'Crème-fraîche'],
+  ['Packung', { ml: 1000 }, 'Milch'], ['Packung', { ml: 250, g: 250 }, 'Kochsahne Butter Margarine Champignon'],
+  ['Packung', { g: 200, st: 1 }, 'Käse Feta Tofu Parmesan Halloumi'],
+  ['Packung', { g: 1000 }, 'Mehl Zucker'], ['Packung', { g: 500 }, 'Reis Nudel Spaghetti Penne Haferflocke Linse Couscous Bulgur Grieß Polenta'],
+  ['Packung', { st: 10 }, 'Eier'],
+  ['Packung', {}, 'Brot Toast Backpulver Vanillezucker Puderzucker Natron Speisestärke Hefe Kakao Salz Pfeffer Zimt Paniermehl Semmelbrösel'],
+  ['', {}, 'Süßkartoffel'],
+].flatMap(([art, inhalt, namen]) => namen.split(' ').map(n => ({ art, inhalt, wort: glatt(n).replace('-', ' ') }))).sort((x, y) => y.wort.length - x.wort.length);
+const LOSE = new Set(['', 'Stück', 'Scheibe', 'Artikel', 'g', 'kg', 'ml', 'l']);
+// Auch Zusammensetzungen und Mehrzahl: „Vollkornbrot“ wie Brot, „Basmatireis“ wie Reis
+function kaufVon(name) {
+  const w = worte(name), ende = w.flatMap(x => [x, x.replace(/n$/, ''), x.replace(/s$/, '')]);
+  return KAUF.find(({ wort }) => {
+    if (wort === 'eier') return w.includes('ei') || w.includes('eier');
+    if (wort === 'ol') return w.some(x => /^(oliven|raps|sonnenblumen|kern|nuss|walnuss|kokos|sesam|pflanzen|brat)?ol$/.test(x));
+    return wort.includes(' ') ? w.join(' ').includes(wort) : ende.some(x => x.endsWith(wort));
+  });
+}
+// Wie viele Packungen für die Rezeptmenge
+function packungen(m, inhalt) {
+  if (!m) return 1;
+  const [art, mal] = KLEIN[m.art] || [m.art, 1], je = inhalt[art === 'Stück' ? 'st' : art];
+  return je ? Math.max(1, Math.ceil(m.wert * mal / je - .01)) : 1;
+}
+// 500 g sind 0,5 kg. Sonst gibt es keine passende Zahl
+function umrechnen({ wert, art }, ziel) {
+  if (KLEIN[ziel]?.[0] === art) return wert / KLEIN[ziel][1];
+  if (KLEIN[art]?.[0] === ziel) return wert * KLEIN[art][1];
+  return art === ziel ? wert : /^(g|kg|ml|l)$/.test(ziel) ? null : 1;
+}
+// Größe und Packungsart aus der Rezeptmenge (laut) und der gewünschten Packungsart
+function berechne(z, art) {
+  const k = kaufVon(z.name), m = z.laut;
+  z.art = art ?? (m && !LOSE.has(m.art) ? m.art : k?.art || m?.art || '');
+  if (!z.art) z.wert = null;
+  else if (LOSE.has(z.art)) z.wert = m && umrechnen(m, z.art);
+  else z.wert = m && !LOSE.has(m.art) ? m.wert : packungen(m, k?.art === z.art ? k.inhalt : {});
+  return z;
+}
+const mengeText = (wert, art) => wert ? `${zahlText(wert)} ${wert === 1 ? art : ARTEN[art] || ''}`.trim() : '';
+// Gemerkt wird die Packungsart für alle Rezepte (packung), Größe und Eigenschaften nur für dieses (korb)
 function korbVon(r) {
-  const liste = new Map(), eigen = erinnere('einkauf', {})[r.k.datei] || {};
+  const liste = new Map(), arten = erinnere('packung', {}), eigen = erinnere('korb', {})[r.k.datei] || {}, alt = erinnere('einkauf', {})[r.k.datei] || {}; // alt: bis Version 2.32
   for (const z of Array.isArray(r.k.daten?.zutaten) ? r.k.daten.zutaten : []) {
     const name = txt(z?.name), id = zutatSchluessel(name);
     if (!name) continue;
@@ -917,38 +964,48 @@ function korbVon(r) {
     liste.get(id).mengen.push(txt(z.menge));
   }
   return [...liste.values()].map(({ id, name, mengen }) => {
-    const l = mengen.map(leseMenge).filter(Boolean), m = l.length ? summe(l) : { wert: null, art: '' };
+    const l = mengen.map(leseMenge).filter(Boolean), laut = l.length ? summe(l) : null;
     // die Karten nennen bei Knoblauch Zehen, gekauft wird eine Knolle
-    if (id === zutatSchluessel('Knoblauch') && m.art === 'Stück') m.wert = 1;
-    const teil = K.vorrat.some(v => passt(v, name)) ? 'da' : !l.length || istBasis(name) ? 'haus' : 'kauf';
-    return { id, name, wert: m.wert, art: m.art, eig: '', rezept: m.gemischt || !l.length ? mengen.filter(Boolean).join(' + ') : '', teil, an: teil === 'kauf', offen: false, ...eigen[id] };
+    if (id === zutatSchluessel('Knoblauch') && laut?.art === 'Stück') laut.wert = 1;
+    const teil = K.vorrat.some(v => passt(v, name)) ? 'da' : !laut || istBasis(name) ? 'haus' : 'kauf';
+    const text = laut && !laut.gemischt ? mengeText(laut.wert, laut.art) : mengen.filter(Boolean).join(' + ');
+    const z = berechne({ id, name, laut, text }, arten[id]), e = eigen[id] || {};
+    // die eigene Größe gilt nur, solange die Packungsart dieselbe ist
+    if (e.art === z.art) z.wert = e.wert;
+    return { ...z, eig: e.eig ?? alt[id]?.eig ?? '', teil, an: teil === 'kauf', offen: false };
   });
 }
-function merkeKorb(z) {
-  const e = erinnere('einkauf', {});
-  (e[korbRezept.k.datei] ||= {})[z.id] = { wert: z.wert, art: z.art, eig: z.eig }; merke('einkauf', e);
+function merkeKorb(z, neu) {
+  const e = erinnere('korb', {}), da = (e[korbRezept.k.datei] ||= {});
+  da[z.id] = { ...da[z.id], ...neu }; merke('korb', e);
 }
 function korbZeile(z) {
   const unter = el('small'), felder = el('div', { class: 'felder', hidden: !z.offen });
-  const male = () => { unter.textContent = [z.wert ? `${zahlText(z.wert)} ${z.wert === 1 ? z.art : ARTEN[z.art] || ''}`.trim() : '', z.rezept && `im Rezept ${z.rezept}`, z.eig].filter(Boolean).join(' · ') || 'ohne Menge'; };
-  const neu = () => { male(); merkeKorb(z); };
+  const male = () => { const kauf = mengeText(z.wert, z.art); unter.textContent = [kauf, z.text && z.text !== kauf && `im Rezept ${z.text}`, z.eig].filter(Boolean).join(' · ') || 'ohne Menge'; };
+  const merkeArt = () => merke('packung', { ...erinnere('packung', {}), [z.id]: z.art });
   const feld = (name, wert, platz, tu, mehr = {}) => {
     const i = el('input', { type: 'text', value: wert, placeholder: platz, autocomplete: 'off', enterkeyhint: 'done', maxlength: 60, ...mehr });
-    i.addEventListener('input', () => { tu(i.value.trim()); neu(); });
+    i.addEventListener('input', () => { tu(i.value.trim()); male(); });
     i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
     return el('label', {}, name, i);
   };
   const art = el('select', {}, ...['', ...Object.keys(ARTEN)].map(a => el('option', { value: a, text: a || 'keine', selected: a === z.art })));
-  art.addEventListener('change', () => { z.art = art.value; neu(); });
+  art.addEventListener('change', () => {
+    // andere Packungsart: Größe neu ausrechnen, z. B. aus 2 Stück wird 1 Sack
+    berechne(z, art.value); merkeArt(); merkeKorb(z, { wert: z.wert, art: z.art });
+    $$('input', felder)[0].value = zahlText(z.wert); male();
+  });
   const hak = el('button', { class: 'hak', role: 'checkbox', 'aria-checked': String(z.an), 'aria-label': z.name, klick: () => { z.an = !z.an; hak.setAttribute('aria-checked', String(z.an)); zaehleKorb(); } }, el('i', {}, ikon('ok')));
   const was = el('button', { class: 'was', 'aria-expanded': String(z.offen), klick: () => { z.offen = !z.offen; felder.hidden = !z.offen; was.setAttribute('aria-expanded', String(z.offen)); } }, el('span', {}, el('b', { text: z.name }), unter), ikon('vor'));
   felder.append(
     feld('Größe', zahlText(z.wert), 'z. B. 200', v => {
       const n = parseFloat(v.replace(',', '.')); z.wert = n > 0 ? n : null;
-      if (z.wert && !z.art) z.art = art.value = 'Stück';
+      if (z.wert && !z.art) { z.art = art.value = 'Stück'; merkeArt(); }
+      merkeKorb(z, { wert: z.wert, art: z.art });
     }, { inputmode: 'decimal', maxlength: 7 }),
     el('label', {}, 'Packungsart', art),
-    feld('Eigenschaften', z.eig, 'z. B. in Scheiben, light', v => { z.eig = v; }));
+    feld('Eigenschaften', z.eig, 'z. B. in Scheiben, light', v => { z.eig = v; merkeKorb(z, { eig: v }); }),
+    el('p', { text: 'Die Packungsart gilt für alle Rezepte, der Rest nur für dieses.' }));
   male();
   return el('div', { class: 'art' }, el('div', {}, hak, was), felder);
 }
