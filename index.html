@@ -151,6 +151,24 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 @media (max-height:740px){#dFilter .innen{padding-top:7px;padding-bottom:10px}#dFilter .griff{margin-bottom:0}#dFilter .bk{margin-bottom:4px}#dFilter .box{padding:10px 12px;margin-bottom:8px}#dFilter .fr+.fr{margin-top:10px}#dFilter .fr>b{margin-bottom:5px}#dFilter .chip{min-height:36px}#dFilter .symbole .chip{min-height:52px;gap:2px}#dFilter small{margin-top:7px}.texte{max-height:48px}#dFilter .gross{min-height:48px}}
 @media (max-width:350px){#dFilter .reihe{gap:4px}#dFilter .symbole .chip{padding:0 3px;font-size:9px}.skala{font-size:10.500px}}
 @media (max-height:600px){#dFilter .bk{margin-bottom:0}.griff{display:none}.texte{max-height:32px}#dFilter .chip{min-height:32px}#dFilter .symbole .chip{min-height:42px;gap:1px}#dFilter .fr+.fr{margin-top:7px}#dFilter .fr>b{font-size:15px;margin-bottom:3px}#dFilter small{font-size:11px;margin-top:5px}#dFilter .box{padding:8px 12px;margin-bottom:6px}#dFilter .gross{min-height:44px}}
+.vorschlaege{display:none}
+/* iPad quer: Kacheln über die ganze Breite, Filter links und Zutaten rechts. iPhone bleibt unberührt */
+@media (orientation:landscape) and (min-width:900px) and (min-height:600px){
+main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-right:max(32px,env(safe-area-inset-right))}
+#s-kochen{max-width:760px;margin:0 auto}#segGang{max-width:560px}
+.raster{gap:20px;grid-template-columns:repeat(3,1fr)}.raster:has(>:nth-child(4)){grid-template-columns:repeat(4,1fr)}
+.kachel{border-radius:28px;padding:12px 12px 16px}.kachel .bild{border-radius:18px}
+.kachel b{font-size:20px;margin-top:18px}.kachel span{font-size:16.500px}.kachel .zt{gap:9px;margin-top:6px}.zt .ern{width:28px;height:28px;padding:5.500px}
+#dFilter{width:min(calc(100% - 48px),1100px);margin:auto}
+#dFilter .innen{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;padding:12px 18px 18px}
+#dFilter :is(.griff,.bk,.gross){grid-column:1/-1}#dFilter .griff{display:none}
+#dFilter .box{padding:18px}#dFilter .box:nth-of-type(4){display:flex;flex-direction:column}
+#dFilter .spalten{flex:1;min-height:0}.spalten .fr{display:flex;flex-direction:column}
+#dFilter .texte{max-height:96px;flex:none}
+.vorschlaege{display:block;flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;margin-top:6px;border-top:1px solid var(--li)}
+.vorschlaege::-webkit-scrollbar{display:none}
+.vorschlaege button{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;font-size:15px;color:var(--le)}.vorschlaege .ic{width:13px;height:13px;stroke-width:2.6;color:var(--ak)}
+}
 .meldung{min-height:1.4em;color:var(--le);margin:12px 4px}.meldung.fehler{color:var(--ak);font-weight:600}
 .status{color:var(--le);font-size:15px;display:grid;gap:3px;margin:4px}.status b{color:var(--tx);font-weight:600}
 .gesp{list-style:none;padding:0}.gesp li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px}.gesp li+li{border-top:1px solid var(--li)}.gesp span{min-width:0;overflow-wrap:anywhere}.gesp button{color:var(--ak);padding:10px 0 10px 10px}
@@ -243,8 +261,8 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
   </div>
   <div class="box">
     <div class="spalten">
-      <div class="fr"><b>Mit<button class="plus" id="fMitPlus" aria-label="Mit: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg>Zutat</button></b><div class="texte" id="fMit" role="group" aria-label="Mit diesen Zutaten"></div></div>
-      <div class="fr"><b>Ohne<button class="plus" id="fOhnePlus" aria-label="Ohne: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg>Zutat</button></b><div class="texte" id="fOhne" role="group" aria-label="Ohne diese Zutaten"></div></div>
+      <div class="fr"><b>Mit<button class="plus" id="fMitPlus" aria-label="Mit: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg>Zutat</button></b><div class="texte" id="fMit" role="group" aria-label="Mit diesen Zutaten"></div><div class="vorschlaege" id="fMitVor" role="group" aria-label="Mit: Zutat auswählen"></div></div>
+      <div class="fr"><b>Ohne<button class="plus" id="fOhnePlus" aria-label="Ohne: Zutat hinzufügen"><svg class="ic"><use href="#i-plus"/></svg>Zutat</button></b><div class="texte" id="fOhne" role="group" aria-label="Ohne diese Zutaten"></div><div class="vorschlaege" id="fOhneVor" role="group" aria-label="Ohne: Zutat auswählen"></div></div>
     </div>
     <small>Vergleicht nur Namen, kein Allergie-Check.</small>
   </div>
@@ -265,7 +283,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <div class="box" id="gespBox"><div class="fr"><b>Gespeichert</b><ul class="gesp" id="gesp"></ul></div></div>
-  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.16. Deine Rezepte bleiben auf diesem Gerät.</div></div>
+  <div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.17. Deine Rezepte bleiben auf diesem Gerät.</div></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">

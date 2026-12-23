@@ -1,4 +1,4 @@
-// Rezepte – Version 2.16
+// Rezepte – Version 2.17
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -326,8 +326,12 @@ function zeichneFilter() {
   $('fSkala').replaceChildren(...Array.from({ length: ZEIT_OFFEN / 10 + 1 }, (_, i) => el('span', { class: (i * 10 === von || i * 10 === bis) && 'an', style: `left:${i * 1000 / ZEIT_OFFEN}%`, text: i * 10 === ZEIT_OFFEN ? '>1,5 h' : i * 10 })));
   $('fZeitWert').textContent = zeitFilter() || 'Alle';
   $('fVon').setAttribute('aria-valuetext', `${von} Minuten`); $('fBis').setAttribute('aria-valuetext', F.zeit ? `${bis} Minuten` : 'über 1,5 Stunden');
-  for (const [id, art] of [['fMit', 'mit'], ['fOhne', 'ohne']])
+  // Auf dem iPad quer stehen alle bekannten Zutaten direkt daneben
+  const bekannt = bekannteZutaten(), gewaehlt = new Set([...F.mit, ...F.ohne].map(glatt));
+  for (const [id, art] of [['fMit', 'mit'], ['fOhne', 'ohne']]) {
     $(id).replaceChildren(...F[art].map(z => el('button', { 'aria-label': `${z} entfernen`, klick: () => { F[art] = F[art].filter(x => x !== z); zeichne(); } }, el('span', { text: z }), ikon('x'))));
+    $(id + 'Vor').replaceChildren(...bekannt.filter(z => !gewaehlt.has(glatt(z))).map(z => el('button', { 'aria-label': `${art} ${z}`, klick: () => { F[art] = [...F[art], z]; zeichne(); } }, ikon('plus'), z)));
+  }
   const n = auswahl(Z.tab === 'gang' ? 'gang' : 'rezepte').length;
   $('fLos').textContent = n ? `${anzahl(n)} anzeigen` : 'Kein Rezept passt';
   filterHoehe();
@@ -344,9 +348,12 @@ function nimmZutat(name) {
   if (!l.some(x => glatt(x) === glatt(n))) zutatZiel.setze([...l, n]);
   $('zEin').value = ''; zeichneZutaten();
 }
+function bekannteZutaten() {
+  return [...new Map(R.flatMap(r => r.zutaten).filter(z => !istBasis(z)).map(z => [worte(z).map(stamm).join(' '), z])).values()].sort((a, b) => a.localeCompare(b, 'de'));
+}
 function zeichneZutaten() {
   const da = zutatZiel.lies(), ein = glatt($('zEin').value.trim());
-  const bekannt = [...new Map(R.flatMap(r => r.zutaten).filter(z => !istBasis(z)).map(z => [worte(z).map(stamm).join(' '), z])).values()].sort((a, b) => a.localeCompare(b, 'de'));
+  const bekannt = bekannteZutaten();
   const frei = bekannt.filter(z => !da.some(d => glatt(d) === glatt(z)) && glatt(z).includes(ein)).slice(0, 40);
   $('zWahl').replaceChildren(
     ...(ein ? [] : da.map(d => chipWeg(d, () => { zutatZiel.setze(zutatZiel.lies().filter(x => x !== d)); zeichneZutaten(); }))),
