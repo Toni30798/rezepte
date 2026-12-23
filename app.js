@@ -1,4 +1,4 @@
-// Rezepte – Version 2.10
+// Rezepte – Version 2.11
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -126,7 +126,7 @@ function modell(k) {
   const summe = (zahl(d.arbeitszeit_min) || 0) + (zahl(d.backzeit_min) || 0);
   const grob = grobVon(d);
   return {
-    k, grob, ern, bild: k.bild, name: txt(d.titel) || k.datei.replace(/\.pdf$/i, ''), unter: txt(d.untertitel),
+    k, grob, ern, protein: zahl(d.eiweiss_portion) >= PROTEIN_AB, bild: k.bild, name: txt(d.titel) || k.datei.replace(/\.pdf$/i, ''), unter: txt(d.untertitel),
     zeit: zahl(d.gesamtzeit_min) || summe || null, arbeit: zahl(d.arbeitszeit_min), gang: listeVon(d.gang), zub: listeVon(d.zubereitung),
     zutaten: [...new Set((Array.isArray(d.zutaten) ? d.zutaten : []).map(z => txt(z?.name)).filter(Boolean))],
   };
@@ -137,11 +137,13 @@ function zeitPaar({ arbeit, zeit }) {
   if (!arbeit) return zeit && zeitText(zeit) + ' gesamt';
   return arbeit >= zeit ? zeitText(arbeit) : `${zeitText(arbeit)} (${zeitText(zeit).replace(/^(\d+) min$/, '$1')})`;
 }
+const PROTEIN = 'High Protein', PROTEIN_AB = 30; // Gramm Eiweiß pro Portion
+const proteinIkon = r => r.protein ? ernIkon(PROTEIN, 'protein') : null;
 // Ernährung als Symbol: grünes Blatt, gelbes Blatt, Keule, Fisch
-function ernIkon(e) {
+function ernIkon(e, art = e.toLowerCase()) {
   if (!e) return null;
-  const s = ikon(e === 'Vegetarisch' ? 'vegan' : e.toLowerCase());
-  s.setAttribute('class', 'ern ' + e.toLowerCase()); s.removeAttribute('aria-hidden'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', e);
+  const s = ikon(art === 'vegetarisch' ? 'vegan' : art);
+  s.setAttribute('class', 'ern ' + art); s.removeAttribute('aria-hidden'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', e);
   return s;
 }
 const ohneAngaben = r => !r.zeit && !r.ern && (r.unter || 'PDF');
@@ -195,7 +197,7 @@ function filterPasst(r) {
   return !F.ohne.some(o => r.zutaten.some(z => enthaelt(o, z)));
 }
 const filterZahl = () => F.ern.size + (F.zeit ? 1 : 0) + F.zub.size + F.mit.length + F.ohne.length;
-const suchePasst = r => worte(Z.suche).every(w => glatt([r.name, r.unter, r.ern, ...r.gang].join(' ')).includes(w) || r.zutaten.some(z => enthaelt(w, z)));
+const suchePasst = r => worte(Z.suche).every(w => glatt([r.name, r.unter, r.ern, r.protein ? PROTEIN : '', ...r.gang].join(' ')).includes(w) || r.zutaten.some(z => enthaelt(w, z)));
 const SORT = { name: (a, b) => a.name.localeCompare(b.name, 'de'), zeit: (a, b) => (a.zeit ?? 1e9) - (b.zeit ?? 1e9) || a.name.localeCompare(b.name, 'de') };
 const auswahl = tab => R.filter(r => filterPasst(r) && suchePasst(r) && (tab !== 'gang' || r.gang.includes(Z.gang))).sort(SORT[Z.sort[tab]]);
 const anzahl = (n, e = 'Rezept', m = 'Rezepte') => `${n} ${n === 1 ? e : m}`;
@@ -244,7 +246,7 @@ function segment(ziel, werte, wert, klick) {
   ziel.replaceChildren(...werte.map(([t, w]) => el('button', { 'aria-pressed': String(w === wert), text: t, klick: () => klick(w) })));
   if (fokus >= 0) ziel.children[fokus]?.focus({ preventScroll: true });
 }
-const kachel = r => el('button', { class: 'kachel', klick: () => zeige(r) }, bildVon(r), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), ohneAngaben(r) || zeitPaar(r)));
+const kachel = r => el('button', { class: 'kachel', klick: () => zeige(r) }, bildVon(r), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)));
 function leer() {
   if (!R.length) return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Rezepte' }), 'Wähle deinen Rezeptordner aus, dann erscheinen sie hier.', el('button', { class: 'gross', text: 'Rezepte einlesen', klick: () => $('dEinlesen').showModal() }));
   if (filterZahl()) return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), 'Mit diesen Filtern passt kein Rezept.', el('button', { class: 'gross hell', text: 'Filter zurücksetzen', klick: filterWeg }));
@@ -355,7 +357,7 @@ function zeichneVorschlag() {
   const punkt = (ja, t, u) => el('div', { class: 'hab' + (ja ? ' ja' : '') }, ikon(ja ? 'ok' : 'plus'), el('div', {}, t, el('span', { text: u })));
   $('vorschlag').replaceChildren(
     el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück zu den Fragen', klick: zuFragen }, ikon('zurueck')), el('b', { text: `Vorschlag ${stelle + 1} von ${reihe.length}`, role: 'status' }), el('span', { style: 'width:44px' })),
-    el('div', { class: 'vor' }, bildVon(r), el('h2', { text: r.name }), el('p', {}, ernIkon(r.ern), ohneAngaben(r) || [zeitPaar(r), r.ern].filter(Boolean).join(' · ')),
+    el('div', { class: 'vor' }, bildVon(r), el('h2', { text: r.name }), el('p', {}, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || [zeitPaar(r), r.ern, r.protein && PROTEIN].filter(Boolean).join(' · ')),
       mit && da.length ? punkt(true, da.join(', '), 'hast du da') : null,
       mit && fehlt.length ? punkt(false, fehlt.join(', '), 'fehlt noch') : null,
       mit && !fehlt.length && r.zutaten.length ? punkt(true, 'Alles da', 'du kannst sofort loslegen') : null,
