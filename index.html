@@ -28,7 +28,7 @@ html{-webkit-text-size-adjust:100%;background:var(--bg)}
 html:has(dialog[open]){overflow:hidden}
 body{color:var(--tx);font:16px/1.35 -apple-system,system-ui,sans-serif;min-height:100dvh}
 .grund{position:fixed;inset:0;z-index:-1;background:radial-gradient(420px 380px at 100% 0,var(--v1),transparent 70%),radial-gradient(420px 420px at 0 45%,var(--v2),transparent 70%),radial-gradient(420px 380px at 100% 100%,var(--v3),transparent 72%),var(--bg)}
-main{overflow-x:clip;max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) calc(var(--unten) + 160px) max(18px,env(safe-area-inset-left))}
+main{overflow-x:clip;max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) calc(var(--unten) + var(--h) + 2*var(--k) + 28px) max(18px,env(safe-area-inset-left))}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0;text-align:inherit}
 :focus-visible{outline:0}.tasten :focus-visible{outline:3px solid #3f86d8;outline-offset:2px}
@@ -98,9 +98,16 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .teil:has(.tausch) .auf>div:last-child{padding-right:46px}
 .tausch{position:absolute;right:9px;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--fu);color:var(--ak);font-weight:600}.tausch span{display:none}
 .glas{background:var(--leiste);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid var(--rand);box-shadow:0 8px 30px var(--schatten)}
-.unten{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:var(--unten);width:min(calc(100% - 24px),420px);height:var(--h);padding:0 6px;display:flex;align-items:center;justify-content:space-between}
+.unten{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:var(--unten);width:min(calc(100% - 24px),420px);height:var(--h);padding:0 6px;display:flex;align-items:center;justify-content:space-between}
 .unten>*{z-index:1}
-.unten{transition:transform .28s cubic-bezier(.2,.8,.2,1)}.unten.tastatur{transform:translate(-50%,calc(var(--unten) - var(--tast) - 8px))}
+/* Suche: schwebt als runder Knopf über dem Filter und wächst beim Suchen über die ganze Breite, direkt über der Leiste oder der Tastatur */
+#suchleiste{position:fixed;z-index:30;left:50%;width:min(calc(100% - 24px),420px);bottom:calc(var(--unten) + var(--h) + 8px);height:var(--k);padding:0 6px;display:flex;justify-content:flex-end;pointer-events:none;transform:translate(-50%,calc(-8px - var(--k)));transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility 0s}#suchleiste>*{pointer-events:auto}
+.suchend #suchleiste{transform:translate(-50%,0)}.suchend #suchleiste.tastatur{transform:translate(-50%,calc(var(--unten) + var(--h) - var(--tast)))}
+/* Nur in der Rezeptliste, nicht im geöffneten Rezept */
+.schwebt{transition:opacity .2s,visibility 0s!important}body:has(#anzeige:not([hidden],.schliesst)) :is(#suchleiste,.schwebt,.gewaehlt,#kFrei){opacity:0;visibility:hidden}.suchend .schwebt{opacity:0;visibility:hidden}
+body:has(.offen) #suchleiste{opacity:.45}body:has(.offen) #suchleiste>*{pointer-events:none}
+/* Für Linkshänder links */
+.links #suchleiste{justify-content:flex-start}.links .kreis.schwebt{right:auto;left:6px}.links .gewaehlt{left:calc(var(--k) + 14px);right:0}.links #kFrei{flex-direction:row-reverse}.links .unten .gross{margin:0 0 0 8px}
 .gewaehlt{position:absolute;left:0;right:calc(var(--k) + 14px);bottom:calc(var(--h) + var(--k)/2 - 12px);height:40px;border-radius:20px;display:flex;color:var(--ak)}
 #gMarken{flex:1;min-width:0;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 12px 0 2px;border-radius:20px 0 0 20px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
 #gMarken::-webkit-scrollbar{display:none}
@@ -124,7 +131,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 /* Runde Knöpfe. Die Lupe (.haupt) ist das zusammengezogene Suchfeld und wächst beim Suchen über die ganze Breite */
 .kreis,.haupt{flex:none;width:var(--k);height:var(--k);border-radius:calc(var(--k)/2);background:var(--knopf);border:1px solid var(--rand)}
 .kreis{display:grid;place-items:center;position:relative}.kreis .ic,.haupt .ic{width:25px;height:25px}
-.kreis.an{background:var(--akf);color:#fff}.kreis[aria-current=page]{color:var(--ak)}
+.kreis.an{background:var(--akf);color:#fff}.unten .kreis[aria-current=page]{color:var(--ak);background:color-mix(in srgb,var(--ak) 20%,var(--knopf));border-color:color-mix(in srgb,var(--ak) 38%,transparent)}
 .kreis.glas{background:var(--leiste)}.kreis.schwebt{position:absolute;right:6px;bottom:calc(var(--h) + 8px)}.kreis.schwebt.an{background:var(--akf)}
 #kFrei{position:absolute;left:6px;right:6px;bottom:calc(var(--h) + 8px);display:flex}
 .kreis u{position:absolute;top:-5px;right:-4px;text-decoration:none;background:#fff;color:#b03a17;border-radius:12px;min-width:22px;height:22px;display:grid;place-items:center;font-size:13px;font-weight:600;box-shadow:0 1px 5px #0005}
@@ -132,27 +139,25 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .haupt .such{flex:1;min-width:0;height:100%;background:none;color:inherit;padding:0 0 0 calc(var(--k)/2 - 13.500px)}.tasten .haupt .such:focus-within{outline:0}.tasten body:not(.suchend) .haupt:focus-within{outline:3px solid #3f86d8;outline-offset:2px}
 body:not(.suchend) #suche{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
 .haupt .rund{width:48px;height:48px;border:0;margin-right:calc(var(--k)/2 - 25px)}.haupt .rund.an{background:var(--akf);color:#fff}
-.haupt{transition:flex-grow .28s cubic-bezier(.2,.8,.2,1)}.suchend .haupt{flex-grow:1}
-.raupe,.kreis{transition:width .28s cubic-bezier(.2,.8,.2,1),opacity .15s,visibility 0s}
-.suchend .unten :is(.raupe,.kreis){width:0;border-width:0;opacity:0;visibility:hidden;pointer-events:none;overflow:hidden;transition-delay:0s,0s,.15s}
+.haupt.glas{background:var(--leiste)}.haupt{transition:flex-grow .28s cubic-bezier(.2,.8,.2,1)}.suchend .haupt{flex-grow:1}
 .unten .gross{flex:1;width:auto;min-width:0;min-height:0;height:var(--k);margin:0 8px 0 0;border-radius:31px;box-shadow:0 8px 30px var(--schatten)}.unten .gross[disabled]{background:var(--leiste);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
 .unten>.gewaehlt{transition:opacity .2s}.offen{pointer-events:none}.offen :is(.perle,#wagenKnopf){pointer-events:auto}.offen>:not(.raupe){pointer-events:none}.offen>:is(.gewaehlt,#kFrei){opacity:0}#kFrei{transition:opacity .2s}:is(.haupt,.kreis)>*{transition:opacity .2s}.offen>:is(.haupt,.kreis)>*{opacity:.45}
 /* Suche: Hintergrund verschwimmt, Pillen oben, Vorschläge direkt über der Leiste */
-#suchblatt{position:fixed;inset:0;z-index:4;background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);touch-action:none;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+#suchblatt{position:fixed;inset:0;z-index:28;background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);touch-action:none;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .suchend #suchblatt{opacity:1;visibility:visible;transition-delay:0s}
 .sinnen{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left))}
 #sPillen{display:flex;flex-wrap:wrap;gap:8px;max-height:30dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}#sPillen::-webkit-scrollbar{display:none}
 #sPillen .chip{max-width:100%;text-align:left;animation:pille .22s cubic-bezier(.2,.8,.2,1)}@keyframes pille{from{opacity:0;transform:scale(.85)}}
 #sZahl{color:var(--le);font-size:15px;margin:10px 4px 0}
-#sVor{position:absolute;left:0;right:0;bottom:calc(var(--h) + 8px);border-radius:26px;padding:4px;display:flex;flex-direction:column-reverse;overflow:hidden;max-height:min(238px,calc(100dvh - var(--tast,0px) - env(safe-area-inset-top) - 190px))}
+#sVor{position:absolute;left:0;right:0;bottom:calc(var(--k) + 8px);border-radius:26px;padding:4px;display:flex;flex-direction:column-reverse;overflow:hidden;max-height:min(238px,calc(100dvh - var(--tast,0px) - env(safe-area-inset-top) - 190px))}
 #sVor button{flex:none;display:flex;align-items:center;gap:11px;height:46px;padding:0 14px;border-radius:22px;font-size:17px}#sVor button:active{background:var(--fu)}
 #sVor .ern{width:19px;height:19px;margin:0 -1px}#sPillen .ern{width:17px;height:17px}
 #sVor .ic{width:17px;height:17px;stroke-width:2.6;color:var(--ak)}#sVor span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sVor small{color:var(--le);font-size:14px}
 #sLos{display:none}.suchend #sLos{display:grid}.suchend .gewaehlt{display:none}
 .such>.ic{transition:margin .28s cubic-bezier(.2,.8,.2,1),opacity .15s}.suchend .haupt .such>.ic{margin-left:-30px;opacity:0}
-.schleier{position:fixed;inset:0;z-index:4;background:#14141830;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+.schleier{position:fixed;inset:0;z-index:29;background:#14141830;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 .schleier:has(+.offen){opacity:1;visibility:visible;transition-delay:0s}
-@media (prefers-reduced-motion:reduce){.schleier,#suchblatt,.such>.ic,.unten,.unten>*,:is(.haupt,.kreis)>*,.perle *,.perle::before{transition:none!important}#sPillen .chip{animation:none}}
+@media (prefers-reduced-motion:reduce){.schleier,#suchblatt,.such>.ic,.unten>*,#suchleiste,.haupt,:is(.haupt,.kreis)>*,.perle *,.perle::before{transition:none!important}#sPillen .chip{animation:none}}
 dialog{border:0;padding:0;margin:auto auto 6px;width:min(calc(100% - 12px),520px);max-width:none;max-height:calc(100dvh - env(safe-area-inset-top) - 20px);border-radius:38px;background:var(--blatt);color:var(--tx);overflow:hidden;overscroll-behavior:contain}
 dialog::backdrop{background:#14141866;opacity:var(--da,1)}
 /* Alle Fenster passen auf eine Seite: Kopf und Fußzeile stehen fest, nur eine lange Liste (.rollt) rollt dazwischen */
@@ -237,7 +242,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .meldung{min-height:1.4em;color:var(--le);margin:12px 4px}.meldung.fehler{color:var(--ak);font-weight:600}
 .status{color:var(--le);font-size:15px;display:grid;gap:3px;margin:4px}.status b{color:var(--tx);font-weight:600}
 .zahlen{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 6px}.zahlen[hidden]{display:none}.zahlen div{display:flex;flex-direction:column-reverse;align-items:center;min-width:0}.zahlen div+div{border-left:1px solid var(--li)}.zahlen dd{margin:0;font-size:30px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}.zahlen dt{color:var(--le);font-size:14px;margin-top:3px}
-.toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--unten) + var(--h) + var(--k) + 18px);width:min(calc(100% - 36px),420px);background:var(--blatt);border:1px solid var(--li);border-radius:22px;padding:8px 10px 8px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 30px var(--schatten)}.toast button{color:var(--ak);font-weight:600;padding:12px}
+.toast{position:fixed;z-index:31;left:50%;transform:translateX(-50%);bottom:calc(var(--unten) + var(--h) + 2*var(--k) + 26px);width:min(calc(100% - 36px),420px);background:var(--blatt);border:1px solid var(--li);border-radius:22px;padding:8px 10px 8px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 30px var(--schatten)}.toast button{color:var(--ak);font-weight:600;padding:12px}
 #anzeige{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
 .wischt{will-change:transform}#anzeige.wischt{box-shadow:0 0 30px var(--schatten)}
 /* Übergang Kachel zu Rezept und Würfel-Moment, Bewegung in app.js (fliege, rolle) */
@@ -249,11 +254,17 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .leiste{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
 .leiste b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}.leiste>:last-child{justify-self:end}
 .leiste .fbtn{padding:0 16px}
-.blatt{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.blatt{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;padding:8px max(8px,env(safe-area-inset-right)) calc(var(--unten) + var(--h) + 8px) max(8px,env(safe-area-inset-left))}
 .leiste .rechts{display:flex;gap:8px}
 #dEinlesen h3{font-size:15px;color:var(--le);font-weight:600;margin:0 6px 8px}
 /* Einkaufen füllt immer die ganze Seite */
-#dEinkauf{height:100dvh}#dEinkauf .innen{flex:1}#einkaufListe{flex:1 1 0}#dEinkauf .bk{min-height:44px}
+#dEinkauf .innen,.seite .innen{flex:1}
+/* Die Leiste bleibt immer sichtbar: Einkaufswagen und Einstellungen sind ganze Seiten (.seite), „Einkaufen“ im Rezept endet über der Leiste */
+#dEinkauf,.seite{position:fixed;inset:0;margin:0 auto;height:auto}#dEinkauf{z-index:21;top:calc(env(safe-area-inset-top) + 14px);bottom:calc(var(--unten) + var(--h) + 8px);box-shadow:0 0 0 100vmax #14141866}#dEinkauf .innen{padding-bottom:14px}
+dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:100%;max-width:760px;max-height:none;border-radius:0;background:none;box-shadow:none!important}
+.seite .innen{padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) 12px max(18px,env(safe-area-inset-left))!important}
+.seite :is(.griff,[data-zu]){display:none}.seite .bk{display:flex;justify-content:space-between;min-height:48px!important}.seite .bk span{display:none}.seite .bk b{font-size:33px;font-weight:700;letter-spacing:-.025em;line-height:1.1}
+.seite .rollt{flex:1 1 0}.seite .box{background:var(--fl)}#segHand button{flex:1 1 0}#dEinlesen .dazu{margin:8px 6px 26px}#einkaufListe{flex:1 1 0}#dEinkauf .bk{min-height:44px}
 #inWagen{color:var(--ak)}#inWagen .ic{width:25px;height:25px}#inWagen[aria-pressed=true]{background:var(--ja);color:var(--blatt)}#wagenLeer{color:var(--ak)}
 #wagenRezepte{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:-4px 0 0}#wagenRezepte::-webkit-scrollbar{display:none}#wagenRezepte .chip{flex:none;min-height:36px;padding:0 13px;font-size:14.500px}
 #einkaufListe .leer{height:100%;display:grid;place-content:center;justify-items:center;font-size:17px}#einkaufListe .gross{width:auto;padding:0 24px;display:flex;align-items:center;gap:9px;margin-top:20px}
@@ -340,6 +351,13 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 </section>
 </main>
 <div id="suchblatt" aria-hidden="true"><div class="sinnen"><div id="sPillen" role="group" aria-label="Gesuchte Zutaten und Wörter"></div><p id="sZahl" role="status"></p></div></div>
+<div id="suchleiste">
+  <div class="glas" id="sVor" role="group" aria-label="Vorschläge" hidden></div>
+  <div class="haupt glas" id="haupt">
+    <label class="such"><svg class="ic"><use href="#i-such"/></svg><input id="suche" type="search" placeholder="Suchen" aria-label="Rezepte durchsuchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter"><button id="sucheWeg" hidden aria-label="Suche löschen"><svg class="ic"><use href="#i-x"/></svg></button></label>
+    <button class="rund an" id="sLos" aria-label="Suchen"><svg class="ic"><use href="#i-such"/></svg></button>
+  </div>
+</div>
 <div class="schleier" id="schleier"></div>
 <div class="unten" id="unten">
   <div id="sockel" aria-hidden="true"><div class="hs"><svg><path/></svg></div><div class="hg"></div><svg class="hr"><path/></svg></div>
@@ -347,11 +365,6 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <button class="kreis glas schwebt" data-tu="filter"></button>
   <div id="kFrei"><button class="gross" id="kLos" hidden></button><button class="kreis glas" id="kWeg" aria-label="Zutaten und Filter zurücksetzen"><svg class="ic"><use href="#i-neustart"/></svg></button></div>
   <button class="kreis" data-tab="rezepte" aria-label="Rezepte"><svg class="ic"><use href="#i-buch"/></svg></button>
-  <div class="glas" id="sVor" role="group" aria-label="Vorschläge" hidden></div>
-  <div class="haupt" id="haupt">
-    <label class="such"><svg class="ic"><use href="#i-such"/></svg><input id="suche" type="search" placeholder="Suchen" aria-label="Rezepte durchsuchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter"><button id="sucheWeg" hidden aria-label="Suche löschen"><svg class="ic"><use href="#i-x"/></svg></button></label>
-    <button class="rund an" id="sLos" aria-label="Suchen"><svg class="ic"><use href="#i-such"/></svg></button>
-  </div>
   <button class="kreis" data-tab="kochen" aria-label="Was koche ich?"><svg class="ic"><use href="#i-stern"/></svg></button>
   <div class="raupe">
     <div class="haut" aria-hidden="true"><div class="hg"></div><svg class="hr"><path/></svg></div>
@@ -359,9 +372,9 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
       <button class="perle" id="mPon" aria-label="Einkaufswagen an Pon senden"><svg class="ic hin"><use href="#i-hin"/></svg><svg class="pon"><use href="#i-pon"/></svg></button>
       <button class="perle" id="mLeer" aria-label="Einkaufswagen leeren"><svg class="ic"><use href="#i-bombe"/></svg></button>
     </div>
-    <button class="kreis" id="wagenKnopf" data-tu="wagen" aria-expanded="false" aria-controls="wagenMenue" aria-keyshortcuts="ArrowUp"></button>
+    <button class="kreis" id="wagenKnopf" data-tab="wagen" aria-expanded="false" aria-controls="wagenMenue" aria-keyshortcuts="ArrowUp"></button>
   </div>
-  <button class="kreis" data-tu="einlesen" aria-label="Einstellungen"><svg class="ic"><use href="#i-rad"/></svg></button>
+  <button class="kreis" data-tab="einst" aria-label="Einstellungen"><svg class="ic"><use href="#i-rad"/></svg></button>
 </div>
 <div class="toast" id="geleertToast" hidden role="status"><span>Einkaufswagen geleert.</span><button id="wagenZurueck">Rückgängig</button></div>
 <div class="toast" id="toast" hidden role="status"><span>Neue Version ist bereit.</span><button id="toastNeu">Neu laden</button></div>
@@ -397,9 +410,12 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <div class="fuss"><button class="gross hell" id="teilMehr">Zuordnung ändern</button><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
 </div></dialog>
 
-<dialog id="dEinlesen" aria-labelledby="tEin"><div class="innen"><div class="griff"></div>
-  <div class="bk"><span></span><b id="tEin">Einstellungen</b><span></span></div>
+<dialog id="dEinlesen" class="seite" aria-labelledby="tEin"><div class="innen">
+  <div class="bk"><span></span><b id="tEin" role="heading" aria-level="1">Einstellungen</b><span></span></div>
   <div class="rollt">
+  <h3>Bedienung mit einer Hand</h3>
+  <div class="seg" id="segHand" role="group" aria-label="Bedienung mit einer Hand"></div>
+  <p class="dazu">Suche und Filter schweben auf dieser Seite.</p>
   <h3>Rezepte</h3>
   <div class="hinweis" data-installieren hidden><b>Erst auf den Home-Bildschirm legen</b>Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Lies die Rezepte danach in der neuen App ein.</div>
   <label class="gross">Rezeptordner einlesen<input type="file" id="ordner" webkitdirectory multiple></label>
@@ -407,7 +423,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.39</div></div><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.39</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
