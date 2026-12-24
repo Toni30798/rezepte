@@ -1,7 +1,7 @@
-// Rezepte – Version 2.59
+// Rezepte – Version 2.60
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
-import { anteile } from './naehrwerte.js';
+import { anteile, proPortion } from './naehrwerte.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
 
 const $ = id => document.getElementById(id);
@@ -659,7 +659,11 @@ function rollFolge(pool, ergebnis, vorher, zahl) {
   return l;
 }
 function rolleRest(ms) {
-  for (const n of $$('.hab,.dazu', $('vorschlag'))) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: ms - 120, fill: 'backwards' });
+  for (const n of $$('.hab,.dazu', $('vorschlag'))) {
+    const ein = n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: ms - 120, fill: 'backwards' });
+    const ende = () => { rollen = rollen.filter(f => f !== ende); ein.finish(); }; // Überspringen zeigt auch den Rest sofort
+    rollen.push(ende); ein.finished.then(ende, () => {});
+  }
   $$('.ic', $('kWurf'))[0]?.animate([{ transform: 'rotate(-360deg)' }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.22,.61,.2,1)' });
 }
 function rolleVorschlag(vorher = null) {
@@ -671,7 +675,7 @@ function rolleVorschlag(vorher = null) {
 function rolleKombi(vorher = []) {
   const { ms, zahl } = vorher.length ? ROLLE.weiter : ROLLE.erst;
   let ende = 0;
-  $$('.teil', $('vorschlag')).forEach((t, i) => {
+  $$('.teile>.teil', $('vorschlag')).forEach((t, i) => {
     const folge = kombi[i] ? rollFolge(teilPasst(TEILE[i]).sort(SORT.name), kombi[i], vorher[i], zahl + i) : [];
     if (folge.length) rolle(t.firstChild, folge.map(r => kombiKachel(r, i, false).firstChild), ende = ms * (.6 + i * .2));
   });
@@ -696,15 +700,16 @@ function zeichneVorschlag() {
   });
 }
 let vorschlagZurueck = null; // wohin Pfeil und Wischen führen
-// Die Knöpfe unten: bei den Fragen Los und Zurücksetzen, beim Vorschlag Alle anzeigen, Öffnen und Würfeln
+// Die Knöpfe unten: bei den Fragen Los und Zurücksetzen, beim Vorschlag Alle anzeigen (bei 3 in 1 Einkaufen), Öffnen und Würfeln
 let knoepfe = null;
 function zeichneFrei() {
   const fragen = $('vorschlag').hidden, k = fragen ? null : knoepfe;
   $('kFrei').hidden = Z.tab !== 'kochen' || !fragen && !k;
-  $('kLos').hidden = $('kWeg').hidden = !fragen; $('kAuf').hidden = $('kWurf').hidden = !k; $('kAlle').hidden = !k?.alle;
+  $('kLos').hidden = $('kWeg').hidden = !fragen; $('kAuf').hidden = $('kWurf').hidden = !k; $('kAlle').hidden = !k?.alle && !k?.kauf;
   if (!k) return;
   $('kAuf').textContent = k.text; $('kAuf').disabled = !k.tu;
   $('kWurf').disabled = !k.wurf; $('kWurf').setAttribute('aria-label', k.wurfText);
+  if (k.kauf) { $('kAlle').replaceChildren(ikon('korb')); $('kAlle').setAttribute('aria-label', 'Zutaten einkaufen'); }
   if (k.alle) { $('kAlle').replaceChildren(ikon(Z.balken ? 'balken' : 'kacheln')); $('kAlle').setAttribute('aria-label', k.alle === 1 ? 'Bei Rezepte anzeigen' : `Alle ${k.alle} passenden Rezepte anzeigen`); }
 }
 $('kAuf').addEventListener('click', () => knoepfe?.tu());
@@ -724,7 +729,7 @@ function zeigeAlle() {
   Z.gang = new Set(K.gang); Z.sort = K.vorrat.length ? 'vorrat' : Z.sort; STAND.rezepte = 0;
   geheZu('rezepte');
 }
-$('kAlle').addEventListener('click', zeigeAlle);
+$('kAlle').addEventListener('click', () => knoepfe?.kauf ? knoepfe.kauf() : zeigeAlle());
 
 /* ---------- 3 in 1 ---------- */
 let kombi = [];
@@ -751,14 +756,26 @@ const kombiKachel = (r, i, tausch) => !r ? fehltKachel(i) : el('div', { class: '
   el('button', { class: 'auf', klick: e => zeige(r, e.currentTarget.closest('.teil')) }, bildVon(r), el('div', {}, el('small', { text: TEILE[i] }), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)))),
   tausch ? el('button', { class: 'tausch', 'aria-label': `${TEILE[i]} tauschen`, klick: () => tausche(i) }, ikon('tausch'), el('span', { text: 'Tauschen' })) : null);
 const kombiKopf = (titel, nach) => el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück', klick: nach }, ikon('zurueck')), el('b', { text: titel, role: 'status' }), el('span', { style: 'width:44px' }));
+// Alle drei zusammen, von jedem eine Portion: ein gemeinsames Bild und die Summe der Nährwerte
+function zusammen() {
+  const teile = kombi.map(r => ({ r, w: proPortion(r.k.daten) })), da = teile.filter(t => t.w).map(t => t.w), ohne = teile.filter(t => !t.w).map(t => t.r.name);
+  if (!da.length) return '';
+  const summe = f => da.reduce((s, w) => s + f(w), 0), [p, k, f] = [0, 1, 2].map(i => summe(w => w.makro[i])), [pflanzlich, beilage, milch, fleisch] = [0, 1, 2, 3].map(i => summe(w => w.herkunft[i]));
+  const ca = art => da.some(w => w[art]) ? 'ca. ' : '';
+  const wert = (farbe, name, g) => { const i = el('i'); i.style.background = farbe; return el('span', {}, i, name, el('em', { text: `${ca('makroCa')}${Math.round(g)} g` })); };
+  const bild = { zub: [...new Set(kombi.flatMap(r => r.zub))], anteile: anteile({ eiweiss_portion: p, kohlenhydrate_portion: k, fett_portion: f, herkunft: { pflanzlich, beilage, milch, fleisch } }) };
+  return el('div', { class: 'teil summe dazu' }, el('div', { class: 'auf' }, bildVon(bild), el('div', {},
+    el('small', { text: ohne.length ? `Zusammen, ohne ${ohne.join(' und ')}` : 'Zusammen, 1 Portion' }), el('b', { text: `${ca('kcalCa')}${Math.round(summe(w => w.kcal))} kcal` }),
+    el('div', { class: 'werte' }, wert(FARBEN.oben[0], 'Protein', p), wert(FARBEN.oben[1], 'Kohlenhydrate', k), wert(FARBEN.oben[2], 'Fett', f)))));
+}
 function zeichneKombi() {
   for (const r of kombi) if (r) merkeVor(r, true);
-  const mit = K.vorrat.length > 0, fehlt = [...new Set(kombi.filter(Boolean).flatMap(r => vergleiche(r).fehlt))], ganz = kombi.every(Boolean);
+  const ganz = kombi.every(Boolean), kaufbar = ganz ? kombi.filter(r => r.zutaten.length) : [];
   $('vorschlag').replaceChildren(kombiKopf('Vorschlag 3 in 1', zuFragen),
     el('div', { class: 'teile' }, ...kombi.map((r, i) => kombiKachel(r, i, true))),
-    mit && ganz ? el('p', { class: 'dazu', text: fehlt.length ? `Fehlt noch: ${fehlt.join(', ')}` : 'Alles da, du kannst sofort loslegen.' }) : '');
+    ganz ? zusammen() : '');
   zeigeVorschlag(zuFragen, {
-    text: 'Das koche ich', tu: ganz && zeichneFertig, wurfText: 'Andere Kombi',
+    text: 'Das koche ich', tu: ganz && zeichneFertig, kauf: kaufbar.length > 0 && (() => zeigeEinkauf(kaufbar, false)), wurfText: 'Andere Kombi',
     wurf: TEILE.some(t => teilPasst(t).length > 1) && (() => { const vorher = kombi; kombi = TEILE.map((t, i) => zieheTeil(t, kombi[i])); zeichneKombi(); rolleKombi(vorher); }),
   }, true);
 }
@@ -1381,7 +1398,14 @@ function korbVon(rezepte) {
   });
 }
 function merkeKorb(z, neu) {
-  const e = erinnere('korb', {}), da = (e[imWagen ? WAGEN : korbFuer[0].k.datei] ||= {});
+  // Mehrere Rezepte ohne Wagen (3 in 1): gemerkt wird beim Rezept der Zutat. Braucht sie mehr als eins, gilt die Größe nur für die Summe
+  const von = imWagen ? [] : korbFuer.filter(r => r.zutaten.some(x => zutatSchluessel(x) === z.id));
+  if (von.length > 1) {
+    if ('art' in neu) { z.summe = neu; return; }
+    const e = erinnere('korb', {}); for (const r of von) { const da = (e[r.k.datei] ||= {}); da[z.id] = { ...da[z.id], ...neu }; }
+    return merke('korb', e);
+  }
+  const e = erinnere('korb', {}), da = (e[imWagen ? WAGEN : (von[0] || korbFuer[0]).k.datei] ||= {});
   da[z.id] = { ...da[z.id], ...neu, ...(imWagen && 'art' in neu ? { fuer: z.text } : {}) }; merke('korb', e);
 }
 // Von Hand einordnen, gilt für alle Rezepte. „Hab ich“ ist derselbe Vorrat wie bei „Was koche ich?“
@@ -1559,7 +1583,7 @@ function wischbalken(k) {
 }
 // Was meist im Haus ist und diesmal mitkommt, gilt für den Einkaufswagen. Auch im Fenster eines Rezepts, das schon im Wagen ist
 function merkeHaus(z) {
-  if (!imWagen && !imWagenIst(korbFuer[0])) return;
+  if (!imWagen && !korbFuer.every(imWagenIst)) return;
   const vorher = imWagen; imWagen = true; merkeKorb(z, { an: z.an }); imWagen = vorher;
 }
 function korbZeile(z) {
@@ -1594,7 +1618,7 @@ function korbZeile(z) {
     }, { inputmode: 'decimal', maxlength: 7 }),
     el('label', {}, 'Packungsart', art),
     feld('Eigenschaften', z.eig, 'z. B. in Scheiben, light', v => { z.eig = v; merkeKorb(z, { eig: v }); }),
-    el('p', { text: `Größe und Eigenschaften gelten nur für ${imWagen ? 'diesen Einkauf' : 'dieses Rezept'}, der Rest für alle.` }));
+    el('p', { text: `Größe und Eigenschaften gelten nur für ${imWagen ? 'diesen Einkauf' : korbFuer.length > 1 ? 'diese Rezepte' : 'dieses Rezept'}, der Rest für alle.` }));
   male();
   const imHaus = z.teil === 'haus';
   const knopf = el('button', { class: imHaus ? 'haus zurueck' : 'haus', 'aria-label': `${z.name}: ${imHaus ? 'Fehlt noch' : 'Meist im Haus'}` }, el('span', {}, ikon(imHaus ? 'korb' : 'haus'), imHaus ? 'Fehlt noch' : 'Meist da'));
@@ -1631,7 +1655,7 @@ function zeigeEinkauf(rezepte, alsWagen) {
   // Bleibt der Wagen offen, gleitet alles an seinen neuen Platz
   const weich = alsWagen && imWagen && $('dEinkauf').open && G.da.size > 0 && rezepte.length > 0, vorher = weich && zeilenPlatz(), hoehe = $('einkaufRolle').scrollTop;
   korbFuer = rezepte; imWagen = alsWagen; korb = korbVon(rezepte); zeichneKorb(); $('einkaufRolle').scrollTop = hoehe;
-  const leer = !rezepte.length, drin = !alsWagen && wagen().includes(rezepte[0]);
+  const leer = !rezepte.length, drin = !alsWagen && !leer && rezepte.every(imWagenIst);
   $('dEinkauf').classList.toggle('seite', alsWagen);
   $('tEinkauf').textContent = alsWagen ? 'Einkaufswagen' : 'Einkaufen';
   $('wagenLeer').hidden = !alsWagen || leer; $('inWagen').hidden = alsWagen; $('anPon').hidden = leer;
@@ -1668,13 +1692,13 @@ $('mPon').addEventListener('click', () => {
   l.some(z => z.an) ? sendeAnPon(l) : geheZu('wagen');
 });
 $('inWagen').addEventListener('click', () => {
-  const [r] = korbFuer, drin = wagen().includes(r), offen = korb;
-  setzeWagen(drin ? wagen().filter(x => x !== r) : [...wagen(), r]);
+  const alle = korbFuer, drin = alle.every(imWagenIst), offen = korb;
+  setzeWagen(drin ? wagen().filter(x => !alle.includes(x)) : [...new Set([...wagen(), ...alle])]);
   // was hier extra angehakt ist, kommt mit in den Wagen
-  if (!drin) { imWagen = true; for (const z of korb) if (z.teil === 'haus' && z.an) merkeKorb(z, { an: true }); }
-  const hoehe = $('einkaufRolle').scrollTop; zeigeEinkauf([r], false); korb = offen; zeichneKorb(); $('einkaufRolle').scrollTop = hoehe;
+  if (!drin) { imWagen = true; for (const z of korb) { if (z.teil === 'haus' && z.an) merkeKorb(z, { an: true }); if (z.summe) merkeKorb(z, z.summe); } }
+  const hoehe = $('einkaufRolle').scrollTop; zeigeEinkauf(alle, false); korb = offen; zeichneKorb(); $('einkaufRolle').scrollTop = hoehe;
   // Hinzugefügt: kurz das grüne Symbol zeigen, dann ist man fertig. Beim Herausnehmen bleibt das Fenster offen
-  if (!drin) setTimeout(() => legeWeg(r), 350);
+  if (!drin) setTimeout(() => legeWeg(alle[0]), 350);
 });
 async function legeWeg(r) {
   const d = $('dEinkauf'), da = () => d.open && !d.classList.contains('seite') && korbFuer[0] === r && wagen().includes(r);
