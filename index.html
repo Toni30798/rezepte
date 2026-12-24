@@ -106,8 +106,6 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 body:not(.suchend) .haupt.glas{background:none;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 #kFrei{transition:opacity .2s,visibility 0s}body:has(#anzeige:not([hidden],.schliesst)) #kFrei{opacity:0;visibility:hidden}
 body:has(#rWagen.aktiv) #suchleiste>*{opacity:.45;pointer-events:none}
-/* Gespiegelt: Rezepte, Suche und Filter rechts */
-.rechts :is(.unten,#suchleiste){flex-direction:row-reverse}.rechts .rohr{left:auto;right:calc(var(--k)/2);padding:0 calc(var(--k)/2 + 2px) 0 0}.rechts #rFilter .haut{left:auto;right:calc(var(--k)/2 - 71px)}.rechts .unten>#gWeg{left:auto;right:calc(6px + var(--k)/2 - 22px)}
 /* Gewählte Filter: Die innere Raupenpille geht am Filterknopf nach rechts über und schließt die Tags ein. Länge, Höhe und Verschiebung setzt app.js */
 .rohr{position:absolute;left:calc(var(--k)/2);bottom:calc(var(--k)/2 - 22px);height:44px;padding:0 0 0 calc(var(--k)/2 + 2px);display:flex;visibility:hidden}
 #gewaehlt{max-width:calc(min(100vw - 24px,420px) - var(--k) - 44px)}
@@ -271,7 +269,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:100%;max-width:760px;max-height:none;border-radius:0;background:none;box-shadow:none!important}
 .seite .innen{padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) 12px max(18px,env(safe-area-inset-left))!important}
 .seite :is(.griff,[data-zu]){display:none}.seite .bk{display:flex;justify-content:space-between;min-height:48px!important}.seite .bk span{display:none}.seite .bk b{font-size:33px;font-weight:700;letter-spacing:-.025em;line-height:1.1}
-.seite .rollt{flex:1 1 0}.seite .box{background:var(--fl)}#segHand button{flex:1 1 0}#dEinlesen .dazu{margin:8px 6px 26px}#einkaufListe{flex:1 1 0}#dEinkauf .bk{min-height:44px}
+.seite .rollt{flex:1 1 0}.seite .box{background:var(--fl)}#einkaufListe{flex:1 1 0}#dEinkauf .bk{min-height:44px}
 #inWagen{color:var(--ak)}#inWagen .ic{width:25px;height:25px}#inWagen[aria-pressed=true]{background:var(--ja);color:var(--blatt)}#wagenLeer{color:var(--ak)}
 #wagenRezepte{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:-4px 0 0}#wagenRezepte::-webkit-scrollbar{display:none}#wagenRezepte .chip{flex:none;min-height:36px;padding:0 13px;font-size:14.500px}
 #einkaufListe .leer{height:100%;display:grid;place-content:center;justify-items:center;font-size:17px}#einkaufListe .gross{width:auto;padding:0 24px;display:flex;align-items:center;gap:9px;margin-top:20px}
@@ -426,9 +424,6 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 <dialog id="dEinlesen" class="seite" aria-labelledby="tEin"><div class="innen">
   <div class="bk"><span></span><b id="tEin" role="heading" aria-level="1">Einstellungen</b><span></span></div>
   <div class="rollt">
-  <h3>Rezepte, Suche und Filter liegen</h3>
-  <div class="seg" id="segHand" role="group" aria-label="Rezepte, Suche und Filter liegen"></div>
-  <p class="dazu">Bei „Rechts“ ist die ganze Leiste gespiegelt, gut für die rechte Hand.</p>
   <h3>Rezepte</h3>
   <div class="hinweis" data-installieren hidden><b>Erst auf den Home-Bildschirm legen</b>Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Lies die Rezepte danach in der neuen App ein.</div>
   <label class="gross">Rezeptordner einlesen<input type="file" id="ordner" webkitdirectory multiple></label>
@@ -436,7 +431,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.40</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.41</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
