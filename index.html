@@ -246,14 +246,15 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 /* Balken statt Kacheln (Knopf oben rechts) */
 [data-ansicht]{color:var(--ak)}[data-ansicht] .ic{stroke-width:1.8}
 .raster.balken{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px}
-/* Balken wischen: dahinter liegt rechts das Herz, links der Einkaufswagen. --p ist der Weg bis zum Auslösen (0 bis 1) */
-.wz{position:relative;min-width:0;--p:0}.wz>.kachel{width:100%;height:100%;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.wz>.los,.wz .hinter.los{transition:transform .32s cubic-bezier(.25,.9,.3,1),width .32s cubic-bezier(.25,.9,.3,1)}
-.hinter{position:absolute;top:0;bottom:0;width:0;border-radius:18px;overflow:hidden;display:grid;place-items:center;background:color-mix(in srgb,currentColor calc(9% + var(--p)*11%),transparent)}
-.hinter.herz{left:0;color:var(--kir)}.hinter.korb{right:0;color:var(--le)}.hinter.korb.drin{color:var(--ja)}
-.hinter span{position:relative;width:30px;height:30px;transform:scale(calc(.55 + var(--p)*.45));transition:transform .2s cubic-bezier(.3,1.9,.5,1)}.hinter.bereit span{transform:scale(1.18)}
-.hinter .ic{position:absolute;inset:0;width:30px;height:30px}.hinter .voll{fill:currentColor;clip-path:inset(calc((1 - var(--f))*100%) 0 0 0)}
-.balken .kachel{display:grid;grid-template-columns:64px 1fr auto;column-gap:13px;align-items:center;border-radius:18px;padding:7px 14px 7px 7px;min-height:60px}
-.balken .kachel :is(b,.zt){grid-column:2}.balken .fav{grid-column:3;grid-row:1/3}.balken .kachel .bild{grid-row:1/3;border-radius:10px}.balken .kachel b{align-self:end;margin:0;padding:0;font-size:16.500px;line-height:1.2}
+/* Balken wischen: Der Balken bleibt stehen. Rechts herum wandert das Herz im kleinen Bild, links herum der Einkaufswagen im gleich großen Feld am rechten Rand (wischbalken) */
+.wz{position:relative;min-width:0}.wz>.kachel{width:100%;height:100%;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.korbfeld{position:absolute;right:7px;top:0;bottom:0;width:64px;overflow:hidden;pointer-events:none}
+.balken .kachel{display:grid;grid-template-columns:64px 1fr;column-gap:13px;align-items:center;border-radius:18px;padding:7px 42px 7px 7px;min-height:60px}
+.balken .kachel{overflow:hidden}
+/* Das Herz sitzt mitten im kleinen Bild, der Kreis darum ist aus dem Bild ausgestanzt */
+.balken .bild{position:relative}.balken :is(.fav,.kw){position:absolute;width:20px;height:20px;left:calc(50% - 10px);top:calc(50% - 9.500px);visibility:hidden;transition:scale .22s cubic-bezier(.3,1.9,.5,1)}.balken .bereit{scale:1.22}.balken .kw{color:var(--ja);left:auto;right:7px;top:calc(50% - 10px)}.balken :is(.herzan,.herzt) .fav,.balken :is(.korban,.korbt) .kw{visibility:visible}
+.balken .herzan:not(.herzt) .bild>:not(.fav){-webkit-mask:radial-gradient(circle at 50% 50%,transparent 14.500px,#000 15px);mask:radial-gradient(circle at 50% 50%,transparent 14.500px,#000 15px)}
+.balken .kachel .bild{grid-row:1/3;border-radius:10px}.balken .kachel b{align-self:end;margin:0;padding:0;font-size:16.500px;line-height:1.2}
 .balken .kachel .zt{align-self:start;margin:3px 0 0;padding:0;font-size:14px;gap:6px}.balken .zt .ern{width:20px;height:20px;padding:3.500px}
 .meldung{min-height:1.4em;color:var(--le);margin:12px 4px}.meldung.fehler{color:var(--ak);font-weight:600}
 .status{color:var(--le);font-size:15px;display:grid;gap:3px;margin:4px}.status b{color:var(--tx);font-weight:600}
@@ -458,7 +459,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.43</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.44</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
