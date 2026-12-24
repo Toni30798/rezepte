@@ -209,7 +209,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 .texte{touch-action:pan-y;display:flex;flex-wrap:wrap;align-content:flex-start;gap:0 7px;flex:1 1 0;min-height:calc(32px + var(--d)*32px);margin-top:calc(2px + var(--d)*4px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .texte button:not(:last-child)::after{content:"•";color:var(--le)}:is(.chip,.vorschlaege button)[disabled]{opacity:.38}.texte button{display:flex;align-items:center;gap:7px;min-height:32px;max-width:100%;font-size:15px}
 /* Walze „Mit / Hab ich“ im Filter (WALZE in app.js) */
-.wechsel{position:relative;flex:1;min-width:0;align-self:stretch;font:inherit;color:inherit;letter-spacing:inherit;touch-action:none;-webkit-user-select:none;user-select:none}.wechsel canvas{position:absolute;left:0;top:calc(50% - 22px);width:84px;height:44px;max-width:none;background:none;border-radius:0;box-shadow:none}.wechsel+.paar{position:relative;flex:none}
+.wechsel{position:relative;flex:1;min-width:0;align-self:stretch;font:inherit;color:inherit;letter-spacing:inherit;touch-action:none;-webkit-user-select:none;user-select:none}.wechsel canvas{position:absolute;left:0;top:calc(50% - 22px);width:84px;height:44px;max-width:none;background:none;border-radius:0;box-shadow:none;will-change:transform}.wechsel+.paar{position:relative;flex:none}
 #dFilter .spalten .texte{margin-top:max(calc(2px + var(--d)*4px),9px)}
 .texte span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Fünf Gänge in einer Zeile */
@@ -470,7 +470,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.52</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.53</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>

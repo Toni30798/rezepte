@@ -1,4 +1,4 @@
-// Rezepte – Version 2.52
+// Rezepte – Version 2.53
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -505,43 +505,67 @@ function zeichneFilter() {
 /* ---------- Zutat auswählen ---------- */
 /* Walze „Mit / Hab ich“: das gewählte Wort liegt vorn, das andere ist darunter um die Rundung gewickelt.
    Gezeichnet wird Zeile für Zeile: was auf der Walze u vom gewählten Wort entfernt liegt, erscheint bei R·sin(u/R). Antippen oder hoch und runter wischen dreht */
-const WALZE = { stand: 0, ziel: 0, lauf: 0, R: 21.5, abstand: 20, dauer: 320, breit: 84, hoch: 44, wort: ['Mit', 'Hab ich'], art: ['mit', 'hab'] };
+const WALZE = { stand: 0, ziel: 0, lauf: 0, R: 21.5, abstand: 20, dauer: 520, breit: 84, hoch: 44, wort: ['Mit', 'Hab ich'], art: ['mit', 'hab'] };
+// Beide Wörter einmal als Deckkraft je Bildpunkt, dazu die Farben. Gilt, bis sich Schriftgröße, Bildschirm oder Hell und Dunkel ändern
+function walzenWoerter(S) {
+  const { breit, hoch, wort } = WALZE, st = getComputedStyle($('fWechsel')), name = [S, st.fontSize, st.fontFamily, st.getPropertyValue('--tx'), st.getPropertyValue('--le')].join();
+  if (WALZE.fertig?.name === name) return WALZE.fertig;
+  const c = document.createElement('canvas'); c.width = breit * S; c.height = hoch * S;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  const rgb = n => { x.clearRect(0, 0, 1, 1); x.fillStyle = st.getPropertyValue(n).trim(); x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data]; };
+  const vorn = rgb('--tx'), hinten = rgb('--le');
+  x.scale(S, S); x.fillStyle = '#000'; x.font = `600 ${st.fontSize} ${st.fontFamily}`;
+  if ('letterSpacing' in x) x.letterSpacing = st.letterSpacing === 'normal' ? '0px' : st.letterSpacing;
+  const bilder = wort.map(text => { x.clearRect(0, 0, breit, hoch); x.fillText(text, 0, hoch / 2 + parseFloat(st.fontSize) * .36); return x.getImageData(0, 0, c.width, c.height).data; });
+  return WALZE.fertig = { name, bilder, vorn, hinten };
+}
 function drehe(stand) {
   WALZE.stand = stand;
-  const { R, breit, hoch, abstand, wort } = WALZE, b = $('fWechsel'), c = $$('canvas', b)[0], S = Math.max(2, Math.ceil(devicePixelRatio || 1)), st = getComputedStyle(b);
-  if (c.width !== breit * S) { c.width = breit * S; c.height = hoch * S; }
-  const x = c.getContext('2d'), blatt = WALZE.blatt ||= document.createElement('canvas'), y = blatt.getContext('2d', { willReadFrequently: true });
-  const rgb = n => { const f = st.getPropertyValue(n).trim(); y.clearRect(0, 0, 1, 1); y.fillStyle = f; y.fillRect(0, 0, 1, 1); return y.getImageData(0, 0, 1, 1).data; };
-  if (blatt.width !== c.width) { blatt.width = c.width; blatt.height = c.height; }
-  y.setTransform(1, 0, 0, 1, 0, 0);
-  const vorn = rgb('--tx'), hinten = rgb('--le');
-  x.clearRect(0, 0, c.width, c.height);
-  wort.forEach((text, i) => {
+  const { R, breit, hoch, abstand } = WALZE, c = $$('canvas', $('fWechsel'))[0], S = Math.max(2, Math.ceil(devicePixelRatio || 1)), B = breit * S, H = hoch * S;
+  if (c.width !== B) { c.width = B; c.height = H; }
+  const { bilder, vorn, hinten } = walzenWoerter(S), x = c.getContext('2d'), aus = x.createImageData(B, H), D = aus.data;
+  bilder.forEach((wort, i) => {
     let p = (((i - stand) % 2) + 2) % 2; // 0 = gewählt, 1 = darunter
     if (p > 1.4) p -= 2;                 // oben hinaus, kommt unten wieder herein
     const weg = Math.min(1, Math.abs(p)), sicht = p < 0 ? Math.max(0, 1 + p / .6) : p > 1 ? Math.max(0, 1 - (p - 1) / .4) : 1;
-    y.setTransform(1, 0, 0, 1, 0, 0); y.clearRect(0, 0, blatt.width, blatt.height); y.setTransform(S, 0, 0, S, 0, 0);
-    y.font = `600 ${st.fontSize} ${st.fontFamily}`; y.textBaseline = 'alphabetic';
-    if ('letterSpacing' in y) y.letterSpacing = st.letterSpacing === 'normal' ? '0px' : st.letterSpacing;
-    y.fillStyle = `rgb(${[0, 1, 2].map(k => Math.round(vorn[k] + (hinten[k] - vorn[k]) * weg)).join()})`;
-    y.fillText(text, 0, hoch / 2 + parseFloat(st.fontSize) * .36);
-    for (let z = 0; z < c.height; z++) {
+    if (!sicht) return;
+    const farbe = [0, 1, 2].map(k => vorn[k] + (hinten[k] - vorn[k]) * weg);
+    for (let z = 0; z < H; z++) {
       const v = (z + .5) / S - hoch / 2; if (Math.abs(v) >= R) continue;
       // vorn flach und scharf, je weiter weg, desto runder
       const winkel = Math.asin(v / R), u = v + (R * winkel - v) * weg - p * abstand; if (Math.abs(u) > 11) continue;
-      x.globalAlpha = sicht * (1 - .2 * weg) * Math.cos(winkel) ** (.3 * weg);
-      x.drawImage(blatt, 0, (u + hoch / 2) * S - .5, blatt.width, 1, 0, z, c.width, 1);
+      const q = (u + hoch / 2) * S - .5, oben = Math.floor(q), teil = q - oben, kraft = sicht * (1 - .2 * weg) * Math.cos(winkel) ** (.3 * weg);
+      for (let s = 0, von = oben * B * 4 + 3, o = z * B * 4; s < B; s++, von += 4, o += 4) {
+        const deck = (wort[von] * (1 - teil) + wort[von + B * 4] * teil) * kraft;
+        if (deck <= D[o + 3]) continue;
+        D[o] = farbe[0]; D[o + 1] = farbe[1]; D[o + 2] = farbe[2]; D[o + 3] = deck;
+      }
     }
   });
-  x.globalAlpha = 1;
+  x.putImageData(aus, 0, 0);
 }
+// Erst dreht sich die Walze zu Ende, dann werden die Rezepte neu gezeichnet: das dauert auf dem iPhone so lange, dass die Drehung sonst übersprungen wird
 function rolleWalze(ziel) {
   cancelAnimationFrame(WALZE.lauf);
-  const von = WALZE.stand, start = performance.now(), art = WALZE.art[((ziel % 2) + 2) % 2];
+  const von = WALZE.stand, art = WALZE.art[((ziel % 2) + 2) % 2], liste = $('fMit');
+  let start = null;
   WALZE.ziel = ziel;
-  const bild = t => { const x = Math.min(1, Math.max(0, (t - start) / WALZE.dauer)); drehe(von + (ziel - von) * (1 - (1 - x) ** 3)); WALZE.lauf = x < 1 ? requestAnimationFrame(bild) : 0; };
+  WALZE.blende?.cancel(); WALZE.blende = art === F.art ? null : liste.animate([{ opacity: 1 }, { opacity: 0 }], { duration: WALZE.dauer * .6, easing: 'ease-out', fill: 'forwards' });
+  const bild = t => {
+    start ??= t; // gezählt wird ab dem ersten Bild
+    const x = Math.min(1, (t - start) / WALZE.dauer);
+    drehe(von + (ziel - von) * (x < .5 ? 2 * x * x : 1 - 2 * (1 - x) ** 2));
+    if (x < 1) WALZE.lauf = requestAnimationFrame(bild); else walzeFertig();
+  };
   WALZE.lauf = requestAnimationFrame(bild);
-  if (art !== F.art) { setzeArtMit(art); $('fMit').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); }
+}
+function walzeFertig() {
+  if (!WALZE.lauf) return;
+  cancelAnimationFrame(WALZE.lauf); WALZE.lauf = 0; drehe(WALZE.ziel);
+  const art = WALZE.art[((WALZE.ziel % 2) + 2) % 2], neu = art !== F.art;
+  if (neu) setzeArtMit(art);
+  WALZE.blende?.cancel(); WALZE.blende = null;
+  if (neu) $('fMit').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
 }
 // Nach jeder Änderung von außen (Zurücksetzen, Suche, „Alle anzeigen“) steht die Walze auf dem richtigen Wort
 function stelleWalze() {
@@ -552,6 +576,9 @@ function stelleWalze() {
 {
   const b = $('fWechsel');
   let klickWeg = 0;
+  // Wer schon weitertippt, bevor die Drehung fertig ist, bekommt sofort die neue Auswahl
+  $('dFilter').addEventListener('click', e => { if (!b.contains(e.target)) walzeFertig(); }, true);
+  $('dFilter').addEventListener('close', walzeFertig);
   b.addEventListener('pointerdown', e => { if (e.isPrimary) WALZE.zug = { y: e.clientY, von: 0, zieht: false, letzt: e.clientY, zeit: e.timeStamp, tempo: 0 }; });
   b.addEventListener('pointermove', e => {
     const z = WALZE.zug; if (!z || !e.isPrimary) return;
