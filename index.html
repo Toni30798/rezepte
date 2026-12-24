@@ -82,7 +82,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .vor h2{margin:22px 8px 3px}.vor p{display:flex;gap:6px;align-items:center;color:var(--le);margin:0 8px 12px}.vor p .ic{width:18px;height:18px}
 .hab{display:flex;gap:12px;align-items:center;border-top:1px solid var(--li);margin:0 8px;padding:11px 0;font-weight:600}.hab span{display:block;font-weight:400;color:var(--le);font-size:14.500px}.hab .ic{color:var(--ak);width:20px;height:20px;stroke-width:2.600}.hab.ja .ic{color:var(--ja)}
 /* 3 in 1 */
-#kArt{margin-bottom:calc(6px + var(--d)*6px)}#kArt button{flex:1 1 0;min-height:calc(28px + var(--d)*10px)}#fragen .kopf{min-height:calc(30px + var(--d)*18px);margin-bottom:calc(4px + var(--d)*6px)}#fragen h1{font-size:min(36px,calc(25px + var(--d)*8px))}#kWeg{color:var(--ak)}#kWeg .ic{width:25px;height:25px}#kWeg[disabled]{color:var(--le)}#kWeg[disabled] .ic{opacity:.45}#kLos[hidden]~#kWeg{display:none}#fragen>.box:last-child{margin-bottom:0}
+#kArt{margin-bottom:calc(6px + var(--d)*6px)}#kArt button{flex:1 1 0;min-height:calc(28px + var(--d)*10px)}#fragen .kopf{min-height:calc(30px + var(--d)*18px);margin-bottom:calc(4px + var(--d)*6px)}#fragen h1{font-size:min(36px,calc(25px + var(--d)*8px))}:is(#kWeg,#kAlle){color:var(--ak)}:is(#kWeg,#kAlle) .ic{width:25px;height:25px}:is(#kWeg,#kAlle)[disabled]{color:var(--le)}:is(#kWeg,#kAlle)[disabled] .ic{opacity:.45}#kLos[hidden]~#kWeg,#kAlle:has(+#kLos[hidden]){display:none}#fragen>.box:last-child{margin-bottom:0}
 .teil.fehlt .auf{flex:none}.teil.fehlt{border-style:dashed;border-color:var(--le)}.teil.fehlt b{font-weight:500}.teil.fehlt .zt{color:var(--ak);font-weight:600}
 .bild.ohne .ern{width:44px;height:44px}
 .ern.kohlenhydrate{color:var(--e2)}.ern.beilage{color:var(--z1)}.ern.proteinquelle{color:var(--e3)}
@@ -176,7 +176,7 @@ dialog[open]{display:flex;flex-direction:column}dialog .innen{min-height:0;displ
 dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+.gross{margin-top:10px}
 /* Filterfenster und "Was koche ich?" (.auswahl) sehen gleich aus; das Fenster passt ohne Scrollen auf eine Seite */
 #dFilter{overflow:hidden;touch-action:none;scrollbar-width:none}#dFilter::-webkit-scrollbar,.texte::-webkit-scrollbar{display:none}#dFilter.lang{overflow-y:auto;touch-action:pan-y}
-.auswahl{--d:1}#dFilter .bk{margin-bottom:calc(0px + var(--d)*8px);min-height:calc(36px + var(--d)*8px)}#dFilter .bk .rund{width:calc(36px + var(--d)*8px);height:calc(36px + var(--d)*8px)}#fWeg{color:var(--ak)}#fWeg .ic{width:24px;height:24px}#fWeg .ic{transition:opacity .25s}#fWeg[disabled]{color:var(--le)}#fWeg[disabled] .ic{opacity:.4}@media (max-width:350px){#fLos{padding:0 8px;font-size:15.500px}}
+.auswahl{--d:1}#dFilter .bk{margin-bottom:calc(0px + var(--d)*8px);min-height:calc(36px + var(--d)*8px)}#dFilter .bk .rund{width:calc(36px + var(--d)*8px);height:calc(36px + var(--d)*8px)}#fWeg{color:var(--ak)}#fWeg .ic{width:24px;height:24px}#fWeg .ic{transition:opacity .25s}#fWeg[disabled]{color:var(--le)}#fWeg[disabled] .ic{opacity:.4}@media (max-width:350px){#fLos,#kLos{padding:0 8px;font-size:15.500px}}
 #dFilter .innen{padding-top:calc(4px + var(--d)*6px);padding-bottom:calc(6px + var(--d)*8px)}#dFilter .griff{height:calc(2px + var(--d)*3px);margin-bottom:calc(0px + var(--d)*6px)}#dFilter .gross{min-height:calc(44px + var(--d)*10px)}#dFilter .fuss{padding:0}#dFilter .fuss .rund{width:calc(44px + var(--d)*10px);height:calc(44px + var(--d)*10px)}
 .auswahl .box{padding:calc(6px + var(--d)*8px) 14px;margin-bottom:calc(6px + var(--d)*6px)}
 .auswahl .fr+.fr{margin-top:calc(3px + var(--d)*13px)}.auswahl .fr>b{font-size:min(17px,calc(14px + var(--d)*2px));margin-bottom:calc(2px + var(--d)*6px)}
@@ -391,7 +391,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 <div class="unten" id="unten">
   <div id="sockel" aria-hidden="true"><div class="hs"><svg><path/></svg></div><div class="hg"></div><svg class="hr"><path/></svg></div>
   <button class="kreis glas" id="gWeg" aria-label="Alle Filter zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button>
-  <div id="kFrei"><button class="gross" id="kLos" hidden></button><button class="kreis glas" id="kWeg" aria-label="Zutaten und Filter zurücksetzen"><svg class="ic"><use href="#i-neustart"/></svg></button></div>
+  <div id="kFrei"><button class="kreis glas" id="kAlle" aria-label="Alle passenden Rezepte anzeigen"></button><button class="gross" id="kLos" hidden></button><button class="kreis glas" id="kWeg" aria-label="Zutaten und Filter zurücksetzen"><svg class="ic"><use href="#i-neustart"/></svg></button></div>
   <div class="raupe" id="rFilter">
     <div class="haut" aria-hidden="true"><div class="hg"></div><svg class="hr"><path/></svg></div>
     <div class="rohr" id="gewaehlt"><div id="gMarken" role="group" aria-label="Gewählte Filter"></div></div>
@@ -458,7 +458,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.48</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.49</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
