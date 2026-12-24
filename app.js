@@ -1,4 +1,4 @@
-// Rezepte – Version 2.36
+// Rezepte – Version 2.37
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -299,7 +299,7 @@ function bildVon(r) {
 /* ---------- Bausteine ---------- */
 const chip = (t, an, klick) => el('button', { class: 'chip' + (an ? ' an' : ''), 'aria-pressed': String(!!an), text: t, klick });
 const symbolChip = (t, an, klick, art) => { const c = chip(kurz(t), an, klick), s = ernIkon(t, art); s.setAttribute('aria-hidden', 'true'); c.prepend(s); return c; };
-const chipWeg = (t, klick) => el('button', { class: 'chip an', 'aria-label': `${t} entfernen`, klick }, el('span', { text: t }), ikon('x'));
+const chipWeg = (t, klick) => el('button', { class: 'chip an', 'aria-label': `${t} entfernen`, klick }, el('span', { text: t }));
 function segment(ziel, werte, wert, klick) {
   const fokus = ziel.contains(document.activeElement) ? $$('button', ziel).indexOf(document.activeElement) : -1;
   ziel.replaceChildren(...werte.map(([t, w]) => el('button', { 'aria-pressed': String(wert instanceof Set ? wert.has(w) : w === wert), text: t, klick: () => klick(w) })));
@@ -316,7 +316,7 @@ function leer() {
 function zeigeKacheln(id, l) { auge.disconnect(); $(id).className = l.length ? 'raster' + (Z.balken ? ' balken' : '') : ''; $(id).replaceChildren(...(l.length ? l.map(kachel) : [leer()])); }
 // Gewählte Filter: Antippen wählt ab
 function filterMarken() {
-  const marke = (t, weg) => el('button', { class: 'marke', 'aria-label': `${t} entfernen`, klick: () => { weg(); zeichne(); } }, el('span', {}, t, ikon('x')));
+  const marke = (t, weg) => el('button', { class: 'marke', 'aria-label': `${t} entfernen`, klick: () => { weg(); zeichne(); } }, el('span', { text: t }));
   return [
     ...[...F.ern].map(e => marke(kurz(e), () => F.ern.delete(e))),
     ...(F.protein ? [marke(PROTEIN, () => { F.protein = false; })] : []),
@@ -349,7 +349,7 @@ function zeichne() {
   } else zeichneFragen();
   if ($('dFilter').open) zeichneFilter();
 }
-const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.von = F.zeit = null; F.mit = []; F.ohne = []; zeichne(); };
+const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.von = F.zeit = null; F.mit = []; F.ohne = []; geleert = {}; zeichne(); };
 const allesWeg = () => { Z.gang.clear(); filterWeg(); };
 const ZEIT_OFFEN = 100; // letzte Stufe des Reglers: ohne Grenze, auch über 1,5 Stunden
 
@@ -362,18 +362,23 @@ function verteile(wo, passt, hoechstens) {
   for (let i = 0; i < 7; i++) { const d = (eng + weit) / 2; setze(d); if (passt()) eng = d; else weit = d; }
   setze(eng); return eng > 0 || passt();
 }
-const iPadQuer = matchMedia('(orientation:landscape) and (min-width:900px) and (min-height:600px)');
 function filterHoehe() {
   const d = $('dFilter'); if (!d.open) return;
-  d.classList.remove('lang'); d.classList.toggle('lang', !verteile(d, () => d.scrollHeight <= d.clientHeight + 1, iPadQuer.matches ? 1.4 : 1));
+  d.classList.remove('lang'); d.classList.toggle('lang', !verteile(d, () => d.scrollHeight <= d.clientHeight + 1, innerWidth >= 700 ? 2.4 : 1));
 }
 function fragenHoehe() {
   const f = $('fragen'); if (!f.offsetHeight) return;
   const platz = $('unten').getBoundingClientRect().top - 12 - f.getBoundingClientRect().top - scrollY;
-  verteile(f, () => f.offsetHeight <= platz, innerWidth >= 700 ? 2.4 : 1.6);
+  f.style.height = '';
+  if (verteile(f, () => f.offsetHeight <= platz, innerWidth >= 700 ? 2.4 : 1.6)) f.style.height = platz + 'px';
 }
 addEventListener('resize', () => { filterHoehe(); fragenHoehe(); });
 addEventListener('resize', filterHoehe);
+// "Mit" und "Ohne" dürfen sich im Filter nicht widersprechen: mit Basmatireis geht nicht zusammen mit ohne Reis.
+// Bei "Was koche ich?" gilt das nicht, dort darf man ausschließen, was man zu Hause hat
+const gesperrt = (W, art, z) => W === F && (art === 'mit' ? F.ohne.some(o => enthaelt(o, z)) : F.mit.some(m => enthaelt(z, m)));
+// Mit der Bombe geleerte Listen, bis zum Verlassen des Menüs zurückholbar
+let geleert = {};
 // Gemeinsame Auswahl für das Filterfenster (v = 'f') und "Was koche ich?" (v = 'k'); neu: speichern und neu zeichnen
 function zeichneWahl(v, W, gang, mit, neu) {
   const kippe = (m, w) => { m.has(w) ? m.delete(w) : m.add(w); neu(); };
@@ -388,26 +393,31 @@ function zeichneWahl(v, W, gang, mit, neu) {
   $(v + 'ZeitWert').textContent = zeitSpanne(W) || 'Alle';
   $(v + 'Von').setAttribute('aria-valuetext', `${von} Minuten`); $(v + 'Bis').setAttribute('aria-valuetext', W.zeit ? `${bis} Minuten` : 'über 1,5 Stunden');
   // Auf dem iPad quer stehen alle bekannten Zutaten direkt daneben
-  const bekannt = bekannteZutaten(), gewaehlt = new Set([...W[mit], ...W.ohne].map(glatt));
+  const bekannt = bekannteZutaten();
   for (const [id, art] of [[v + 'Mit', mit], [v + 'Ohne', 'ohne']]) {
-    $(id).replaceChildren(...W[art].map(z => el('button', { 'aria-label': `${z} entfernen`, klick: () => { W[art] = W[art].filter(x => x !== z); neu(); } }, el('span', { text: z }), ikon('x'))));
-    $(id + 'Vor').replaceChildren(...bekannt.filter(z => !gewaehlt.has(glatt(z))).map(z => el('button', { 'aria-label': `${art === 'vorrat' ? 'Hab ich' : art} ${z}`, klick: () => { W[art] = [...W[art], z]; neu(); } }, ikon('plus'), z)));
+    $(id).replaceChildren(...W[art].map(z => el('button', { 'aria-label': `${z} entfernen`, klick: () => { W[art] = W[art].filter(x => x !== z); neu(); } }, el('span', { text: z }))));
+    if (W[art].length) delete geleert[id];
+    else if (geleert[id]) $(id).append(el('button', { class: 'zurueck', text: 'Rückgängig', klick: () => { W[art] = geleert[id]; neu(); } }));
+    $(id + 'Leer').disabled = !W[art].length;
+    $(id + 'Leer').onclick = () => { const vorher = W[art]; W[art] = []; geleert[id] = vorher; neu(); };
+    $(id + 'Vor').replaceChildren(...bekannt.filter(z => !W[art].some(x => glatt(x) === glatt(z))).map(z => el('button', { 'aria-label': `${art === 'vorrat' ? 'Hab ich' : art} ${z}`, disabled: gesperrt(W, art, z), klick: () => { W[art] = [...W[art], z]; neu(); } }, ikon('plus'), z)));
   }
 }
 function zeichneFilter() {
   zeichneWahl('f', F, Z.gang, 'mit', zeichne);
   const n = auswahl().length;
+  $('fWeg').hidden = !Z.gang.size && !filterZahl();
   $('fLos').textContent = n ? `${anzahl(n)} anzeigen` : 'Kein Rezept passt';
   filterHoehe();
 }
 
 /* ---------- Zutat auswählen ---------- */
 let zutatZiel = null;
-function waehleZutat(titel, lies, setze) {
-  zutatZiel = { lies, setze }; $('tZutat').textContent = titel; $('zEin').value = ''; zeichneZutaten(); $('dZutat').showModal();
+function waehleZutat(titel, lies, setze, zu) {
+  zutatZiel = { lies, setze, zu }; $('tZutat').textContent = titel; $('zEin').value = ''; $('dZutat').showModal(); zeichneZutaten();
 }
 function nimmZutat(name) {
-  const n = gross(name.trim().replace(/\s+/g, ' ')); if (!n) return;
+  const n = gross(name.trim().replace(/\s+/g, ' ')); if (!n || zutatZiel.zu(n)) return;
   const l = zutatZiel.lies();
   if (!l.some(x => glatt(x) === glatt(n))) zutatZiel.setze([...l, n]);
   $('zEin').value = ''; zeichneZutaten();
@@ -418,26 +428,38 @@ function bekannteZutaten() {
 function zeichneZutaten() {
   const da = zutatZiel.lies(), ein = glatt($('zEin').value.trim());
   const bekannt = bekannteZutaten();
-  const frei = bekannt.filter(z => !da.some(d => glatt(d) === glatt(z)) && glatt(z).includes(ein)).slice(0, 40);
-  $('zWahl').replaceChildren(
+  // Es stehen nur so viele Zutaten da, wie auf die Seite passen: ohne Eingabe die häufigsten, sonst zuerst, was so anfängt
+  const rang = new Map(bekannt.map(z => [z, ein ? (glatt(z).startsWith(ein) ? 1 : 0) : R.filter(r => r.zutaten.some(x => zutatSchluessel(x) === zutatSchluessel(z))).length]));
+  const frei = bekannt.filter(z => !da.some(d => glatt(d) === glatt(z)) && glatt(z).includes(ein)).sort((x, y) => rang.get(y) - rang.get(x)).slice(0, 120);
+  const wahl = $('zWahl'), knopf = z => { const c = chip(z, false, () => nimmZutat(z)); c.disabled = zutatZiel.zu(z); return c; };
+  const vorn = [
     ...(ein ? [] : da.map(d => chipWeg(d, () => { zutatZiel.setze(zutatZiel.lies().filter(x => x !== d)); zeichneZutaten(); }))),
-    ...(ein && !bekannt.some(z => glatt(z) === ein) ? [el('button', { class: 'chip pl', klick: () => nimmZutat($('zEin').value) }, ikon('plus'), `„${$('zEin').value.trim()}“ hinzufügen`)] : []),
-    ...frei.map(z => chip(z, false, () => nimmZutat(z))));
+    ...(ein && !bekannt.some(z => glatt(z) === ein) ? [el('button', { class: 'chip pl', disabled: zutatZiel.zu($('zEin').value), klick: () => nimmZutat($('zEin').value) }, ikon('plus'), `„${$('zEin').value.trim()}“ hinzufügen`)] : [])];
+  const zeige = l => {
+    wahl.replaceChildren(...vorn, ...l.map(knopf));
+    const unten = wahl.getBoundingClientRect().bottom + 1, k = [...wahl.children], n = k.findIndex(c => c.getBoundingClientRect().bottom > unten);
+    if (n >= 0) for (const c of k.slice(n)) c.remove();
+    return l.slice(0, Math.max(0, wahl.children.length - vorn.length));
+  };
+  const passend = zeige(frei);
+  if (!ein) zeige(passend.sort((x, y) => x.localeCompare(y, 'de')));
 }
+addEventListener('resize', () => { if ($('dZutat').open) zeichneZutaten(); });
 $('zEin').addEventListener('input', zeichneZutaten);
 $('zEin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nimmZutat(e.target.value); } });
-$('dZutat').addEventListener('close', () => { if ($('zEin').value.trim()) nimmZutat($('zEin').value); });
+// Angefangene Buchstaben verfallen beim Schließen, eine fertig getippte bekannte Zutat zählt noch
+$('dZutat').addEventListener('close', () => { const n = bekannteZutaten().find(z => glatt(z) === glatt($('zEin').value.trim())); if (n) nimmZutat(n); });
 
 /* ---------- Was koche ich? ---------- */
 let reihe = [], stelle = 0;
 const kPasst = () => R.filter(r => gangPasst(r, K.gang) && wahlPasst(r, K));
 const kNeu = () => { merke('kochen', { drei: K.drei, vorrat: K.vorrat }); zeichneFragen(); };
 // Der Vorrat bleibt beim Zurücksetzen stehen, er ist kein Filter
-const kWeg = () => { K.gang.clear(); if (K.drei) K.gang.add('Hauptgang'); K.ern.clear(); K.zub.clear(); K.protein = false; K.von = K.zeit = null; K.ohne = []; kNeu(); };
+const kWeg = () => { K.gang.clear(); if (K.drei) K.gang.add('Hauptgang'); K.ern.clear(); K.zub.clear(); K.protein = false; K.von = K.zeit = null; K.ohne = []; geleert = K.vorrat.length ? { kMit: K.vorrat } : {}; K.vorrat = []; kNeu(); };
 function zeichneFragen() {
   segment($('kArt'), [['Ein Gericht', false], ['3 in 1', true]], K.drei, d => { K.drei = d; kNeu(); });
   zeichneWahl('k', K, K.gang, 'vorrat', kNeu);
-  $('kWeg').hidden = !([...K.gang].join() !== (K.drei ? 'Hauptgang' : '') || K.ern.size || K.zub.size || K.protein || zeitSpanne(K) || K.ohne.length);
+  $('kWeg').hidden = !([...K.gang].join() !== (K.drei ? 'Hauptgang' : '') || K.ern.size || K.zub.size || K.protein || zeitSpanne(K) || K.vorrat.length || K.ohne.length);
   fragenHoehe();
   if (K.drei) return zeichneDreiKnopf();
   const n = kPasst().length;
@@ -670,7 +692,7 @@ suchFeld.addEventListener('touchend', e => {
 }, { passive: false });
 for (const b of $$('[data-tab]')) b.addEventListener('click', () => {
   if (Z.tab === b.dataset.tab && Z.tab === 'kochen') zuFragen();
-  Z.tab = b.dataset.tab; zeichne(); modusOffen(false); scrollTo(0, 0);
+  Z.tab = b.dataset.tab; geleert = {}; zeichne(); modusOffen(false); scrollTo(0, 0);
 });
 for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => { $('dFilter').showModal(); zeichneFilter(); });
 for (const b of $$('[data-tu=einlesen]')) b.addEventListener('click', () => { melde(''); zaehle(0, 0); $('dEinlesen').showModal(); });
@@ -679,7 +701,7 @@ for (const b of $$('[data-sort]')) b.addEventListener('click', () => { Z.sort = 
 for (const b of $$('[data-zu]')) b.addEventListener('click', () => b.closest('dialog').close());
 for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
 for (const [id, W, art, titel, neu] of [['fMitPlus', F, 'mit', 'Mit dieser Zutat', zeichne], ['fOhnePlus', F, 'ohne', 'Ohne diese Zutat', zeichne], ['kMitPlus', K, 'vorrat', 'Was hast du da?', kNeu], ['kOhnePlus', K, 'ohne', 'Ohne diese Zutat', kNeu]])
-  $(id).addEventListener('click', () => waehleZutat(titel, () => W[art], l => { W[art] = l; neu(); }));
+  $(id).addEventListener('click', () => waehleZutat(titel, () => W[art], l => { W[art] = l; neu(); }, z => gesperrt(W, art, z)));
 // Zeitregler: überall auf der Leiste antippen oder ziehen
 function zeitRegler(v, W, neu) {
   // Es zählt der nähere Griff; beide bleiben mindestens eine Stufe auseinander
@@ -706,6 +728,44 @@ function zeitRegler(v, W, neu) {
 zeitRegler('f', F, zeichne); zeitRegler('k', K, kNeu);
 $('kWeg').addEventListener('click', kWeg);
 $('gWeg').addEventListener('click', filterWeg);
+// Jedes Fenster lässt sich nach unten wegwischen. In einer Liste erst, wenn sie ganz oben steht
+for (const d of $$('dialog')) {
+  let z = null;
+  const setze = y => { d.style.transform = y ? `translateY(${y}px)` : ''; d.style.setProperty('--da', y ? Math.max(0, 1 - y / d.offsetHeight).toFixed(3) : 1); };
+  d.addEventListener('touchstart', e => {
+    if (z?.endet) return;
+    if (z?.zieht) setze(0);
+    z = null;
+    if (e.touches.length > 1 || (window.visualViewport?.scale ?? 1) > 1.01 || e.target.closest('input,select,.regler')) return;
+    for (let n = e.target; n && n !== d.parentNode; n = n.parentElement) if (n.scrollTop > 0) return;
+    const t = e.touches[0]; z = { x: t.clientX, y: t.clientY, dy: 0, tempo: 0, zeit: e.timeStamp, zieht: false };
+  }, { passive: true });
+  d.addEventListener('touchmove', e => {
+    if (!z || z.endet) return;
+    const t = e.touches[0], dy = t.clientY - z.y, dx = t.clientX - z.x;
+    if (!z.zieht) {
+      // nach oben oder zur Seite gehört der Finger der Liste oder der Zeile
+      if (dy < 0 || Math.abs(dx) > Math.max(6, dy)) { z = null; return; }
+      if (e.cancelable) e.preventDefault();
+      if (dy < 8) return;
+      z.zieht = true; z.y += 8; document.activeElement?.blur?.();
+    }
+    if (e.cancelable) e.preventDefault();
+    const neu = Math.max(0, t.clientY - z.y);
+    z.tempo = (neu - z.dy) / Math.max(1, e.timeStamp - z.zeit); z.zeit = e.timeStamp; z.dy = neu; setze(neu);
+  }, { passive: false });
+  const ende = async e => {
+    if (!z?.zieht || z.endet) { if (!z?.endet) z = null; return; }
+    const zu = e.type === 'touchend' && z.dy > 20 && (z.dy > Math.min(140, d.offsetHeight / 3) || (z.tempo > .5 && e.timeStamp - z.zeit < 80));
+    z.endet = true;
+    const ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches, ziel = zu ? d.offsetHeight + 20 : 0;
+    try { await d.animate([{ transform: `translateY(${z.dy}px)` }, { transform: `translateY(${ziel}px)` }], { duration: ruhig ? 0 : 200, easing: 'ease-out' }).finished; } catch { /* abgebrochen: trotzdem aufräumen */ }
+    if (zu && d.open) d.close();
+    setze(0); z = null;
+  };
+  d.addEventListener('touchend', ende); d.addEventListener('touchcancel', ende);
+}
+$('dFilter').addEventListener('close', () => { geleert = {}; });
 $('fWeg').addEventListener('click', allesWeg);
 // Suche: Zutaten antippen oder Wörter mit der Eingabetaste sammeln, die Lupe übernimmt alles in den Filter (F.mit)
 // Ernährung und Gang werden mit erkannt und landen dort im Filter. Rechts andere Schreibweisen, die dasselbe meinen
@@ -742,7 +802,7 @@ function nimmSuchwort(wort) {
   // eine bekannte Zutat in ihrer Schreibweise übernehmen, auch bei Einzahl oder Kleinschreibung
   const n = bekannteZutaten().find(z => zutatSchluessel(z) === zutatSchluessel(wort)) || gross(wort), gleich = x => zutatSchluessel(x) === zutatSchluessel(n);
   if (!F.mit.some(gleich)) F.mit = [...F.mit, n];
-  F.ohne = F.ohne.filter(x => !gleich(x));
+  F.ohne = F.ohne.filter(x => !enthaelt(x, n));
 }
 // Eingabetaste oder Lupe: "veganes Frühstück" wird zu zwei Pillen, der Rest bleibt ein Suchwort
 function nimmEingabe() {
@@ -763,7 +823,7 @@ function zeichneSuche() {
   $('sucheWeg').hidden = !text;
   // nur neue Pillen einblenden, die anderen stehen lassen
   for (const c of [...$('sPillen').children]) if (!pillen.some(p => p.id === c.dataset.wort)) c.remove();
-  for (const p of pillen) if (!da.has(p.id)) { p.bild?.setAttribute('aria-hidden', 'true'); $('sPillen').append(el('button', { class: 'chip an', 'data-wort': p.id, 'aria-label': `${p.text} entfernen`, klick: () => { p.weg(); zeichne(); zeichneSuche(); } }, p.bild, p.text, ikon('x'))); }
+  for (const p of pillen) if (!da.has(p.id)) { p.bild?.setAttribute('aria-hidden', 'true'); $('sPillen').append(el('button', { class: 'chip an', 'data-wort': p.id, 'aria-label': `${p.text} entfernen`, klick: () => { p.weg(); zeichne(); zeichneSuche(); } }, p.bild, p.text)); }
   const n = auswahl().length;
   $('sZahl').textContent = pillen.length ? (n ? `${anzahl(n)} ${n === 1 ? 'passt' : 'passen'}` : 'Kein Rezept passt') : '';
   const rang = z => { const g = glatt(z); return g.startsWith(ein) ? 0 : worte(z).some(w => w.startsWith(ein)) ? 1 : 2; };
@@ -984,7 +1044,7 @@ function ordneEin(z, teil, mitgehen = false) {
 }
 // Alle Zeilen gleiten an ihren neuen Platz. mitgehen: das Fenster folgt der Zutat in die andere Gruppe
 function wandere(z, mitgehen) {
-  const liste = $('einkaufListe'), fenster = $('dEinkauf'), alle = () => $$('.art,h3', liste), id = n => n.dataset.id || n.textContent;
+  const liste = $('einkaufListe'), fenster = $('einkaufListe'), alle = () => $$('.art,h3', liste), id = n => n.dataset.id || n.textContent;
   const vorher = new Map(alle().map(n => [id(n), n.getBoundingClientRect().top])), hoehe = fenster.scrollTop, amHaken = document.activeElement?.classList.contains('hak');
   zeichneKorb(); fenster.scrollTop = hoehe;
   const neu = alle().find(n => n.dataset.id === z.id);
@@ -1084,7 +1144,7 @@ function zeichneKorb() {
 }
 $('korb').addEventListener('click', () => {
   if (!korbRezept) return;
-  korb = korbVon(korbRezept); zeichneKorb(); $('dEinkauf').showModal(); $('dEinkauf').scrollTop = 0;
+  korb = korbVon(korbRezept); zeichneKorb(); $('dEinkauf').showModal(); $('einkaufListe').scrollTop = 0;
 });
 $('anPon').addEventListener('click', () => {
   // leere Angaben weglassen, dann nimmt Pon die zuletzt benutzten
