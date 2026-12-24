@@ -1,4 +1,4 @@
-// Rezepte – Version 2.44
+// Rezepte – Version 2.45
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -1337,7 +1337,7 @@ function wischbar(zug, knopf, tu) {
 const WISCHWEG = 120; // ab hier löst das Loslassen aus
 const WISCHT = {
   1: { feld: '.bild', symbol: '.fav', zieht: 'herzt', ist: istFavorit, setze: setzeFavorit, zeige: zeigeHerz },
-  [-1]: { feld: '.korbfeld', symbol: '.kw', zieht: 'korbt', ist: r => imWagenIst(r), setze: (r, an) => setzeWagen(an ? [...wagen(), r] : wagen().filter(x => x !== r)), zeige: zeigeKorb },
+  [-1]: { feld: '.korbfeld', symbol: '.kw', zieht: 'korbt', ist: r => imWagenIst(r), setze: r => setzeWagen(wagen().filter(x => x !== r)), zeige: zeigeKorb },
 };
 function wischbalken(k) {
   const r = k.rezept, huelle = el('div', { class: 'wz' }, k), wagenBild = ikon('korb');
@@ -1400,10 +1400,11 @@ function wischbalken(k) {
     const tu = e.type === 'pointerup' && Math.abs(x) >= WISCHWEG;
     x = 0; if (!mass) return;
     const { an, seite, w, symbol } = mass; symbol.classList.remove('bereit');
-    if (tu) w.setze(r, !an);
-    if (tu && !an && seite < 0) zeigeEinkauf([r], false); // gleich Zutaten abwählen
+    // Einkaufen: Erst der Knopf im Fenster legt das Rezept in den Wagen. Bis dahin gleitet das Symbol wieder hinaus
+    const fragt = tu && !an && seite < 0;
+    if (fragt) zeigeEinkauf([r], false); else if (tu) w.setze(r, !an);
     // weiter hinaus, zurück an den Rand oder an seinen Platz
-    const ziel = tu === an ? (tu ? hinaus() : herein()) : 0;
+    const ziel = fragt ? herein() : tu === an ? (tu ? hinaus() : herein()) : 0;
     if (Math.abs(ziel - mass.weg) < 1) fertig(); else await gleite(ziel, 260);
     if (tu && an && seite > 0 && Z.tab === 'favoriten' && !istFavorit(r)) raus();
   };
