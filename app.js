@@ -1,4 +1,4 @@
-// Rezepte – Version 2.42
+// Rezepte – Version 2.43
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -415,6 +415,19 @@ addEventListener('resize', filterHoehe);
 const gesperrt = (W, art, z) => W === F && (art === 'mit' ? F.ohne.some(o => enthaelt(o, z)) : F.mit.some(m => enthaelt(z, m)));
 // Mit der Bombe geleerte Listen, bis zum Verlassen des Menüs zurückholbar
 let geleert = {};
+// „Rückgängig“ steht 6 Sekunden da und blendet dann aus
+const RUECKUHR = {};
+function stelleRueckuhr(id) {
+  const was = geleert[id];
+  if (RUECKUHR[id]?.was === was) return;
+  clearTimeout(RUECKUHR[id]?.uhr);
+  RUECKUHR[id] = { was, uhr: setTimeout(() => {
+    if (geleert[id] !== was) return;
+    geleert[id] = RUECKUHR[id] = null;
+    const k = $$('.zurueck', $(id))[0]; if (!k) return;
+    k.inert = true; k.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).finished.then(() => k.remove(), () => {});
+  }, 6000) };
+}
 // Gemeinsame Auswahl für das Filterfenster (v = 'f') und "Was koche ich?" (v = 'k'); neu: speichern und neu zeichnen
 function zeichneWahl(v, W, gang, mit, neu) {
   const kippe = (m, w) => { m.has(w) ? m.delete(w) : m.add(w); neu(); };
@@ -432,8 +445,8 @@ function zeichneWahl(v, W, gang, mit, neu) {
   const bekannt = bekannteZutaten();
   for (const [id, art] of [[v + 'Mit', mit], [v + 'Ohne', 'ohne']]) {
     $(id).replaceChildren(...W[art].map(z => el('button', { 'aria-label': `${z} entfernen`, klick: () => { W[art] = W[art].filter(x => x !== z); neu(); } }, el('span', { text: z }))));
-    if (W[art].length) delete geleert[id];
-    else if (geleert[id]) $(id).append(el('button', { class: 'zurueck', text: 'Rückgängig', klick: () => { W[art] = geleert[id]; neu(); } }));
+    if (W[art].length) { clearTimeout(RUECKUHR[id]?.uhr); geleert[id] = RUECKUHR[id] = null; }
+    else if (geleert[id]) stelleRueckuhr(id), $(id).append(el('button', { class: 'zurueck', text: 'Rückgängig', klick: () => { W[art] = geleert[id]; neu(); } }));
     $(id + 'Leer').disabled = !W[art].length;
     $(id + 'Leer').onclick = () => { const vorher = W[art]; W[art] = []; geleert[id] = vorher; neu(); };
     $(id + 'Vor').replaceChildren(...bekannt.filter(z => !W[art].some(x => glatt(x) === glatt(z))).map(z => el('button', { 'aria-label': `${art === 'vorrat' ? 'Hab ich' : art} ${z}`, disabled: gesperrt(W, art, z), klick: () => { W[art] = [...W[art], z]; neu(); } }, ikon('plus'), z)));
@@ -1458,7 +1471,17 @@ $('inWagen').addEventListener('click', () => {
   // was hier extra angehakt ist, kommt mit in den Wagen
   if (!drin) { imWagen = true; for (const z of korb) if (z.teil === 'haus' && z.an) merkeKorb(z, { an: true }); }
   const hoehe = $('einkaufListe').scrollTop; zeigeEinkauf([r], false); korb = offen; zeichneKorb(); $('einkaufListe').scrollTop = hoehe;
+  // Hinzugefügt: kurz das grüne Symbol zeigen, dann ist man fertig. Beim Herausnehmen bleibt das Fenster offen
+  if (!drin) setTimeout(() => legeWeg(r), 350);
 });
+async function legeWeg(r) {
+  const d = $('dEinkauf'), da = () => d.open && !d.classList.contains('seite') && korbFuer[0] === r && wagen().includes(r);
+  if (!da()) return;
+  const lauf = d.animate([{ transform: 'none' }, { transform: `translateY(${d.offsetHeight + 20}px)` }], { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 220, easing: 'ease-in', fill: 'forwards' });
+  try { await lauf.finished; } catch { /* abgebrochen */ }
+  if (da()) d.close();
+  lauf.cancel();
+}
 function sendeAnPon(liste) {
   // leere Angaben weglassen, dann nimmt Pon die zuletzt benutzten
   const zeilen = liste.filter(z => z.an).map(z => JSON.stringify({ produkt: z.name, ...(z.wert ? { groesse: z.wert, art: z.art || 'Stück' } : {}), ...(z.eig ? { eigenschaften: z.eig } : {}) }));
