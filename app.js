@@ -1,4 +1,4 @@
-// Rezepte – Version 2.51
+// Rezepte – Version 2.52
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -219,13 +219,24 @@ function enthaelt(begriff, zutat) {
 
 /* ---------- Zustand ---------- */
 let R = [];
-const F = { ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), mit: [], ohne: [] };
+const F = { ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), mit: [], ohne: [], art: 'mit' };
 const Z = { tab: 'rezepte', gang: new Set(), sort: 'name', balken: erinnere('balken', false) === true };
 // "Was koche ich?" hat dieselbe Auswahl wie der Filter. Beim Start sind alle Filter leer, gemerkt werden nur die Art und der Vorrat
 const alt = erinnere('kochen', {});
 // Der Gang gilt je Art für sich: bei 3 in 1 ist Hauptgang vorgewählt, bei einem Gericht nichts
 const K = { drei: alt.drei === true, gaenge: { eins: new Set(), drei: new Set(['Hauptgang']) }, get gang() { return this.gaenge[this.drei ? 'drei' : 'eins']; }, ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), vorrat: listeVon(alt.vorrat), ohne: [] };
 
+// Links im Filter gilt entweder „Mit“ (alle Zutaten müssen vorkommen) oder „Hab ich“ (nur die Reihenfolge, derselbe Vorrat wie bei „Was koche ich?“).
+// F.art sagt, was gerade gilt; beide Listen bleiben beim Umschalten erhalten
+Object.defineProperty(F, 'vorrat', { get: () => K.vorrat, set: l => { if (l.length && !K.vorrat.length) Z.sort = 'vorrat'; K.vorrat = l; merkeKochen(); } });
+const merkeKochen = () => merke('kochen', { drei: K.drei, vorrat: K.vorrat });
+const mitGilt = () => F.art === 'mit' ? F.mit : [];
+function setzeArtMit(art) {
+  F.art = art; geleert.fMit = null;
+  if (art === 'hab') { if (K.vorrat.length) Z.sort = 'vorrat'; }
+  else { if (Z.sort === 'vorrat') Z.sort = 'name'; F.mit = F.mit.filter(m => !gesperrt(F, 'mit', m)); }
+  zeichne();
+}
 const ernPasst = (r, w) => w === r.ern || (w === 'Vegetarisch' && r.ern === 'Vegan');
 // W: Auswahl im Filter (F) oder bei "Was koche ich?" (K). Mit "teil" wird ein Baustein für 3 in 1 geprüft:
 // Fleisch, Fisch und High Protein meinen dort die Proteinquelle, Reis und Gemüse dazu dürfen vegetarisch oder vegan sein
@@ -239,13 +250,13 @@ function wahlPasst(r, W, teil = '') {
   if (W.ohne.length && !r.zutaten.length) return false;
   return !W.ohne.some(o => r.zutaten.some(z => enthaelt(o, z)));
 }
-const filterPasst = r => wahlPasst(r, F) && F.mit.every(m => istZutat(m) ? r.zutaten.some(z => enthaelt(m, z)) : wortPasst(r, m));
+const filterPasst = r => wahlPasst(r, F) && mitGilt().every(m => istZutat(m) ? r.zutaten.some(z => enthaelt(m, z)) : wortPasst(r, m));
 // Der Gang steht als Leiste über den Rezepten und ist derselbe wie im Filterfenster und in der Suche. Leer heißt "Alle"
 const gangPasst = (r, wahl) => !wahl.size || r.gang.some(g => wahl.has(g));
 // Gewählte Zeitspanne als Text, leer ohne Grenze
 const zeitSpanne = ({ von, zeit }) => von && zeit ? `${von} bis ${zeit} min` : von ? `ab ${von} min` : zeit ? `bis ${zeit} min` : '';
 // Ohne den Gang: der ist in der Leiste oben immer zu sehen
-const filterZahl = () => F.ern.size + (F.protein ? 1 : 0) + (zeitSpanne(F) ? 1 : 0) + F.zub.size + F.mit.length + F.ohne.length;
+const filterZahl = () => F.ern.size + (F.protein ? 1 : 0) + (zeitSpanne(F) ? 1 : 0) + F.zub.size + mitGilt().length + F.ohne.length;
 // In "Mit" stehen Zutaten und freie Suchwörter. Ein Wort, das keine bekannte Zutat ist (Quiche, Suppe), sucht auch im Namen
 const zutatSchluessel = z => worte(z).map(stamm).join(' ');
 let zutatenVon = null, zutatenSatz = null;
@@ -361,7 +372,7 @@ function filterMarken() {
     ...(F.protein ? [marke(PROTEIN, () => { F.protein = false; })] : []),
     ...(zeitSpanne(F) ? [marke(zeitSpanne(F), () => { F.von = F.zeit = null; })] : []),
     ...[...F.zub].map(e => marke(e, () => F.zub.delete(e))),
-    ...F.mit.map(m => marke(istZutat(m) ? 'mit ' + m : `„${m}“`, () => { F.mit = F.mit.filter(x => x !== m); })),
+    ...mitGilt().map(m => marke(istZutat(m) ? 'mit ' + m : `„${m}“`, () => { F.mit = F.mit.filter(x => x !== m); })),
     ...F.ohne.map(o => marke('ohne ' + o, () => { F.ohne = F.ohne.filter(x => x !== o); })),
   ];
 }
@@ -392,7 +403,7 @@ function zeichne() {
   } else if (Z.tab === 'kochen') { zeichneFragen(); vorschlagHoehe(); }
   if ($('dFilter').open) zeichneFilter();
 }
-const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.von = F.zeit = null; F.mit = []; F.ohne = []; geleert = {}; zeichne(); };
+const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.von = F.zeit = null; F.mit = []; F.ohne = []; F.art = 'mit'; if (Z.sort === 'vorrat') Z.sort = 'name'; geleert = {}; zeichne(); };
 // Zurücksetzen oder den letzten Tag antippen, außerhalb des Filterfensters: danach steht 6 Sekunden lang ein Pfeil zum Wiederherstellen am Filterknopf
 // phase: weg (Tags fahren ein), da (Pfeil steht), ab (Pfeil fährt ein)
 // holt: Beim Wiederherstellen fährt erst der Pfeil ein, dann kommen Farbe und Tags, genauso langsam wie beim Zurücksetzen
@@ -406,7 +417,7 @@ function entferneFilter(weg) {
 const filterZuruecksetzen = auchGang => entferneFilter(auchGang ? allesWeg : filterWeg);
 function filterHolen() {
   const { stand } = RUECK; if (!stand) return;
-  clearTimeout(RUECK.uhr); RUECK.stand = null; RUECK.holt = true; Object.assign(F, stand.f); Z.gang = stand.gang; zeichne();
+  clearTimeout(RUECK.uhr); RUECK.stand = null; RUECK.holt = true; Object.assign(F, stand.f); Z.gang = stand.gang; if (F.art === 'hab' && K.vorrat.length) Z.sort = 'vorrat'; zeichne();
 }
 const allesWeg = () => { Z.gang.clear(); filterWeg(); };
 const ZEIT_OFFEN = 100; // letzte Stufe des Reglers: ohne Grenze, auch über 1,5 Stunden
@@ -440,7 +451,7 @@ function vorschlagHoehe() {
 addEventListener('resize', () => { beendeRollen(); filterHoehe(); fragenHoehe(); vorschlagHoehe(); });
 // "Mit" und "Ohne" dürfen sich im Filter nicht widersprechen: mit Basmatireis geht nicht zusammen mit ohne Reis.
 // Bei "Was koche ich?" gilt das nicht, dort darf man ausschließen, was man zu Hause hat
-const gesperrt = (W, art, z) => W === F && (art === 'mit' ? F.ohne.some(o => enthaelt(o, z)) : F.mit.some(m => enthaelt(z, m)));
+const gesperrt = (W, art, z) => W === F && (art === 'mit' ? F.ohne.some(o => enthaelt(o, z)) : art === 'ohne' && mitGilt().some(m => enthaelt(z, m)));
 // Mit der Bombe geleerte Listen, bis zum Verlassen des Menüs zurückholbar
 let geleert = {};
 // „Rückgängig“ steht 6 Sekunden da und blendet dann aus
@@ -481,14 +492,89 @@ function zeichneWahl(v, W, gang, mit, neu) {
   }
 }
 function zeichneFilter() {
-  zeichneWahl('f', F, Z.gang, 'mit', zeichne);
+  const hab = F.art === 'hab';
+  zeichneWahl('f', F, Z.gang, hab ? 'vorrat' : 'mit', zeichne);
+  $('fMit').setAttribute('aria-label', hab ? 'Diese Zutaten hast du da' : 'Mit diesen Zutaten');
+  for (const [id, was] of [['fMitPlus', 'Zutat hinzufügen'], ['fMitLeer', 'alle Zutaten löschen'], ['fMitVor', 'Zutat auswählen']]) $(id).setAttribute('aria-label', `${hab ? 'Hab ich' : 'Mit'}: ${was}`);
   const n = auswahl().length;
-  $('fWeg').disabled = !Z.gang.size && !filterZahl();
+  $('fWeg').disabled = !Z.gang.size && !filterZahl() && !hab;
   $('fLos').textContent = n ? `${anzahl(n)} anzeigen` : 'Kein Rezept passt';
-  filterHoehe();
+  filterHoehe(); stelleWalze();
 }
 
 /* ---------- Zutat auswählen ---------- */
+/* Walze „Mit / Hab ich“: das gewählte Wort liegt vorn, das andere ist darunter um die Rundung gewickelt.
+   Gezeichnet wird Zeile für Zeile: was auf der Walze u vom gewählten Wort entfernt liegt, erscheint bei R·sin(u/R). Antippen oder hoch und runter wischen dreht */
+const WALZE = { stand: 0, ziel: 0, lauf: 0, R: 21.5, abstand: 20, dauer: 320, breit: 84, hoch: 44, wort: ['Mit', 'Hab ich'], art: ['mit', 'hab'] };
+function drehe(stand) {
+  WALZE.stand = stand;
+  const { R, breit, hoch, abstand, wort } = WALZE, b = $('fWechsel'), c = $$('canvas', b)[0], S = Math.max(2, Math.ceil(devicePixelRatio || 1)), st = getComputedStyle(b);
+  if (c.width !== breit * S) { c.width = breit * S; c.height = hoch * S; }
+  const x = c.getContext('2d'), blatt = WALZE.blatt ||= document.createElement('canvas'), y = blatt.getContext('2d', { willReadFrequently: true });
+  const rgb = n => { const f = st.getPropertyValue(n).trim(); y.clearRect(0, 0, 1, 1); y.fillStyle = f; y.fillRect(0, 0, 1, 1); return y.getImageData(0, 0, 1, 1).data; };
+  if (blatt.width !== c.width) { blatt.width = c.width; blatt.height = c.height; }
+  y.setTransform(1, 0, 0, 1, 0, 0);
+  const vorn = rgb('--tx'), hinten = rgb('--le');
+  x.clearRect(0, 0, c.width, c.height);
+  wort.forEach((text, i) => {
+    let p = (((i - stand) % 2) + 2) % 2; // 0 = gewählt, 1 = darunter
+    if (p > 1.4) p -= 2;                 // oben hinaus, kommt unten wieder herein
+    const weg = Math.min(1, Math.abs(p)), sicht = p < 0 ? Math.max(0, 1 + p / .6) : p > 1 ? Math.max(0, 1 - (p - 1) / .4) : 1;
+    y.setTransform(1, 0, 0, 1, 0, 0); y.clearRect(0, 0, blatt.width, blatt.height); y.setTransform(S, 0, 0, S, 0, 0);
+    y.font = `600 ${st.fontSize} ${st.fontFamily}`; y.textBaseline = 'alphabetic';
+    if ('letterSpacing' in y) y.letterSpacing = st.letterSpacing === 'normal' ? '0px' : st.letterSpacing;
+    y.fillStyle = `rgb(${[0, 1, 2].map(k => Math.round(vorn[k] + (hinten[k] - vorn[k]) * weg)).join()})`;
+    y.fillText(text, 0, hoch / 2 + parseFloat(st.fontSize) * .36);
+    for (let z = 0; z < c.height; z++) {
+      const v = (z + .5) / S - hoch / 2; if (Math.abs(v) >= R) continue;
+      // vorn flach und scharf, je weiter weg, desto runder
+      const winkel = Math.asin(v / R), u = v + (R * winkel - v) * weg - p * abstand; if (Math.abs(u) > 11) continue;
+      x.globalAlpha = sicht * (1 - .2 * weg) * Math.cos(winkel) ** (.3 * weg);
+      x.drawImage(blatt, 0, (u + hoch / 2) * S - .5, blatt.width, 1, 0, z, c.width, 1);
+    }
+  });
+  x.globalAlpha = 1;
+}
+function rolleWalze(ziel) {
+  cancelAnimationFrame(WALZE.lauf);
+  const von = WALZE.stand, start = performance.now(), art = WALZE.art[((ziel % 2) + 2) % 2];
+  WALZE.ziel = ziel;
+  const bild = t => { const x = Math.min(1, Math.max(0, (t - start) / WALZE.dauer)); drehe(von + (ziel - von) * (1 - (1 - x) ** 3)); WALZE.lauf = x < 1 ? requestAnimationFrame(bild) : 0; };
+  WALZE.lauf = requestAnimationFrame(bild);
+  if (art !== F.art) { setzeArtMit(art); $('fMit').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); }
+}
+// Nach jeder Änderung von außen (Zurücksetzen, Suche, „Alle anzeigen“) steht die Walze auf dem richtigen Wort
+function stelleWalze() {
+  const b = $('fWechsel'), n = WALZE.art.indexOf(F.art);
+  b.setAttribute('aria-label', `${WALZE.wort[n]}, umschalten auf ${WALZE.wort[1 - n]}`);
+  if (!WALZE.lauf && !WALZE.zug?.zieht) { if (Math.abs(WALZE.ziel % 2) !== n) WALZE.ziel = n; drehe(WALZE.ziel); }
+}
+{
+  const b = $('fWechsel');
+  let klickWeg = 0;
+  b.addEventListener('pointerdown', e => { if (e.isPrimary) WALZE.zug = { y: e.clientY, von: 0, zieht: false, letzt: e.clientY, zeit: e.timeStamp, tempo: 0 }; });
+  b.addEventListener('pointermove', e => {
+    const z = WALZE.zug; if (!z || !e.isPrimary) return;
+    if (!z.zieht) {
+      if (Math.abs(e.clientY - z.y) < 5) return;
+      z.zieht = true; cancelAnimationFrame(WALZE.lauf); WALZE.lauf = 0; z.von = WALZE.stand; z.y = e.clientY;
+      try { b.setPointerCapture(e.pointerId); } catch { /* Finger schon weg */ }
+      return;
+    }
+    z.tempo = (e.clientY - z.letzt) / Math.max(1, e.timeStamp - z.zeit); z.letzt = e.clientY; z.zeit = e.timeStamp;
+    drehe(z.von - Math.max(-1, Math.min(1, (e.clientY - z.y) / 30))); // höchstens ein Wort je Wisch
+  });
+  const los = () => {
+    const z = WALZE.zug; WALZE.zug = null;
+    if (!z?.zieht) return;
+    klickWeg = performance.now() + 350;
+    const { stand } = WALZE;
+    rolleWalze(Math.abs(z.tempo) > .25 && Math.abs(stand - z.von) > .1 ? (z.tempo < 0 ? Math.floor(z.von + 1.001) : Math.ceil(z.von - 1.001)) : Math.round(stand));
+  };
+  b.addEventListener('pointerup', los); b.addEventListener('pointercancel', los);
+  b.addEventListener('click', () => { if (performance.now() > klickWeg) rolleWalze(WALZE.ziel + 1); });
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { if ($('dFilter').open) drehe(WALZE.stand); });
+}
 let zutatZiel = null;
 function waehleZutat(titel, lies, setze, zu) {
   zutatZiel = { lies, setze, zu }; $('tZutat').textContent = titel; $('zEin').value = ''; oeffneFenster($('dZutat')); zeichneZutaten();
@@ -532,7 +618,7 @@ $('dZutat').addEventListener('close', () => { const n = bekannteZutaten().find(z
 /* ---------- Was koche ich? ---------- */
 let reihe = [], stelle = 0;
 const kPasst = () => R.filter(r => gangPasst(r, K.gang) && wahlPasst(r, K));
-const kNeu = () => { merke('kochen', { drei: K.drei, vorrat: K.vorrat }); zeichneFragen(); };
+const kNeu = () => { merkeKochen(); zeichneFragen(); };
 // Der Vorrat bleibt beim Zurücksetzen stehen, er ist kein Filter
 const kWeg = () => { K.gang.clear(); if (K.drei) K.gang.add('Hauptgang'); K.ern.clear(); K.zub.clear(); K.protein = false; K.von = K.zeit = null; K.ohne = []; geleert = K.vorrat.length ? { kMit: K.vorrat } : {}; K.vorrat = []; kNeu(); };
 function zeichneFragen() {
@@ -640,7 +726,7 @@ $('kLos').addEventListener('click', losGehts);
 // Alle Vorschläge auf einmal: die Auswahl ersetzt den Filter bei „Rezepte“, dort lässt sie sich weiter ändern
 function zeigeAlle() {
   beendeRollen();
-  Object.assign(F, { ern: new Set(K.ern), protein: K.protein, von: K.von, zeit: K.zeit, zub: new Set(K.zub), mit: [], ohne: [...K.ohne] });
+  Object.assign(F, { ern: new Set(K.ern), protein: K.protein, von: K.von, zeit: K.zeit, zub: new Set(K.zub), mit: [], ohne: [...K.ohne], art: K.vorrat.length ? 'hab' : 'mit' });
   Z.gang = new Set(K.gang); Z.sort = K.vorrat.length ? 'vorrat' : Z.sort; STAND.rezepte = 0;
   geheZu('rezepte');
 }
@@ -966,8 +1052,9 @@ for (const b of $$('[data-ansicht]')) b.addEventListener('click', () => { Z.balk
 for (const b of $$('[data-sort]')) b.addEventListener('click', () => { const l = sortArten(); Z.sort = l[(l.indexOf(Z.sort) + 1) % l.length]; zeichne(); });
 for (const b of $$('[data-zu]')) b.addEventListener('click', () => b.closest('dialog').close());
 for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d && d.matches(':modal')) d.close(); });
-for (const [id, W, art, titel, neu] of [['fMitPlus', F, 'mit', 'Mit dieser Zutat', zeichne], ['fOhnePlus', F, 'ohne', 'Ohne diese Zutat', zeichne], ['kMitPlus', K, 'vorrat', 'Was hast du da?', kNeu], ['kOhnePlus', K, 'ohne', 'Ohne diese Zutat', kNeu]])
+for (const [id, W, art, titel, neu] of [['fOhnePlus', F, 'ohne', 'Ohne diese Zutat', zeichne], ['kMitPlus', K, 'vorrat', 'Was hast du da?', kNeu], ['kOhnePlus', K, 'ohne', 'Ohne diese Zutat', kNeu]])
   $(id).addEventListener('click', () => waehleZutat(titel, () => W[art], l => { W[art] = l; neu(); }, z => gesperrt(W, art, z)));
+$('fMitPlus').addEventListener('click', () => { const art = F.art === 'hab' ? 'vorrat' : 'mit'; waehleZutat(art === 'mit' ? 'Mit dieser Zutat' : 'Was hast du da?', () => F[art], l => { F[art] = l; zeichne(); }, z => gesperrt(F, art, z)); });
 // Zeitregler: überall auf der Leiste antippen oder ziehen
 function zeitRegler(v, W, neu) {
   // Es zählt der nähere Griff; beide bleiben mindestens eine Stufe auseinander
@@ -1003,7 +1090,7 @@ for (const d of $$('dialog')) {
     if (z?.endet || d.classList.contains('seite')) return;
     if (z?.zieht) setze(0);
     z = null;
-    if (e.touches.length > 1 || (window.visualViewport?.scale ?? 1) > 1.01 || e.target.closest('input,select,.regler')) return;
+    if (e.touches.length > 1 || (window.visualViewport?.scale ?? 1) > 1.01 || e.target.closest('input,select,.regler,.wechsel')) return;
     for (let n = e.target; n && n !== d.parentNode; n = n.parentElement) if (n.scrollTop > 0) return;
     const t = e.touches[0]; z = { x: t.clientX, y: t.clientY, dy: 0, tempo: 0, zeit: e.timeStamp, zieht: false };
   }, { passive: true });
@@ -1049,7 +1136,7 @@ function setzeArt(s, an) {
 // Alles, was als Pille oben steht
 const suchPillen = () => [
   ...SUCHARTEN.filter(artAn).map(s => ({ id: s.art + ':' + s.wert, text: kurz(s.wert), bild: s.bild(), weg: () => setzeArt(s, false) })),
-  ...F.mit.map(m => ({ id: 'Mit:' + m, text: m, weg: () => { F.mit = F.mit.filter(x => x !== m); } })),
+  ...mitGilt().map(m => ({ id: 'Mit:' + m, text: m, weg: () => { F.mit = F.mit.filter(x => x !== m); } })),
 ];
 const suchStand = () => suchPillen().map(p => p.id).join('|');
 let sucheVorher = '';
@@ -1068,6 +1155,7 @@ function sucheZu() {
 function nimmSuchwort(wort) {
   // eine bekannte Zutat in ihrer Schreibweise übernehmen, auch bei Einzahl oder Kleinschreibung
   const n = bekannteZutaten().find(z => zutatSchluessel(z) === zutatSchluessel(wort)) || gross(wort), gleich = x => zutatSchluessel(x) === zutatSchluessel(n);
+  if (F.art === 'hab') { F.art = 'mit'; F.mit = []; }
   if (!F.mit.some(gleich)) F.mit = [...F.mit, n];
   F.ohne = F.ohne.filter(x => !enthaelt(x, n));
 }
@@ -1096,7 +1184,7 @@ function zeichneSuche() {
   const rang = z => { const g = glatt(z); return g.startsWith(ein) ? 0 : worte(z).some(w => w.startsWith(ein)) ? 1 : 2; };
   // Ernährung und Gang zuerst, dann die Zutaten
   const arten = ein ? SUCHARTEN.filter(s => !artAn(s) && s.namen.some(x => x.startsWith(worte(ein).join(' ')))) : [];
-  const zutaten = ein ? bekannteZutaten().filter(z => glatt(z).includes(ein) && !F.mit.some(m => zutatSchluessel(m) === zutatSchluessel(z))).sort((x, y) => rang(x) - rang(y)) : [];
+  const zutaten = ein ? bekannteZutaten().filter(z => glatt(z).includes(ein) && !mitGilt().some(m => zutatSchluessel(m) === zutatSchluessel(z))).sort((x, y) => rang(x) - rang(y)) : [];
   const zeile = (bild, name, info, klick) => { bild.setAttribute('aria-hidden', 'true'); return el('button', { 'aria-label': `${name} hinzufügen`, klick: () => { klick(); nachWahl(); } }, bild, el('span', { text: name }), el('small', { text: info })); };
   const zeilen = [
     ...arten.map(s => zeile(s.bild(), kurz(s.wert), s.art, () => setzeArt(s, true))),
