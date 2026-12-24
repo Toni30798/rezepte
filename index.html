@@ -18,9 +18,9 @@
 <style>
 :root{--bg:#f8f1e8;--e1:#2f9a48;--e2:#dd9a00;--e3:#a5472f;--e4:#2f7fd0;--e5:#85858e;--z1:#d9652b;--z2:#5b7f9c;--z3:#23918a;--z4:#1c1c1e;--v1:#ffd9b8;--v2:#cfe9d8;--v3:#c9dcf8;--fl:#ffffffa3;--rand:#ffffffc7;--tx:#1c1c1e;--le:#5f5f66;--fu:#3c3c4317;--li:#3c3c4326;
  --ak:#b93f1c;--akf:#cf4a24;--glas:#ffffffb3;--leiste:#fffdfae0;--blatt:#fbf6ef;--box:#ffffffc9;--daumen:#fff;--zell:#dcdce1;--kalt:#b4bec8;--ja:#2a7d40;--schatten:#00000024;
- --y:#fdeec2;--k:clamp(50px,14.200vw,56px);--h:calc(var(--k) + 12px);--sockel:#fffdfa73;--knopf:#ffffffc4;--unten:max(14px,calc(env(safe-area-inset-bottom) - 10px))}
+ --y:#fdeec2;--k:clamp(50px,14.200vw,56px);--h:calc(var(--k) + 12px);--sockel:#fffdfa73;--knopf:#ffffffc4;--marke:#ffffffb8;--unten:max(14px,calc(env(safe-area-inset-bottom) - 10px))}
 @media (prefers-color-scheme:dark){:root{--bg:#131318;--e1:#62d17e;--e2:#f6c544;--e3:#dd8368;--e4:#74b4f5;--e5:#c9c9d1;--z1:#ff9a62;--z2:#9dc0dc;--z3:#5fcdc3;--z4:#fff;--v1:#4b2d20;--v2:#1a3b2e;--v3:#1f3155;--fl:#ffffff17;--rand:#ffffff1f;--tx:#fff;--le:#aeaeb6;--fu:#ffffff1f;--li:#ffffff24;
- --ak:#ff8a6b;--glas:#35353bb8;--sockel:#2b2b3287;--knopf:#ffffff1c;--leiste:#2b2b32e0;--blatt:#26262c;--box:#ffffff12;--daumen:#ffffff42;--zell:#ffffff5c;--kalt:#7d8792;--ja:#5fcf7b;--schatten:#00000073;
+ --ak:#ff8a6b;--glas:#35353bb8;--sockel:#2b2b3287;--knopf:#ffffff1c;--marke:#00000040;--leiste:#2b2b32e0;--blatt:#26262c;--box:#ffffff12;--daumen:#ffffff42;--zell:#ffffff5c;--kalt:#7d8792;--ja:#5fcf7b;--schatten:#00000073;
  --y:#5c4c20}}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -100,39 +100,41 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .glas{background:var(--leiste);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid var(--rand);box-shadow:0 8px 30px var(--schatten)}
 .unten{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:var(--unten);width:min(calc(100% - 24px),420px);height:var(--h);padding:0 6px;display:flex;align-items:center;justify-content:space-between}
 .unten>*{z-index:1}
-/* Suche: schwebt als runder Knopf über dem Filter und wächst beim Suchen über die ganze Breite, direkt über der Leiste oder der Tastatur */
-#suchleiste{position:fixed;z-index:30;left:50%;width:min(calc(100% - 24px),420px);bottom:calc(var(--unten) + var(--h) + 8px);height:var(--k);padding:0 6px;display:flex;justify-content:flex-end;pointer-events:none;transform:translate(-50%,calc(-8px - var(--k)));transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility 0s}#suchleiste>*{pointer-events:auto}
-.suchend #suchleiste{transform:translate(-50%,0)}.suchend #suchleiste.tastatur{transform:translate(-50%,calc(var(--unten) + var(--h) - var(--tast)))}
-/* Nur in der Rezeptliste, nicht im geöffneten Rezept */
-.schwebt{transition:opacity .2s,visibility 0s!important}body:has(#anzeige:not([hidden],.schliesst)) :is(#suchleiste,.schwebt,.gewaehlt,#kFrei){opacity:0;visibility:hidden}.suchend .schwebt{opacity:0;visibility:hidden}
-body:has(.offen) #suchleiste{opacity:.45}body:has(.offen) #suchleiste>*{pointer-events:none}
-/* Für Linkshänder links */
-.links #suchleiste{justify-content:flex-start}.links .kreis.schwebt{right:auto;left:6px}.links .gewaehlt{left:calc(var(--k) + 14px);right:0}.links #kFrei{flex-direction:row-reverse}.links .unten .gross{margin:0 0 0 8px}
-.gewaehlt{position:absolute;left:0;right:calc(var(--k) + 14px);bottom:calc(var(--h) + var(--k)/2 - 12px);height:40px;border-radius:20px;display:flex;color:var(--ak)}
-#gMarken{flex:1;min-width:0;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 12px 0 2px;border-radius:20px 0 0 20px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
+/* Suche: sitzt als oberster Kreis in der Raupe über „Rezepte“ (app.js schiebt sie mit) und wächst beim Suchen über die ganze Breite, direkt über der Leiste oder der Tastatur */
+#suchleiste{position:fixed;z-index:31;left:50%;width:min(calc(100% - 24px),420px);bottom:calc(var(--unten) + var(--h) + 8px);height:var(--k);padding:0 6px;display:flex;pointer-events:none;transform:translate(-50%,var(--y,0px));opacity:var(--sicht,0)}#suchleiste>*{pointer-events:auto}
+.suchend #suchleiste{opacity:1;transform:translate(-50%,0);transition:transform .28s cubic-bezier(.2,.8,.2,1)}.suchend #suchleiste.tastatur{transform:translate(-50%,calc(var(--unten) + var(--h) - var(--tast)))}
+body:not(.suchend) .haupt.glas{background:none;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#kFrei{transition:opacity .2s,visibility 0s}body:has(#anzeige:not([hidden],.schliesst)) #kFrei{opacity:0;visibility:hidden}
+body:has(#rWagen.aktiv) #suchleiste>*{opacity:.45;pointer-events:none}
+/* Gespiegelt: Rezepte, Suche und Filter rechts */
+.rechts :is(.unten,#suchleiste,.gewaehlt){flex-direction:row-reverse}.rechts .gewaehlt{left:auto;right:calc(6px + var(--k)/2);padding:0 calc(var(--k)/2 + 5px) 0 0}
+/* Gewählte Filter: das Rohr des Thermometers, der Filterknopf ist die Kugel. Länge und Höhe setzt app.js */
+.gewaehlt{position:absolute;left:calc(6px + var(--k)/2);bottom:calc(var(--h)/2 - 16px);max-width:calc(100% - var(--k)/2 - 10px);height:32px;border-radius:16px;padding:0 0 0 calc(var(--k)/2 + 5px);display:flex;color:var(--ak);background:color-mix(in srgb,var(--akf) 24%,var(--knopf))}
+#gMarken{flex:1;min-width:0;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 1px}
 #gMarken::-webkit-scrollbar{display:none}
-.marke{flex:none;height:100%;padding:0 3px;display:flex;align-items:center}
-.marke span{height:30px;border-radius:15px;padding:0 12px;display:flex;align-items:center;font-size:14px;font-weight:500;white-space:nowrap;background:color-mix(in srgb,var(--ak) 14%,transparent)}
-#gWeg{flex:none;width:46px;display:grid;place-items:center;position:relative}#gWeg::before{content:"";position:absolute;width:32px;height:32px;right:3px;border-radius:50%;background:var(--fu)}#gWeg .ic{width:18px;height:18px;margin-left:8px;stroke-width:2.2;position:relative}
-/* Leiste: verschwommene Pille hinter den Knöpfen. Mit der Raupe wächst sie über dem Einkaufswagen nach oben. Beide Umrisse zeichnet app.js (stelleRaupe) */
+.marke{flex:none;height:100%;padding:0 2px;display:flex;align-items:center;position:relative}
+.marke span{height:26px;border-radius:13px;padding:0 10px;display:flex;align-items:center;font-size:14px;font-weight:500;white-space:nowrap;background:var(--marke)}
+#gWeg{flex:none;width:34px;display:grid;place-items:center;position:relative}#gWeg::before,.marke::before{content:"";position:absolute;inset:-6px 0}#gWeg .ic{width:18px;height:18px;stroke-width:2.2}
+/* Leiste: verschwommene Pille hinter den Knöpfen. Mit den Raupen wächst sie nach oben, mit den gewählten Filtern zur Seite. Beide Umrisse zeichnet app.js (stelleRaupe) */
 #sockel{position:absolute;z-index:0;left:-40px;right:-40px;bottom:-40px;height:300px;pointer-events:none}
 #sockel>*,.haut>*{position:absolute;inset:0;width:100%;height:100%}
 #sockel .hs svg{display:block;width:100%;height:100%;overflow:visible;fill:var(--schatten);filter:blur(13px);transform:translateY(8px)}
 #sockel .hg{background:var(--sockel);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8)}
 .hr{fill:none;stroke:var(--rand)}
-.raupe{flex:none;width:var(--k);height:var(--k);position:relative}
-.haut,#wagenMenue{position:absolute;left:calc(var(--k)/2 - 71px);bottom:calc(var(--k)/2 - 71px);width:142px;height:300px;pointer-events:none}
+.raupe{z-index:2!important;flex:none;width:var(--k);height:var(--k);position:relative}
+.haut,.menue{position:absolute;left:calc(var(--k)/2 - 71px);bottom:calc(var(--k)/2 - 71px);width:142px;height:300px;pointer-events:none}
 .haut .hg{background:var(--knopf)}
 .raupe .kreis{position:absolute;inset:0;width:100%;background:none;border-color:transparent;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .perle{position:absolute;left:35px;bottom:35px;width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:2px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .perle::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--fu);opacity:0;transition:opacity .15s}.perle:is(.drauf,:active)::before{opacity:1}
-.perle .ic{width:27px;height:27px}#mLeer{color:var(--ak)}.perle .hin{width:13px;height:23px;stroke-width:2.200}.pon{width:29px;height:29px}.perle[disabled] svg{opacity:.3}
+#mFilter.an{color:#fff}#mFilter.an::before{opacity:1;background:var(--akf)}
+.perle svg{position:relative}.perle .ic{width:27px;height:27px}#mLeer{color:var(--ak)}.perle .hin{width:13px;height:23px;stroke-width:2.200}.pon{width:29px;height:29px}.perle[disabled] svg{opacity:.3}
 .tasten .perle:focus-visible{outline-offset:-6px}
 /* Runde Knöpfe. Die Lupe (.haupt) ist das zusammengezogene Suchfeld und wächst beim Suchen über die ganze Breite */
 .kreis,.haupt{flex:none;width:var(--k);height:var(--k);border-radius:calc(var(--k)/2);background:var(--knopf);border:1px solid var(--rand)}
 .kreis{display:grid;place-items:center;position:relative}.kreis .ic,.haupt .ic{width:25px;height:25px}
 .kreis.an{background:var(--akf);color:#fff}.unten .kreis[aria-current=page]{color:var(--ak);background:color-mix(in srgb,var(--ak) 20%,var(--knopf));border-color:color-mix(in srgb,var(--ak) 38%,transparent)}
-.kreis.glas{background:var(--leiste)}.kreis.schwebt{position:absolute;right:6px;bottom:calc(var(--h) + 8px)}.kreis.schwebt.an{background:var(--akf)}
+.kreis.glas{background:var(--leiste)}
 #kFrei{position:absolute;left:6px;right:6px;bottom:calc(var(--h) + 8px);display:flex}
 .kreis u{position:absolute;top:-5px;right:-4px;text-decoration:none;background:#fff;color:#b03a17;border-radius:12px;min-width:22px;height:22px;display:grid;place-items:center;font-size:13px;font-weight:600;box-shadow:0 1px 5px #0005}
 .haupt{display:flex;align-items:center;position:relative}
@@ -141,7 +143,8 @@ body:not(.suchend) #suche{position:absolute;inset:0;width:100%;opacity:0;cursor:
 .haupt .rund{width:48px;height:48px;border:0;margin-right:calc(var(--k)/2 - 25px)}.haupt .rund.an{background:var(--akf);color:#fff}
 .haupt.glas{background:var(--leiste)}.haupt{transition:flex-grow .28s cubic-bezier(.2,.8,.2,1)}.suchend .haupt{flex-grow:1}
 .unten .gross{flex:1;width:auto;min-width:0;min-height:0;height:var(--k);margin:0 8px 0 0;border-radius:31px;box-shadow:0 8px 30px var(--schatten)}.unten .gross[disabled]{background:var(--leiste);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
-.unten>.gewaehlt{transition:opacity .2s}.offen{pointer-events:none}.offen :is(.perle,#wagenKnopf){pointer-events:auto}.offen>:not(.raupe){pointer-events:none}.offen>:is(.gewaehlt,#kFrei){opacity:0}#kFrei{transition:opacity .2s}:is(.haupt,.kreis)>*{transition:opacity .2s}.offen>:is(.haupt,.kreis)>*{opacity:.45}
+.raupe.auf .perle{pointer-events:auto}.offen{pointer-events:none}.offen .raupe.aktiv :is(.perle,.kreis){pointer-events:auto}.offen .raupe:not(.aktiv) :is(.perle,.kreis),.offen .gewaehlt{pointer-events:none}.offen #kFrei{opacity:0}
+.kreis>*,.perle>*{transition:opacity .2s}.offen>.kreis>*,.offen .raupe:not(.aktiv) :is(.kreis,.perle)>*{opacity:.45}
 /* Suche: Hintergrund verschwimmt, Pillen oben, Vorschläge direkt über der Leiste */
 #suchblatt{position:fixed;inset:0;z-index:28;background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);touch-action:none;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .suchend #suchblatt{opacity:1;visibility:visible;transition-delay:0s}
@@ -153,11 +156,11 @@ body:not(.suchend) #suche{position:absolute;inset:0;width:100%;opacity:0;cursor:
 #sVor button{flex:none;display:flex;align-items:center;gap:11px;height:46px;padding:0 14px;border-radius:22px;font-size:17px}#sVor button:active{background:var(--fu)}
 #sVor .ern{width:19px;height:19px;margin:0 -1px}#sPillen .ern{width:17px;height:17px}
 #sVor .ic{width:17px;height:17px;stroke-width:2.6;color:var(--ak)}#sVor span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sVor small{color:var(--le);font-size:14px}
-#sLos{display:none}.suchend #sLos{display:grid}.suchend .gewaehlt{display:none}
+#sLos{display:none}.suchend #sLos{display:grid}
 .such>.ic{transition:margin .28s cubic-bezier(.2,.8,.2,1),opacity .15s}.suchend .haupt .such>.ic{margin-left:-30px;opacity:0}
 .schleier{position:fixed;inset:0;z-index:29;background:#14141830;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 .schleier:has(+.offen){opacity:1;visibility:visible;transition-delay:0s}
-@media (prefers-reduced-motion:reduce){.schleier,#suchblatt,.such>.ic,.unten>*,#suchleiste,.haupt,:is(.haupt,.kreis)>*,.perle *,.perle::before{transition:none!important}#sPillen .chip{animation:none}}
+@media (prefers-reduced-motion:reduce){.schleier,#suchblatt,.such>.ic,.unten>*,#suchleiste,.haupt,.kreis>*,.perle *,.perle::before{transition:none!important}#sPillen .chip{animation:none}}
 dialog{border:0;padding:0;margin:auto auto 6px;width:min(calc(100% - 12px),520px);max-width:none;max-height:calc(100dvh - env(safe-area-inset-top) - 20px);border-radius:38px;background:var(--blatt);color:var(--tx);overflow:hidden;overscroll-behavior:contain}
 dialog::backdrop{background:#14141866;opacity:var(--da,1)}
 /* Alle Fenster passen auf eine Seite: Kopf und Fußzeile stehen fest, nur eine lange Liste (.rollt) rollt dazwischen */
@@ -242,7 +245,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .meldung{min-height:1.4em;color:var(--le);margin:12px 4px}.meldung.fehler{color:var(--ak);font-weight:600}
 .status{color:var(--le);font-size:15px;display:grid;gap:3px;margin:4px}.status b{color:var(--tx);font-weight:600}
 .zahlen{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 6px}.zahlen[hidden]{display:none}.zahlen div{display:flex;flex-direction:column-reverse;align-items:center;min-width:0}.zahlen div+div{border-left:1px solid var(--li)}.zahlen dd{margin:0;font-size:30px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}.zahlen dt{color:var(--le);font-size:14px;margin-top:3px}
-.toast{position:fixed;z-index:31;left:50%;transform:translateX(-50%);bottom:calc(var(--unten) + var(--h) + 2*var(--k) + 26px);width:min(calc(100% - 36px),420px);background:var(--blatt);border:1px solid var(--li);border-radius:22px;padding:8px 10px 8px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 30px var(--schatten)}.toast button{color:var(--ak);font-weight:600;padding:12px}
+.toast{position:fixed;z-index:32;left:50%;transform:translateX(-50%);bottom:calc(var(--unten) + var(--h) + 2*var(--k) + 26px);width:min(calc(100% - 36px),420px);background:var(--blatt);border:1px solid var(--li);border-radius:22px;padding:8px 10px 8px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 30px var(--schatten)}.toast button{color:var(--ak);font-weight:600;padding:12px}
 #anzeige{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
 .wischt{will-change:transform}#anzeige.wischt{box-shadow:0 0 30px var(--schatten)}
 /* Übergang Kachel zu Rezept und Würfel-Moment, Bewegung in app.js (fliege, rolle) */
@@ -361,14 +364,17 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 <div class="schleier" id="schleier"></div>
 <div class="unten" id="unten">
   <div id="sockel" aria-hidden="true"><div class="hs"><svg><path/></svg></div><div class="hg"></div><svg class="hr"><path/></svg></div>
-  <div class="gewaehlt glas" id="gewaehlt" hidden><div id="gMarken" role="group" aria-label="Gewählte Filter"></div><button id="gWeg" aria-label="Alle Filter zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button></div>
-  <button class="kreis glas schwebt" data-tu="filter"></button>
+  <div class="gewaehlt" id="gewaehlt" hidden><div id="gMarken" role="group" aria-label="Gewählte Filter"></div><button id="gWeg" aria-label="Alle Filter zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button></div>
   <div id="kFrei"><button class="gross" id="kLos" hidden></button><button class="kreis glas" id="kWeg" aria-label="Zutaten und Filter zurücksetzen"><svg class="ic"><use href="#i-neustart"/></svg></button></div>
-  <button class="kreis" data-tab="rezepte" aria-label="Rezepte"><svg class="ic"><use href="#i-buch"/></svg></button>
-  <button class="kreis" data-tab="kochen" aria-label="Was koche ich?"><svg class="ic"><use href="#i-stern"/></svg></button>
-  <div class="raupe">
+  <div class="raupe" id="rFilter">
     <div class="haut" aria-hidden="true"><div class="hg"></div><svg class="hr"><path/></svg></div>
-    <div id="wagenMenue" role="group" aria-label="Einkaufswagen" inert>
+    <div class="menue" role="group" aria-label="Filter und Suche" inert><button class="perle" id="mFilter" data-tu="filter"></button></div>
+    <button class="kreis" id="rezepteKnopf" data-tab="rezepte" aria-label="Rezepte" aria-expanded="false"><svg class="ic"><use href="#i-buch"/></svg></button>
+  </div>
+  <button class="kreis" data-tab="kochen" aria-label="Was koche ich?"><svg class="ic"><use href="#i-stern"/></svg></button>
+  <div class="raupe" id="rWagen">
+    <div class="haut" aria-hidden="true"><div class="hg"></div><svg class="hr"><path/></svg></div>
+    <div class="menue" id="wagenMenue" role="group" aria-label="Einkaufswagen" inert>
       <button class="perle" id="mPon" aria-label="Einkaufswagen an Pon senden"><svg class="ic hin"><use href="#i-hin"/></svg><svg class="pon"><use href="#i-pon"/></svg></button>
       <button class="perle" id="mLeer" aria-label="Einkaufswagen leeren"><svg class="ic"><use href="#i-bombe"/></svg></button>
     </div>
@@ -413,9 +419,9 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 <dialog id="dEinlesen" class="seite" aria-labelledby="tEin"><div class="innen">
   <div class="bk"><span></span><b id="tEin" role="heading" aria-level="1">Einstellungen</b><span></span></div>
   <div class="rollt">
-  <h3>Bedienung mit einer Hand</h3>
-  <div class="seg" id="segHand" role="group" aria-label="Bedienung mit einer Hand"></div>
-  <p class="dazu">Suche und Filter schweben auf dieser Seite.</p>
+  <h3>Rezepte, Suche und Filter liegen</h3>
+  <div class="seg" id="segHand" role="group" aria-label="Rezepte, Suche und Filter liegen"></div>
+  <p class="dazu">Bei „Rechts“ ist die ganze Leiste gespiegelt, gut für die rechte Hand.</p>
   <h3>Rezepte</h3>
   <div class="hinweis" data-installieren hidden><b>Erst auf den Home-Bildschirm legen</b>Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Lies die Rezepte danach in der neuen App ein.</div>
   <label class="gross">Rezeptordner einlesen<input type="file" id="ordner" webkitdirectory multiple></label>
