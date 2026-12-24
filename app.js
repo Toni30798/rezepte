@@ -1343,12 +1343,13 @@ function wischbalken(k) {
   const r = k.rezept, huelle = el('div', { class: 'wz' }, k), wagenBild = ikon('korb');
   wagenBild.classList.add('kw'); k.append(el('span', { class: 'korbfeld' }, wagenBild)); zeigeKorb(k);
   let start = null, x = 0, zieht = false, klickWeg = 0, mass = null, lauf = 0;
-  // Teile des Balkens, aus denen das Symbol seinen Kreis ausstanzt. aussen: So weit weg ist es samt Kreis verschwunden
+  // Teile des Balkens, aus denen das Symbol seinen Kreis ausstanzt. links und rechts: So weit weg ist es samt Kreis verschwunden
   const messe = seite => {
-    const w = WISCHT[seite], feld = $$(w.feld, k)[0], f = feld.getBoundingClientRect(), mx = f.left + f.width / 2, my = f.top + f.height / 2;
-    mass = { seite, w, an: w.ist(r), symbol: $$(w.symbol, k)[0], aussen: f.width / 2 + 16, teile: (seite > 0 ? [...feld.children].filter(n => !n.matches(w.symbol)) : $$('b,.zt', k)).map(n => { const t = n.getBoundingClientRect(); return { n, mx: mx - t.left, my: my - t.top }; }) };
+    const w = WISCHT[seite], feld = $$(w.feld, k)[0], symbol = $$(w.symbol, k)[0], f = feld.getBoundingClientRect(), s = symbol.getBoundingClientRect(), mx = s.left + s.width / 2, my = f.top + f.height / 2;
+    mass = { seite, w, an: w.ist(r), symbol, links: f.left - mx - 16, rechts: f.right - mx + 16, teile: (seite > 0 ? [...feld.children].filter(n => !n.matches(w.symbol)) : $$('b,.zt', k)).map(n => { const t = n.getBoundingClientRect(); return { n, mx: mx - t.left, my: my - t.top }; }) };
   };
-  // weg: Abstand des Symbols von der Mitte seines Feldes
+  const herein = () => mass.seite > 0 ? mass.links : mass.rechts, hinaus = () => mass.seite > 0 ? mass.rechts : mass.links; // hier kommt es herein, dort geht es hinaus
+  // weg: Abstand des Symbols von seinem Platz
   const setzeWeg = weg => {
     k.classList.add(mass.w.zieht); mass.weg = weg; mass.symbol.style.translate = weg + 'px';
     for (const { n, mx, my } of mass.teile) n.style.webkitMask = n.style.mask = `radial-gradient(circle at ${(mx + weg).toFixed(1)}px ${my.toFixed(1)}px,transparent 14.5px,#000 15px)`;
@@ -1371,10 +1372,10 @@ function wischbalken(k) {
   });
   const setze = n => {
     x = n;
-    if (!n) { if (mass) setzeWeg(mass.an ? 0 : -mass.seite * mass.aussen); return; }
+    if (!n) { if (mass) setzeWeg(mass.an ? 0 : herein()); return; }
     if (mass?.seite !== Math.sign(n)) { fertig(); messe(Math.sign(n)); }
     const p = Math.min(1, Math.abs(n) / WISCHWEG);
-    setzeWeg(mass.seite * mass.aussen * (mass.an ? p : p - 1)); mass.symbol.classList.toggle('bereit', p === 1);
+    setzeWeg(mass.an ? hinaus() * p : herein() * (1 - p)); mass.symbol.classList.toggle('bereit', p === 1);
   };
   k.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button) return;
@@ -1398,10 +1399,10 @@ function wischbalken(k) {
     zieht = false; klickWeg = performance.now() + 400;
     const tu = e.type === 'pointerup' && Math.abs(x) >= WISCHWEG;
     x = 0; if (!mass) return;
-    const { an, seite, w, symbol, aussen } = mass; symbol.classList.remove('bereit');
+    const { an, seite, w, symbol } = mass; symbol.classList.remove('bereit');
     if (tu) w.setze(r, !an);
-    // weiter hinaus, zurück an den Rand oder an den Platz in der Mitte
-    const ziel = tu === an ? (tu ? seite * aussen : -seite * aussen) : 0;
+    // weiter hinaus, zurück an den Rand oder an seinen Platz
+    const ziel = tu === an ? (tu ? hinaus() : herein()) : 0;
     if (Math.abs(ziel - mass.weg) < 1) fertig(); else await gleite(ziel, 260);
     if (tu && an && seite > 0 && Z.tab === 'favoriten' && !istFavorit(r)) raus();
   };

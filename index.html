@@ -249,10 +249,10 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 /* Balken wischen: Der Balken bleibt stehen. Rechts herum wandert das Herz im kleinen Bild, links herum der Einkaufswagen im gleich großen Feld am rechten Rand (wischbalken) */
 .wz{position:relative;min-width:0}.wz>.kachel{width:100%;height:100%;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .korbfeld{position:absolute;right:7px;top:0;bottom:0;width:64px;overflow:hidden;pointer-events:none}
-.balken .kachel{display:grid;grid-template-columns:64px 1fr;column-gap:13px;align-items:center;border-radius:18px;padding:7px 56px 7px 7px;min-height:60px}
+.balken .kachel{display:grid;grid-template-columns:64px 1fr;column-gap:13px;align-items:center;border-radius:18px;padding:7px 42px 7px 7px;min-height:60px}
 .balken .kachel{overflow:hidden}
 /* Das Herz sitzt mitten im kleinen Bild, der Kreis darum ist aus dem Bild ausgestanzt */
-.balken .bild{position:relative}.balken :is(.fav,.kw){position:absolute;width:20px;height:20px;left:calc(50% - 10px);top:calc(50% - 9.500px);visibility:hidden;transition:scale .22s cubic-bezier(.3,1.9,.5,1)}.balken .bereit{scale:1.22}.balken .kw{color:var(--ja);top:calc(50% - 10px)}.balken :is(.herzan,.herzt) .fav,.balken :is(.korban,.korbt) .kw{visibility:visible}
+.balken .bild{position:relative}.balken :is(.fav,.kw){position:absolute;width:20px;height:20px;left:calc(50% - 10px);top:calc(50% - 9.500px);visibility:hidden;transition:scale .22s cubic-bezier(.3,1.9,.5,1)}.balken .bereit{scale:1.22}.balken .kw{color:var(--ja);left:auto;right:7px;top:calc(50% - 10px)}.balken :is(.herzan,.herzt) .fav,.balken :is(.korban,.korbt) .kw{visibility:visible}
 .balken .herzan:not(.herzt) .bild>:not(.fav){-webkit-mask:radial-gradient(circle at 50% 50%,transparent 14.500px,#000 15px);mask:radial-gradient(circle at 50% 50%,transparent 14.500px,#000 15px)}
 .balken .kachel .bild{grid-row:1/3;border-radius:10px}.balken .kachel b{align-self:end;margin:0;padding:0;font-size:16.500px;line-height:1.2}
 .balken .kachel .zt{align-self:start;margin:3px 0 0;padding:0;font-size:14px;gap:6px}.balken .zt .ern{width:20px;height:20px;padding:3.500px}
