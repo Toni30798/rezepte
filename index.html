@@ -284,6 +284,9 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 /* Die Leiste bleibt immer sichtbar: Einkaufswagen und Einstellungen sind ganze Seiten (.seite), Filter, Zutat und „Einkaufen“ im Rezept (.kurz) enden über der Leiste */
 .kurz,.seite{position:fixed;inset:0;margin:0 auto;height:auto}.kurz{z-index:22;max-height:none;top:calc(env(safe-area-inset-top) + 14px);bottom:calc(var(--unten) + var(--h) + 8px)}#dFilter{top:calc(env(safe-area-inset-top) + 6px)}#dZutat{z-index:24}
 #fensterGrund{position:fixed;inset:0;z-index:21;background:#14141866;opacity:var(--da,1);display:none}body:has(.kurz[open]:not(.seite)) #fensterGrund{display:block}body:has(#dZutat[open]) #fensterGrund{z-index:23}
+/* Hinter dem Filter verschwimmt die Liste wie bei der Suche */
+body:has(#dFilter[open]) #fensterGrund{background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);animation:grund .25s}@keyframes grund{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){#fensterGrund{animation:none!important}}
 /* Offener Filter: kleines Filterzeichen am Symbol „Rezepte“ */
 .eck{position:absolute;right:calc(50% - 21px);bottom:calc(50% - 20px);width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:var(--akf);color:#fff;transform:scale(0);transition:transform .25s cubic-bezier(.3,1.5,.5,1),opacity .2s!important}.eck .ic{width:13px;height:13px;stroke-width:2.8}body:has(#dFilter[open]) .eck{transform:none}
 #dEinkauf .innen{padding-bottom:14px}
@@ -485,7 +488,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.56</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.57</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
