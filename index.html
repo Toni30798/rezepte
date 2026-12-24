@@ -264,7 +264,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .meldung{min-height:1.4em;color:var(--le);margin:12px 4px}.meldung.fehler{color:var(--ak);font-weight:600}
 .status{color:var(--le);font-size:15px;display:grid;gap:3px;margin:4px}.status b{color:var(--tx);font-weight:600}
 .zahlen{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 6px}.zahlen[hidden]{display:none}.zahlen div{display:flex;flex-direction:column-reverse;align-items:center;min-width:0}.zahlen div+div{border-left:1px solid var(--li)}.zahlen dd{margin:0;font-size:30px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}.zahlen dt{color:var(--le);font-size:14px;margin-top:3px}
-.toast{position:fixed;z-index:32;left:50%;transform:translateX(-50%);bottom:calc(var(--unten) + var(--h) + 2*var(--k) + 26px);width:min(calc(100% - 36px),420px);background:var(--blatt);border:1px solid var(--li);border-radius:22px;padding:8px 10px 8px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 30px var(--schatten)}.toast button{color:var(--ak);font-weight:600;padding:12px}.toast span{flex:1}#toastWeg{color:var(--le);padding:10px;margin-left:-14px;display:grid}
+.toast{position:fixed;z-index:32;left:50%;transform:translateX(-50%);bottom:calc(var(--unten) + var(--h) + 2*var(--k) + 26px);width:min(calc(100% - 36px),420px);background:var(--blatt);border:1px solid var(--li);border-radius:22px;padding:8px 10px 8px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 30px var(--schatten)}.toast button{color:var(--ak);font-weight:600;padding:12px}
 #anzeige{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
 .wischt{will-change:transform}#anzeige.wischt{box-shadow:0 0 30px var(--schatten)}
 /* Übergang Kachel zu Rezept und Würfel-Moment, Bewegung in app.js (fliege, rolle) */
@@ -327,6 +327,11 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 .auswahl .symbole .geteilt .chip{flex-direction:row;justify-content:flex-start;gap:5px;min-height:0;border-radius:0;padding:0 9px 0 7px}
 .geteilt .ern{width:26px;height:16px}
 @media (max-width:350px){.auswahl .symbole .geteilt .chip{padding:0 4px 0 7px;gap:3px}.geteilt .ern{width:18px;height:11px}}
+/* Neue Version: die ganze Seite verschwimmt wie bei der Suche */
+#neu{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;touch-action:none;background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);animation:blendet .3s}#neu[hidden]{display:none}
+#neu img{width:92px;height:92px;border-radius:22px;box-shadow:0 10px 30px var(--schatten)}#neu h2{margin:24px 0 0;font-size:25px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+#neu p{margin:7px 0 26px;font-size:18px;color:var(--le)}#neu .gross{width:min(100%,330px);box-shadow:0 8px 24px var(--schatten)}
+@media (prefers-reduced-motion:reduce){#neu{animation:none}}
 </style>
 </head>
 <body>
@@ -446,7 +451,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   </div>
 </div>
 <div class="toast" id="geleertToast" hidden role="status"><span>Einkaufswagen geleert.</span><button id="wagenZurueck">Rückgängig</button></div>
-<div class="toast" id="toast" hidden role="status"><span>Neue Version bereit</span><button id="toastNeu">Neu laden</button><button id="toastWeg" aria-label="Später"><svg class="ic"><use href="#i-x"/></svg></button></div>
+<div id="neu" hidden role="dialog" aria-modal="true" aria-labelledby="neuTitel" aria-describedby="neuNr"><img src="icon.png" alt=""><h2 id="neuTitel">Neue Version verfügbar</h2><p id="neuNr"></p><button class="gross" id="neuLos">Jetzt neu laden</button></div>
 
 <dialog id="dFilter" class="auswahl kurz" aria-labelledby="tFilter"><div class="innen"><div class="griff"></div>
   <div class="bk"><span></span><b id="tFilter">Filter</b><span></span></div>
@@ -488,7 +493,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.58</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.59</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>

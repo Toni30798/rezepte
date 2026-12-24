@@ -1,4 +1,4 @@
-// Rezepte – Version 2.58
+// Rezepte – Version 2.59
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile } from './naehrwerte.js';
@@ -1205,6 +1205,7 @@ $('sucheWeg').addEventListener('click', e => { e.preventDefault(); $('suche').va
 const melde = (t, fehler = false) => { $('meldung').textContent = t; $('meldung').classList.toggle('fehler', fehler); };
 const zaehle = (neu, akt) => { $('zNeu').textContent = neu; $('zAkt').textContent = akt; };
 const gleicherInhalt = (a, b) => { if (a?.byteLength !== b.byteLength) return false; const x = new Uint8Array(a), y = new Uint8Array(b); return x.every((w, i) => w === y[i]); };
+let liest = false; // solange wartet der Hinweis auf eine neue Version
 async function einlesen(dateien, ordner) {
   const pdfs = dateien.filter(f => /\.pdf$/i.test(f.name) && !f.name.startsWith('.'));
   if (!pdfs.length) return melde(dateien.length ? 'In der Auswahl war kein PDF.' : 'Es wurde nichts ausgewählt.', true);
@@ -1233,8 +1234,9 @@ async function einlesen(dateien, ordner) {
 $('mOrdner').addEventListener('click', () => { menueOffen(null); $('ordner').click(); });
 for (const id of ['ordner', 'dateien']) $(id).addEventListener('change', async e => {
   const f = [...e.target.files]; if (f.length && Z.tab !== 'einst') geheZu('einst');
+  liest = true;
   try { await einlesen(f, id === 'ordner'); } catch (x) { console.error(x); melde('Speichern hat nicht geklappt: ' + (x?.message || x), true); }
-  e.target.value = '';
+  liest = false; e.target.value = '';
 });
 async function lade() {
   R = (await alle()).map(modell);
@@ -2134,11 +2136,22 @@ lade().then(ergaenze).catch(e => { console.error(e); zeichne(); melde('Der Speic
 
 if ('serviceWorker' in navigator && isSecureContext) {
   const hatteAlte = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hatteAlte) $('toast').hidden = false; });
-  $('toastNeu').addEventListener('click', () => location.reload());
-  $('toastWeg').addEventListener('click', () => { $('toast').hidden = true; }); // beim nächsten Start gilt sie ohnehin
-  // Nach einer neuen Version sehen: beim Zurückholen der App und alle 30 Minuten, solange sie offen ist.
-  // Es erscheint nur der Hinweis, neu geladen wird erst beim Antippen
+  // Die neue Version meldet sich über die ganze Seite. Nicht beim Kochen, Suchen, Filtern oder Einlesen: dann wartet sie, bis das vorbei ist
+  const stoert = () => liest || !$('anzeige').hidden || suchtGerade() || !!menue || !!$$('dialog[open]:not(.seite)').length;
+  let uhr = 0;
+  const zeigeNeu = async () => {
+    if (document.hidden || stoert() || !$('neu').hidden) return;
+    clearInterval(uhr);
+    const teile = n => n.replace('rezepte-tool-', '').split('-').map(Number);
+    const [nr] = (await caches.keys()).filter(n => n.startsWith('rezepte-tool-')).map(teile).sort((x, y) => y[0] - x[0] || y[1] - x[1]);
+    $('neuNr').textContent = nr ? 'Version ' + nr.join('.') : '';
+    $('neu').hidden = false; document.activeElement?.blur();
+    for (const x of document.body.children) if (x !== $('neu')) x.inert = true;
+    $('neuLos').focus({ preventScroll: true });
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hatteAlte) return; clearInterval(uhr); uhr = setInterval(zeigeNeu, 1000); zeigeNeu(); });
+  $('neuLos').addEventListener('click', () => location.reload());
+  // Nach einer neuen Version sehen: beim Zurückholen der App und alle 30 Minuten, solange sie offen ist. Neu geladen wird erst beim Antippen
   let geprueft = Date.now();
   const pruefeVersion = () => {
     if (document.hidden || !navigator.onLine || Date.now() - geprueft < 60e3) return;
