@@ -94,7 +94,8 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 #teilListe{padding:5px 16px;margin:0}.dazu{color:var(--le);font-size:15px;margin:calc(6px + var(--d)*8px) 6px 0}
 .teile{display:grid;gap:calc(6px + var(--d)*6px);margin-bottom:0}.teil .bild{max-height:calc(56px + var(--d)*260px)}
 .teil{position:relative;background:var(--fl);border:1px solid var(--rand);border-radius:24px}
-.teil .auf{display:grid;grid-template-columns:minmax(0,40%) 1fr;gap:14px;align-items:center;width:100%;padding:9px}
+.summe{margin:calc(6px + var(--d)*10px) 0 0;color:inherit;border:1.500px solid color-mix(in srgb,var(--ak) 45%,transparent);background:var(--box)}.summe small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.summe .auf>div:last-child{min-width:0}.summe b{font-size:23px!important}.werte{display:grid;gap:1px;margin-top:4px;font-size:14px}.werte span{display:flex;align-items:center;gap:7px;color:var(--le);white-space:nowrap}.werte i{width:10px;height:10px;flex:none;border-radius:50%;box-shadow:0 0 0 .7px #8886}.werte em{margin-left:auto;padding-right:6px;font-style:normal;font-weight:600;color:var(--tx)}
+.teil .auf{display:grid;grid-template-columns:calc(26% + var(--d)*14%) 1fr;gap:14px;align-items:center;width:100%;padding:calc(5px + var(--d)*4px) 9px}
 .teil small{display:block;color:var(--ak);font-size:13px;font-weight:600}.teil b{display:block;font-size:17.500px;font-weight:600;line-height:1.2;margin-top:2px;overflow-wrap:anywhere}
 .teil .zt{display:flex;align-items:center;gap:7px;margin-top:6px;color:var(--le);font-size:14px}
 .teil:has(.tausch) .auf>div:last-child{padding-right:46px}
@@ -106,7 +107,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 #suchleiste{position:fixed;z-index:31;left:50%;width:min(calc(100% - 24px),420px);bottom:calc(var(--unten) + var(--h) + 8px);height:var(--k);padding:0 6px;display:flex;pointer-events:none;transform:translate(-50%,var(--y,0px));opacity:var(--sicht,0)}#suchleiste>*{pointer-events:auto}
 .suchend #suchleiste{opacity:1;transform:translate(-50%,0);transition:transform .28s cubic-bezier(.2,.8,.2,1)}.suchend #suchleiste.tastatur{transform:translate(-50%,calc(var(--unten) + var(--h) - var(--tast)))}
 body:not(.suchend) .haupt.glas{background:none;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-#kFrei{transition:opacity .2s,visibility 0s}body:has(#anzeige:not([hidden],.schliesst),#dZutat[open]) #kFrei{opacity:0;visibility:hidden}
+#kFrei{transition:opacity .2s,visibility 0s}body:has(#anzeige:not([hidden],.schliesst),#dZutat[open],#dEinkauf[open]) #kFrei{opacity:0;visibility:hidden}
 body:has(:is(#rWagen,#rEinst).aktiv) #suchleiste>*{opacity:.45;pointer-events:none}
 /* Gewählte Filter: Die innere Raupenpille geht am Filterknopf nach rechts über und schließt die Tags ein. Länge, Höhe und Verschiebung setzt app.js */
 .rohr{position:absolute;left:calc(var(--k)/2);bottom:calc(var(--k)/2 - 22px);height:44px;padding:0 0 0 calc(var(--k)/2 + 2px);display:flex;visibility:hidden}
@@ -220,15 +221,17 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 .vorschlaege{display:none}
 /* Dichte: app.js (verteile) misst den Platz auf dem Bildschirm und setzt --d: 0 ganz eng, 1 normal, darüber luftiger. Alle Höhen und Abstände hängen daran */
 main:has(#s-kochen:not([hidden])){padding-bottom:calc(var(--unten) + var(--h) + var(--k) + 20px)}
-@media (max-width:350px){.teil .auf{grid-template-columns:62px 1fr;gap:10px;padding:calc(3px + var(--d)*6px) 6px}.teil small{font-size:12px;line-height:1.25}.teil b{font-size:15.500px;line-height:1.15;margin-top:1px}.teil .zt{margin-top:2px;font-size:13px;gap:5px}.teil .zt .ern{width:19px;height:19px;padding:3.500px}.teil:has(.tausch) .auf>div:last-child{padding-right:42px}}
+@media (max-height:700px) and (orientation:portrait){.teile .teil b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}}
+@media (max-width:350px){.summe b{font-size:18px!important}.werte{font-size:12.500px;gap:0;margin-top:0;line-height:1.25}.werte i{width:8px;height:8px}.werte span{gap:5px}.teil .auf{grid-template-columns:62px 1fr;gap:10px;padding:calc(3px + var(--d)*6px) 6px}.teil small{font-size:12px;line-height:1.25}.teil b{font-size:15.500px;line-height:1.15;margin-top:1px}.teil .zt{margin-top:2px;font-size:13px;gap:5px}.teil .zt .ern{width:19px;height:19px;padding:3.500px}.teil:has(.tausch) .auf>div:last-child{padding-right:42px}}
 /* iPad quer: Kacheln über die ganze Breite, Filter links und Zutaten rechts. iPhone bleibt unberührt */
 @media (orientation:landscape) and (min-width:900px) and (min-height:600px){
 main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-right:max(32px,env(safe-area-inset-right))}
 #s-kochen{max-width:1100px;margin:0 auto}#s-kochen:not(.breit) #vorschlag{max-width:760px;margin:0 auto}
 #fragen{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;gap:0 14px}#fragen>:is(.kopf,.seg){grid-column:1/-1}#kArt{width:460px}
 .teile{grid-template-columns:repeat(3,1fr);gap:20px}.teil{border-radius:28px;display:flex;flex-direction:column}
-.teil .auf{display:block;padding:12px 12px 16px;flex:1}.teil .bild{border-radius:18px}.teil .auf>div:last-child{padding:16px 5px 0!important}
+.teil .auf{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:12px 12px 16px;flex:1}.teil .bild{border-radius:18px}.teil .auf>div:last-child{padding:16px 5px 0!important}
 .teil small{font-size:15px}.teil b{font-size:21px}.teil .zt{font-size:16.500px;gap:9px}.teil .zt .ern{width:28px;height:28px;padding:5.500px}
+.summe .auf{display:grid;align-items:center;grid-template-columns:calc(120px + var(--d)*70px) 1fr;gap:22px;padding:12px}.summe .auf>div:last-child{padding:0 14px 0 0!important}.summe b{font-size:28px!important}.werte{grid-template-columns:repeat(3,auto);gap:36px;margin-top:8px;font-size:17px;justify-content:start}.werte em{margin-left:4px;padding:0}.werte i{width:13px;height:13px}
 .tausch{position:static;margin:0 12px 12px;width:auto;height:48px;border-radius:24px}.tausch span{display:inline}
 #segGang{max-width:560px}
 .raster{gap:20px;grid-template-columns:repeat(4,1fr)}
@@ -493,7 +496,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.59</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.60</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>

@@ -301,3 +301,23 @@ export function anteile(d) {
   const oben = teile(makro.map((g, i) => g * [4, 4, 9][i])), unten = teile(herkunft); // oben nach Kalorien, unten nach Gewicht
   return oben ? { oben, unten } : null;
 }
+
+// Nährwerte für eine Portion. Angaben der Karte gehen vor, nur was fehlt, wird geschätzt.
+// kcalCa und makroCa sagen, ob geschätzt wurde. null: nichts bekannt
+export function proPortion(d) {
+  const zahl = v => Number.isFinite(v) && v >= 0 ? v : null;
+  const { makro, herkunft } = schaetze(d), kcalVon = m => m[0] * 4 + m[1] * 4 + m[2] * 9, ganz = kcalVon(makro);
+  const karte = [d?.eiweiss_portion, d?.kohlenhydrate_portion, d?.fett_portion].map(zahl), alle = karte.every(x => x !== null) && karte.some(Boolean);
+  const kcal = zahl(d?.kcal_portion) || zahl(d?.kcal_berechnet) || (alle ? kcalVon(karte) : null);
+  if (!alle && !ganz) return null;
+  // „ca. 4“ sind 4, „2-3“ sind 2,5 Portionen. Ohne Zahl gelten 4, wie auf den meisten Karten
+  const m = String(d?.portionen ?? '').replace(/,/g, '.').match(/(\d+(?:\.\d+)?)(?:\s*(?:-|–|bis)\s*(\d+(?:\.\d+)?))?/), portionen = m && (m[2] ? (+m[1] + +m[2]) / 2 : +m[1]) || 4;
+  // Sind die Kalorien bekannt, wird die Schätzung darauf angepasst, ein bekannter Wert bleibt dabei stehen
+  let je = alle ? karte : makro.map(g => g / portionen);
+  if (!alle) {
+    const fest = karte.map((g, i) => g === null ? 0 : g * [4, 4, 9][i]).reduce((x, y) => x + y), offen = kcalVon(je.map((g, i) => karte[i] === null ? g : 0));
+    const faktor = kcal && offen ? Math.max(0, kcal - fest) / offen : 1;
+    je = je.map((g, i) => karte[i] ?? g * faktor);
+  }
+  return { kcal: kcal ?? kcalVon(je), makro: je, herkunft: herkunft.map(g => g / portionen), kcalCa: kcal === null, makroCa: !alle };
+}
