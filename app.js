@@ -1,4 +1,4 @@
-// Rezepte – Version 2.39
+// Rezepte – Version 2.40
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -316,7 +316,7 @@ function leer() {
 function zeigeKacheln(id, l) { auge.disconnect(); $(id).className = l.length ? 'raster' + (Z.balken ? ' balken' : '') : ''; $(id).replaceChildren(...(l.length ? l.map(kachel) : [leer()])); }
 // Gewählte Filter: Antippen wählt ab
 function filterMarken() {
-  const marke = (t, weg) => el('button', { class: 'marke', 'aria-label': `${t} entfernen`, klick: () => { weg(); zeichne(); } }, el('span', { text: t }));
+  const marke = (t, weg) => el('button', { class: 'marke', 'aria-label': `${t} entfernen`, klick: () => entferneFilter(weg) }, el('span', { text: t }));
   return [
     ...[...F.ern].map(e => marke(kurz(e), () => F.ern.delete(e))),
     ...(F.protein ? [marke(PROTEIN, () => { F.protein = false; })] : []),
@@ -351,15 +351,16 @@ function zeichne() {
   if ($('dFilter').open) zeichneFilter();
 }
 const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.von = F.zeit = null; F.mit = []; F.ohne = []; geleert = {}; zeichne(); };
-// Zurücksetzen außerhalb des Filterfensters: danach steht 6 Sekunden lang ein Pfeil zum Wiederherstellen am Filterknopf
+// Zurücksetzen oder den letzten Tag antippen, außerhalb des Filterfensters: danach steht 6 Sekunden lang ein Pfeil zum Wiederherstellen am Filterknopf
 // phase: weg (Tags fahren ein), da (Pfeil steht), ab (Pfeil fährt ein)
 const RUECK = { stand: null, phase: '', uhr: 0 };
-function filterZuruecksetzen(auchGang) {
+function entferneFilter(weg) {
   if (!filterZahl()) return;
   const stand = { gang: new Set(Z.gang), f: { ...F, ern: new Set(F.ern), zub: new Set(F.zub), mit: [...F.mit], ohne: [...F.ohne] } };
-  clearTimeout(RUECK.uhr); auchGang ? allesWeg() : filterWeg();
-  RUECK.stand = stand; RUECK.phase = 'weg'; stupse();
+  clearTimeout(RUECK.uhr); weg(); zeichne();
+  if (!filterZahl()) { RUECK.stand = stand; RUECK.phase = 'weg'; stupse(); }
 }
+const filterZuruecksetzen = auchGang => entferneFilter(auchGang ? allesWeg : filterWeg);
 function filterHolen() {
   const { stand } = RUECK; if (!stand) return;
   clearTimeout(RUECK.uhr); RUECK.stand = null; Object.assign(F, stand.f); Z.gang = stand.gang; zeichne();
