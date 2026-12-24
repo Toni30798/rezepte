@@ -82,7 +82,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .vor h2{margin:22px 8px 3px}.vor p{display:flex;gap:6px;align-items:center;color:var(--le);margin:0 8px 12px}.vor p .ic{width:18px;height:18px}
 .hab{display:flex;gap:12px;align-items:center;border-top:1px solid var(--li);margin:0 8px;padding:11px 0;font-weight:600}.hab span{display:block;font-weight:400;color:var(--le);font-size:14.500px}.hab .ic{color:var(--ak);width:20px;height:20px;stroke-width:2.600}.hab.ja .ic{color:var(--ja)}
 /* 3 in 1 */
-#kArt{margin-bottom:calc(6px + var(--d)*6px)}#kArt button{flex:1 1 0;min-height:calc(28px + var(--d)*10px)}#fragen .kopf{min-height:calc(30px + var(--d)*18px);margin-bottom:calc(4px + var(--d)*6px)}#fragen h1{font-size:min(36px,calc(25px + var(--d)*8px))}#kWeg{color:var(--ak);width:min(48px,calc(30px + var(--d)*14px));height:min(48px,calc(30px + var(--d)*14px))}#fragen>.box:last-child{margin-bottom:0}
+#kArt{margin-bottom:calc(6px + var(--d)*6px)}#kArt button{flex:1 1 0;min-height:calc(28px + var(--d)*10px)}#fragen .kopf{min-height:calc(30px + var(--d)*18px);margin-bottom:calc(4px + var(--d)*6px)}#fragen h1{font-size:min(36px,calc(25px + var(--d)*8px))}#kWeg{width:62px;height:62px;color:var(--ak)}#kWeg .ic{width:25px;height:25px}#kWeg[disabled]{color:var(--le)}#kWeg[disabled] .ic{opacity:.45}#kLos[hidden]~#kWeg{display:none}#fragen>.box:last-child{margin-bottom:0}
 .teil.fehlt .auf{flex:none}.teil.fehlt{border-style:dashed;border-color:var(--le)}.teil.fehlt b{font-weight:500}.teil.fehlt .zt{color:var(--ak);font-weight:600}
 .bild.ohne .ern{width:44px;height:44px}
 .ern.kohlenhydrate{color:var(--e2)}.ern.beilage{color:var(--z1)}.ern.proteinquelle{color:var(--e3)}
@@ -177,7 +177,6 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 .skala{position:relative;height:25px;margin:0 14px;color:var(--le);font-size:12px;font-variant-numeric:tabular-nums;pointer-events:none}
 .skala span{position:absolute;top:8px;transform:translateX(-50%);white-space:nowrap}
 .skala span::before{content:"";position:absolute;left:50%;top:-7px;width:1.500px;height:6px;border-radius:1px;background:currentColor;opacity:.45}
-.skala span:last-child{transform:translateX(-40%)}.skala span:last-child::before{left:40%}
 .skala .an{color:var(--ak);font-weight:700}.skala .an::before{opacity:1}
 .regler{position:relative}.regler input{position:absolute;left:0;top:0;width:100%;height:28px;margin:0;opacity:0;pointer-events:none}
 .strecke{position:relative;height:30px;margin:0 14px}
@@ -265,6 +264,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-such" viewBox="0 0 24 24"><path d="M10.5 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13ZM15.500 15.500 20 20"/></symbol>
+<symbol id="i-neustart" viewBox="0 0 24 24"><path d="M4.500 11a7.600 7.600 0 1 1 1.600 5.500M4.500 5.500V11H10"/></symbol>
 <symbol id="i-neu" viewBox="0 0 24 24"><path d="M19.500 11a7.600 7.600 0 1 0-1.600 5.500M19.500 5.500V11H14"/></symbol>
 <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4.500 7.500h15M7.500 12h9M10.500 16.500h3"/></symbol>
 <symbol id="i-bombe" viewBox="0 0 24 24"><circle cx="10" cy="14.500" r="6.700" fill="currentColor"/><path d="M13.600 7.400l1.500-1.500 3.500 3.500-1.500 1.500z" fill="currentColor"/><path d="M17 7.500c.4-2 1.700-2.700 3-2.300M21.500 2.200v.1M22.700 5.900v.1M18.600 2.400v.1" stroke-width="1.700"/></symbol>
@@ -307,12 +307,12 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 </section>
 <section id="s-kochen" hidden>
   <div id="fragen" class="auswahl">
-    <div class="kopf"><h1>Was koche ich?</h1><button class="rund" id="kWeg" hidden aria-label="Auswahl zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button></div>
+    <div class="kopf"><h1>Was koche ich?</h1></div>
     <div class="seg" id="kArt" role="group" aria-label="Ein Gericht oder 3 in 1"></div>
     <div class="box">
     <div class="fr"><b>Gang</b><div class="reihe fuenf" id="kGang" role="group" aria-label="Gang"></div></div>
     <div class="fr"><b>Ernährung</b><div class="reihe symbole" id="kErn" role="group" aria-label="Ernährung"></div></div>
-    <div class="fr"><b>Zeit gesamt<output id="kZeitWert" for="kVon kBis"></output></b><div class="regler" id="kRegler"><div class="strecke"><i></i><span class="zg von" aria-hidden="true"><svg class="ic"><use href="#i-links"/></svg></span><span class="zg bis" aria-hidden="true"><svg class="ic"><use href="#i-vor"/></svg></span></div><input type="range" id="kVon" min="0" max="90" step="10" aria-label="Zeit von"><input type="range" id="kBis" min="10" max="100" step="10" aria-label="Zeit bis"><div class="skala" id="kSkala" aria-hidden="true"></div></div></div>
+    <div class="fr"><b>Zeit gesamt (min)<output id="kZeitWert" for="kVon kBis"></output></b><div class="regler" id="kRegler"><div class="strecke"><i></i><span class="zg von" aria-hidden="true"><svg class="ic"><use href="#i-links"/></svg></span><span class="zg bis" aria-hidden="true"><svg class="ic"><use href="#i-vor"/></svg></span></div><input type="range" id="kVon" min="0" max="90" step="10" aria-label="Zeit von"><input type="range" id="kBis" min="10" max="100" step="10" aria-label="Zeit bis"><div class="skala" id="kSkala" aria-hidden="true"></div></div></div>
     <div class="fr"><b>Zubereitung</b><div class="reihe symbole" id="kZub" role="group" aria-label="Zubereitung"></div></div>
   </div>
   <div class="box">
@@ -345,6 +345,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
     <button class="rund an" id="sLos" aria-label="Suchen"><svg class="ic"><use href="#i-such"/></svg></button>
   </div>
   <button class="gross" id="kLos" hidden></button>
+  <button class="rund glas" id="kWeg" aria-label="Zutaten und Filter zurücksetzen"><svg class="ic"><use href="#i-neustart"/></svg></button>
 </div>
 <div class="toast" id="toast" hidden role="status"><span>Neue Version ist bereit.</span><button id="toastNeu">Neu laden</button></div>
 
@@ -353,7 +354,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <div class="box">
     <div class="fr"><b>Gang</b><div class="reihe fuenf" id="fGang" role="group" aria-label="Gang"></div></div>
     <div class="fr"><b>Ernährung</b><div class="reihe symbole" id="fErn" role="group" aria-label="Ernährung"></div></div>
-    <div class="fr"><b>Zeit gesamt<output id="fZeitWert" for="fVon fBis"></output></b><div class="regler" id="fRegler"><div class="strecke"><i></i><span class="zg von" aria-hidden="true"><svg class="ic"><use href="#i-links"/></svg></span><span class="zg bis" aria-hidden="true"><svg class="ic"><use href="#i-vor"/></svg></span></div><input type="range" id="fVon" min="0" max="90" step="10" aria-label="Zeit von"><input type="range" id="fBis" min="10" max="100" step="10" aria-label="Zeit bis"><div class="skala" id="fSkala" aria-hidden="true"></div></div></div>
+    <div class="fr"><b>Zeit gesamt (min)<output id="fZeitWert" for="fVon fBis"></output></b><div class="regler" id="fRegler"><div class="strecke"><i></i><span class="zg von" aria-hidden="true"><svg class="ic"><use href="#i-links"/></svg></span><span class="zg bis" aria-hidden="true"><svg class="ic"><use href="#i-vor"/></svg></span></div><input type="range" id="fVon" min="0" max="90" step="10" aria-label="Zeit von"><input type="range" id="fBis" min="10" max="100" step="10" aria-label="Zeit bis"><div class="skala" id="fSkala" aria-hidden="true"></div></div></div>
     <div class="fr"><b>Zubereitung</b><div class="reihe symbole" id="fZub" role="group" aria-label="Zubereitung"></div></div>
   </div>
   <div class="box">
@@ -388,7 +389,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.37</div></div><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.38</div></div><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
 </div></dialog>
 
 <dialog id="dEinkauf" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
