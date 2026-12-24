@@ -1,4 +1,4 @@
-// Rezepte – Version 2.57
+// Rezepte – Version 2.58
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile } from './naehrwerte.js';
@@ -2136,6 +2136,18 @@ if ('serviceWorker' in navigator && isSecureContext) {
   const hatteAlte = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hatteAlte) $('toast').hidden = false; });
   $('toastNeu').addEventListener('click', () => location.reload());
+  $('toastWeg').addEventListener('click', () => { $('toast').hidden = true; }); // beim nächsten Start gilt sie ohnehin
+  // Nach einer neuen Version sehen: beim Zurückholen der App und alle 30 Minuten, solange sie offen ist.
+  // Es erscheint nur der Hinweis, neu geladen wird erst beim Antippen
+  let geprueft = Date.now();
+  const pruefeVersion = () => {
+    if (document.hidden || !navigator.onLine || Date.now() - geprueft < 60e3) return;
+    geprueft = Date.now();
+    navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {}); // ohne Netz beim nächsten Mal
+  };
+  document.addEventListener('visibilitychange', pruefeVersion);
+  addEventListener('pageshow', pruefeVersion);
+  setInterval(pruefeVersion, 30 * 60e3);
   navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready)
     .then(() => { $('stOffline').textContent = 'bereit'; })
     .catch(e => { console.error(e); $('stOffline').textContent = navigator.onLine ? 'hat nicht geklappt' : 'nicht bereit, einmal mit Internet öffnen'; });
