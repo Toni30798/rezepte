@@ -1,4 +1,4 @@
-// Rezepte – Version 2.47
+// Rezepte – Version 2.48
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -1336,9 +1336,15 @@ const WISCHWEG = 120; // ab hier löst das Loslassen aus
 // Hinaus geht es in Wischrichtung: unter das andere Symbol, oder ganz weg, wenn dort keins ist.
 // Plätze vom rechten Rand: Herz PLATZ, Einkaufswagen PLATZ + ABSTAND (Mitte des Symbols, passend zu .fav und .kw). Links endet das Feld weich
 const FELD = 96, PLATZ = 26, ABSTAND = 26;
+// Umriss der Symbole als Maske: überall sichtbar, nur nicht innerhalb der Außenform. Der Einkaufswagen gilt dabei als ausgefüllt, auch zwischen den Rädern.
+// Gleiche Formen wie i-korb und i-herz, 24 Einheiten = 20 Bildpunkte. Das Bild ist breit genug für den ganzen Weg
+const UMRISS = Object.fromEntries(Object.entries({
+  '.kw': 'M3 4.5h2.3l2.3 10.700h10l2.100-7.700H6M6 7.500 7.600 15.200 9 19h7.500l1.100-3.800 2.100-7.700ZM7.700 19a1.300 1.300 0 1 0 2.600 0a1.300 1.300 0 1 0-2.600 0M15.200 19a1.300 1.300 0 1 0 2.600 0a1.300 1.300 0 1 0-2.600 0',
+  '.fav': 'M12 19.800C6.500 16 3.500 12.800 3.500 9.100A4.600 4.600 0 0 1 8.100 4.500c1.600 0 3 .8 3.900 2.100.9-1.300 2.300-2.100 3.900-2.100a4.600 4.600 0 0 1 4.600 4.600c0 3.700-3 6.900-8.500 10.700Z',
+}).map(([symbol, d]) => [symbol, `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="20" viewBox="-120 0 264 24"><mask id="m" maskUnits="userSpaceOnUse" x="-120" y="0" width="264" height="24"><path fill="#fff" d="M-120 0h264v24h-264z"/><path d="${d}" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></mask><path mask="url(#m)" d="M-120 0h264v24h-264z"/></svg>`)}")`]));
 const WISCHT = {
-  1: { symbol: '.kw', zieht: 'korbt', ist: r => imWagenIst(r), setze: r => setzeWagen(wagen().filter(x => x !== r)), zeige: zeigeKorb, herein: PLATZ + ABSTAND - FELD - 10, weg: PLATZ + ABSTAND + 12 },
-  [-1]: { symbol: '.fav', zieht: 'herzt', ist: istFavorit, setze: setzeFavorit, zeige: zeigeHerz, herein: PLATZ + 12, weg: PLATZ - FELD - 10 },
+  1: { symbol: '.kw', zieht: 'korbt', ist: r => imWagenIst(r), setze: r => setzeWagen(wagen().filter(x => x !== r)), zeige: zeigeKorb, klein: .5, herein: PLATZ + ABSTAND - FELD - 10, weg: PLATZ + ABSTAND + 12 },
+  [-1]: { symbol: '.fav', zieht: 'herzt', ist: istFavorit, setze: setzeFavorit, zeige: zeigeHerz, klein: .58, herein: PLATZ + 12, weg: PLATZ - FELD - 10 },
 };
 function wischbalken(k) {
   const r = k.rezept, huelle = el('div', { class: 'wz' }, k), wagenBild = ikon('korb'), herz = ikon('herz');
@@ -1346,18 +1352,24 @@ function wischbalken(k) {
   let start = null, x = 0, zieht = false, klickWeg = 0, mass = null, lauf = 0;
   const messe = seite => {
     const w = WISCHT[seite], g = WISCHT[-seite], anderes = g.ist(r) ? $$(g.symbol, k)[0] : null;
-    mass = { seite, w, an: w.ist(r), symbol: $$(w.symbol, k)[0], anderes, herein: w.herein, hinaus: anderes ? seite * ABSTAND : w.weg };
+    // Nur beim Hinausgehen liegt es unter dem anderen
+    const drunter = w.ist(r) && anderes;
+    mass = { seite, w, an: w.ist(r), symbol: $$(w.symbol, k)[0], anderes, umriss: drunter ? UMRISS[g.symbol] : '', herein: w.herein, hinaus: anderes ? seite * ABSTAND : w.weg };
   };
-  // weg: Abstand des Symbols von seinem Platz. Sitzt nebenan das andere Symbol, verdeckt dessen Kreis es
+  // weg: Abstand des Symbols von seinem Platz. Unter dem anderen ist nur zu sehen, was über dessen Außenform hinausragt.
+  // Dabei wird es etwas kleiner, damit am Ende nichts mehr hervorschaut
   const setzeWeg = weg => {
-    const { w, symbol, anderes, seite } = mass;
-    k.classList.add(w.zieht); mass.weg = weg; symbol.style.translate = weg + 'px';
-    symbol.style.webkitMask = symbol.style.mask = anderes ? `radial-gradient(circle at ${(10 + seite * ABSTAND - weg).toFixed(1)}px 10px,transparent 14px,#000 14.6px)` : '';
+    const { w, symbol, umriss, seite } = mass, s = symbol.style;
+    k.classList.add(w.zieht); mass.weg = weg; s.translate = weg + 'px';
+    if (!umriss) return;
+    const g = 1 - (1 - w.klein) * Math.min(1, Math.abs(weg) / ABSTAND) ** 2;
+    s.transition = 'none'; s.scale = g; s.webkitMaskImage = s.maskImage = umriss; s.webkitMaskRepeat = s.maskRepeat = 'no-repeat';
+    s.webkitMaskSize = s.maskSize = `${220 / g}px ${20 / g}px`; s.webkitMaskPosition = s.maskPosition = `${10 + (seite * ABSTAND - weg - 110) / g}px ${10 - 10 / g}px`;
   };
   const fertig = () => {
     lauf++; if (!mass) return;
     const { w, symbol } = mass; mass = null;
-    symbol.style.translate = symbol.style.webkitMask = symbol.style.mask = ''; symbol.classList.remove('bereit'); k.classList.remove(w.zieht); w.zeige(k);
+    symbol.removeAttribute('style'); symbol.classList.remove('bereit'); k.classList.remove(w.zieht); w.zeige(k);
   };
   const gleite = (ziel, ms) => new Promise(ok => {
     const nr = ++lauf, von = mass.weg, t0 = performance.now();
