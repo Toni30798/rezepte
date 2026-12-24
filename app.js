@@ -313,13 +313,14 @@ function zeigeHerz(k) {
   const an = istFavorit(k.rezept); k.classList.toggle('herzan', an);
   $$('.fav', k)[0]?.remove();
   if (!an && !Z.balken) return;
-  const h = ikon('herz'); h.classList.add('fav'); k.append(h);
+  const h = ikon('herz'); h.classList.add('fav'); (Z.balken ? $$('.bild', k)[0] : k).append(h);
   if (an) { h.setAttribute('role', 'img'); h.setAttribute('aria-label', 'Favorit'); h.removeAttribute('aria-hidden'); }
 }
 // Kopie des kleinen Bildes für den Übergang zum Rezept. Kreis und Herz wachsen mit
 function bildKopie(original) {
   const n = original.cloneNode(true), { width: w, height: h } = original.getBoundingClientRect();
   if (!original.closest('.balken .herzan')) return n;
+  $$('.fav', n)[0]?.remove();
   const m = `radial-gradient(ellipse ${1500 / w}% ${1500 / h}% at 50% 50%,transparent 97%,#000)`;
   for (const t of n.children) t.style.webkitMask = t.style.mask = m;
   const herz = ikon('herz'); herz.style.cssText = `position:absolute;left:50%;top:50%;width:${2000 / w}%;height:auto;transform:translate(-50%,-48%);color:var(--kir);fill:currentColor`;
@@ -1325,25 +1326,25 @@ function wischbar(zug, knopf, tu) {
   knopf.addEventListener('click', () => { gewischt = null; tu(); });
 }
 // Balken in Rezepte und Favoriten. Nach rechts: Der Balken bleibt stehen, das Herz kommt von links und landet im kleinen Bild.
-// Ist es schon da, geht es nach rechts hinaus. Ganz nach links: „Einkaufen“ zu diesem Rezept
+// Ist es schon da, geht es nach rechts hinaus. Zu sehen ist es nur im kleinen Bild, dessen Rand ist die Grenze. Ganz nach links: „Einkaufen“ zu diesem Rezept
 const WISCHWEG = 120; // ab hier löst das Loslassen aus
 function wischbalken(k) {
   const r = k.rezept, wagenBild = el('div', { class: 'hinter korb', 'aria-hidden': 'true' }, el('span', {}, ikon('korb')));
   const huelle = el('div', { class: 'wz' }, wagenBild, k);
   let start = null, x = 0, zieht = false, klickWeg = 0, mass = null, lauf = 0;
-  // Lage des Herzens und der Teile, aus denen es seinen Kreis ausstanzt
+  // Teile des kleinen Bildes, aus denen das Herz seinen Kreis ausstanzt. aussen: So weit weg ist es samt Kreis verschwunden
   const messe = () => {
-    const q = k.getBoundingClientRect(), b = $$('.bild', k)[0].getBoundingClientRect(), mx = b.left + b.width / 2 - q.left;
-    mass = { an: istFavorit(r), mx, my: b.top + b.height / 2 - q.top, breite: q.width, teile: $$('.bild>*,b,.zt', k).map(n => { const t = n.getBoundingClientRect(); return { n, l: t.left - q.left, o: t.top - q.top }; }) };
+    const b = $$('.bild', k)[0], { width: w, height: h } = b.getBoundingClientRect();
+    mass = { an: istFavorit(r), mx: w / 2, my: h / 2, aussen: w / 2 + 16, teile: [...b.children].filter(n => !n.classList.contains('fav')) };
   };
-  // weg: Abstand des Herzens von seinem Platz im Bild
+  // weg: Abstand des Herzens von der Mitte des Bildes
   const setzeHerz = weg => {
     k.classList.add('herzt'); mass.weg = weg; $$('.fav', k)[0].style.translate = weg + 'px';
-    for (const { n, l, o } of mass.teile) n.style.webkitMask = n.style.mask = `radial-gradient(circle at ${(mass.mx + weg - l).toFixed(1)}px ${(mass.my - o).toFixed(1)}px,transparent 14.5px,#000 15px)`;
+    for (const n of mass.teile) n.style.webkitMask = n.style.mask = `radial-gradient(circle at ${(mass.mx + weg).toFixed(1)}px ${mass.my.toFixed(1)}px,transparent 14.5px,#000 15px)`;
   };
   const herzFertig = () => {
     lauf++; if (!mass) return;
-    for (const { n } of mass.teile) n.style.webkitMask = n.style.mask = '';
+    for (const n of mass.teile) n.style.webkitMask = n.style.mask = '';
     mass = null; k.classList.remove('herzt'); zeigeHerz(k);
   };
   const herzLauf = (ziel, ms) => new Promise(ok => {
@@ -1356,7 +1357,6 @@ function wischbalken(k) {
     };
     requestAnimationFrame(schritt);
   });
-  const draussen = () => -mass.mx - 16; // ganz links außerhalb
   const setzeKorb = (n, weich) => {
     const p = Math.min(1, -n / WISCHWEG);
     for (const t of [k, wagenBild]) t.classList.toggle('los', weich);
@@ -1369,7 +1369,7 @@ function wischbalken(k) {
     if (n > 0 || mass) {
       if (!mass) messe();
       const p = Math.min(1, Math.max(0, n) / WISCHWEG);
-      setzeHerz(mass.an ? Math.max(0, n) : draussen() * (1 - p)); $$('.fav', k)[0].classList.toggle('bereit', p === 1);
+      setzeHerz(mass.aussen * (mass.an ? p : p - 1)); $$('.fav', k)[0].classList.toggle('bereit', p === 1);
     }
     x = n;
   };
@@ -1403,8 +1403,8 @@ function wischbalken(k) {
     const { an } = mass; $$('.fav', k)[0].classList.remove('bereit');
     if (tu > 0) setzeFavorit(r, !an);
     // hinaus nach rechts, zurück nach links oder an den Platz im Bild
-    const ziel = tu > 0 ? (an ? mass.breite - mass.mx + 16 : 0) : an ? 0 : draussen();
-    await herzLauf(ziel, tu > 0 && an ? 320 : 260);
+    const ziel = tu > 0 ? (an ? mass.aussen : 0) : an ? 0 : -mass.aussen;
+    if (Math.abs(ziel - mass.weg) < 1) herzFertig(); else await herzLauf(ziel, 260);
     if (tu > 0 && an && Z.tab === 'favoriten' && !istFavorit(r)) raus();
   };
   k.addEventListener('pointerup', ende); k.addEventListener('pointercancel', ende);
