@@ -450,7 +450,7 @@ function zeichneFilter() {
 /* ---------- Zutat auswählen ---------- */
 let zutatZiel = null;
 function waehleZutat(titel, lies, setze, zu) {
-  zutatZiel = { lies, setze, zu }; $('tZutat').textContent = titel; $('zEin').value = ''; $('dZutat').showModal(); zeichneZutaten();
+  zutatZiel = { lies, setze, zu }; $('tZutat').textContent = titel; $('zEin').value = ''; oeffneFenster($('dZutat')); zeichneZutaten();
 }
 function nimmZutat(name) {
   const n = gross(name.trim().replace(/\s+/g, ' ')); if (!n || zutatZiel.zu(n)) return;
@@ -482,6 +482,8 @@ function zeichneZutaten() {
 }
 addEventListener('resize', () => { if ($('dZutat').open) zeichneZutaten(); });
 $('zEin').addEventListener('input', zeichneZutaten);
+// Eine Zutat antippen lässt die Tastatur offen, wie bei der Suche: gleich weitertippen
+$('zWahl').addEventListener('mousedown', e => e.preventDefault());
 $('zEin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nimmZutat(e.target.value); } });
 // Angefangene Buchstaben verfallen beim Schließen, eine fertig getippte bekannte Zutat zählt noch
 $('dZutat').addEventListener('close', () => { const n = bekannteZutaten().find(z => glatt(z) === glatt($('zEin').value.trim())); if (n) nimmZutat(n); });
@@ -657,9 +659,13 @@ const ROHR = { lang: 0, tempo: 0 }, WEG = { lang: 0, tempo: 0 }, LAUF = { an: fa
 let menue = null; // welche Raupe gerade zur Auswahl offen ist
 const KEHLE = 14;
 const hoch = () => 2 * ($('unten').clientHeight - 2); // Höhe des obersten Kreises, wenn offen
-// „Einkaufen“ zu einem Rezept, direkt aus der Liste geöffnet
-const korbFenster = () => $('dEinkauf').open && !$('dEinkauf').classList.contains('seite') && $('anzeige').hidden;
-const inRezepten = () => Z.tab === 'rezepte' && !korbFenster() && ($('anzeige').hidden || $('anzeige').classList.contains('schliesst')) && !document.body.classList.contains('suchend');
+// Fenster, die über der Leiste enden: die Leiste bleibt sichtbar und bedienbar. fenster() ist das vorderste
+const FENSTER = ['dZutat', 'dFilter', 'dEinkauf'];
+const fenster = () => FENSTER.map($).find(d => d.open && !d.classList.contains('seite'));
+function oeffneFenster(d) { if (!d.open) d.show(); sperreSeite(); stupse(); }
+for (const id of FENSTER) $(id).addEventListener('close', () => { sperreSeite(); stupse(); });
+$('fensterGrund').addEventListener('click', () => { if (performance.now() > klickAus) fenster()?.close(); });
+const inRezepten = () => Z.tab === 'rezepte' && !fenster() && ($('anzeige').hidden || $('anzeige').classList.contains('schliesst')) && !document.body.classList.contains('suchend');
 const raupeAuf = n => n === 'wagen' ? menue === n : inRezepten() && (menue === n || filterZahl() > 0 || !!RUECK.stand);
 const rohrOffen = () => raupeAuf('filter') && menue !== 'wagen' && RAUPEN.filter.kopf > hoch() * .75;
 const rohrZiel = () => !rohrOffen() ? 0 : filterZahl() ? $('gewaehlt').offsetWidth : RUECK.stand && RUECK.phase === 'da' ? $('gRueck').offsetWidth : 0;
@@ -756,7 +762,7 @@ function stupse() {
   $('suchleiste').inert = !raupeAuf('filter') && !document.body.classList.contains('suchend');
   if (!LAUF.an) { LAUF.an = true; LAUF.zeit = performance.now(); requestAnimationFrame(bewegeRaupen); }
 }
-const sperreSeite = () => { $('main').inert = !!menue || !$('anzeige').hidden && !$('anzeige').classList.contains('schliesst') || suchtGerade() || korbFenster(); };
+const sperreSeite = () => { $('main').inert = !!menue || !$('anzeige').hidden && !$('anzeige').classList.contains('schliesst') || suchtGerade() || !!fenster(); $('dFilter').inert = $('dZutat').open; };
 function menueOffen(welche) {
   if (welche === menue) return;
   const vorher = menue; menue = welche;
@@ -852,11 +858,11 @@ function oeffneSuche() {
 const STAND = {}; // so weit war jeder Bereich gerollt
 // Die Leiste ist immer da: sie führt aus dem Rezept, der Suche und jeder Seite direkt in den gewählten Bereich
 function geheZu(neu) {
-  // Offenes „Einkaufen“ aus der Liste zuerst schließen
-  const fenster = korbFenster(); if (fenster) $('dEinkauf').close();
+  // Offene Fenster zuerst schließen
+  const war = !!fenster(); for (let d; (d = fenster());) d.close();
   // Nochmal auf „Rezepte“ oder den Einkaufswagen: die Raupe zeigen oder wieder einklappen
   if (neu === 'wagen' && (menue === 'wagen' || Z.tab === 'wagen')) return menueOffen(menue ? null : 'wagen');
-  if (neu === 'rezepte' && !fenster && inRezepten()) return menueOffen(menue || filterZahl() ? null : 'filter');
+  if (neu === 'rezepte' && !war && inRezepten()) return menueOffen(menue || filterZahl() ? null : 'filter');
   menueOffen(null); sucheZu();
   if (!$('anzeige').hidden) {
     schliesse?.(); if ($('dEinkauf').open) $('dEinkauf').close();
@@ -874,7 +880,7 @@ function geheZu(neu) {
 }
 for (const b of $$('[data-tab]:not(#rezepteKnopf,#wagenKnopf)')) b.addEventListener('click', () => geheZu(b.dataset.tab));
 stelleRaupen();
-for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => { menueOffen(null); $('dFilter').showModal(); zeichneFilter(); });
+for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => { menueOffen(null); oeffneFenster($('dFilter')); zeichneFilter(); });
 for (const b of $$('[data-ansicht]')) b.addEventListener('click', () => { Z.balken = !Z.balken; merke('balken', Z.balken); zeichne(); });
 for (const b of $$('[data-sort]')) b.addEventListener('click', () => { Z.sort = Z.sort === 'name' ? 'zeit' : 'name'; zeichne(); });
 for (const b of $$('[data-zu]')) b.addEventListener('click', () => b.closest('dialog').close());
@@ -911,7 +917,7 @@ $('gWeg').addEventListener('click', () => filterZuruecksetzen(false));
 // Jedes Fenster lässt sich nach unten wegwischen. In einer Liste erst, wenn sie ganz oben steht
 for (const d of $$('dialog')) {
   let z = null;
-  const setze = y => { d.style.transform = y ? `translateY(${y}px)` : ''; d.style.setProperty('--da', y ? Math.max(0, 1 - y / d.offsetHeight).toFixed(3) : 1); };
+  const setze = y => { d.style.transform = y ? `translateY(${y}px)` : ''; const da = y ? Math.max(0, 1 - y / d.offsetHeight).toFixed(3) : 1; d.style.setProperty('--da', da); $('fensterGrund').style.setProperty('--da', d.id === 'dZutat' && $('dFilter').open ? 1 : da); };
   d.addEventListener('touchstart', e => {
     if (z?.endet || d.classList.contains('seite')) return;
     if (z?.zieht) setze(0);
@@ -1407,17 +1413,17 @@ function zeigeEinkauf(rezepte, alsWagen) {
   $('wagenRezepte').replaceChildren(...(alsWagen ? rezepte.map(r => el('button', { class: 'chip', text: r.name, 'aria-label': `${r.name} aus dem Einkaufswagen nehmen`, klick: () => { setzeWagen(wagen().filter(x => x !== r)); zeigeEinkauf(wagen(), true); } })) : []));
   if (leer) $('einkaufListe').replaceChildren(el('div', { class: 'leer' }, el('p', { text: 'Noch keine Rezepte ausgewählt. Einkaufswagen leer' }),
     el('button', { class: 'gross', klick: () => geheZu('kochen') }, ikon('stern'), 'Was koche ich?')));
-  if (!$('dEinkauf').open) { $('dEinkauf').show(); $('einkaufListe').scrollTop = 0; sperreSeite(); stupse(); }
+  if (!$('dEinkauf').open) { oeffneFenster($('dEinkauf')); $('einkaufListe').scrollTop = 0; }
 }
-$('dEinkauf').addEventListener('close', () => { sperreSeite(); stupse(); });
 $('korb').addEventListener('click', () => { if (korbRezept) zeigeEinkauf([korbRezept], false); });
 // Raupe am Einkaufswagen. Leeren lässt sich ein paar Sekunden lang zurücknehmen
 let geleerteWagen = null, geleertUhr = 0;
-$('mLeer').addEventListener('click', () => {
+function leereWagen() {
   geleerteWagen = { wagen: erinnere('wagen', []), korb: erinnere('korb', {})[WAGEN] };
   setzeWagen([]); menueOffen(null); frischeEinkauf();
   $('geleertToast').hidden = false; clearTimeout(geleertUhr); geleertUhr = setTimeout(() => { $('geleertToast').hidden = true; }, 6000);
-});
+}
+for (const id of ['mLeer', 'wagenLeer']) $(id).addEventListener('click', leereWagen);
 $('wagenZurueck').addEventListener('click', () => {
   merke('wagen', geleerteWagen.wagen); if (geleerteWagen.korb) merke('korb', { ...erinnere('korb', {}), [WAGEN]: geleerteWagen.korb });
   $('geleertToast').hidden = true; zeichneWagenKnopf(); frischeEinkauf();
@@ -1428,7 +1434,6 @@ $('mPon').addEventListener('click', () => {
   // Ist alles schon da, gibt es nichts zu senden: dann den Wagen zeigen
   l.some(z => z.an) ? sendeAnPon(l) : geheZu('wagen');
 });
-$('wagenLeer').addEventListener('click', () => { setzeWagen([]); zeigeEinkauf([], true); });
 $('inWagen').addEventListener('click', () => {
   const [r] = korbFuer, drin = wagen().includes(r), offen = korb;
   setzeWagen(drin ? wagen().filter(x => x !== r) : [...wagen(), r]);
@@ -1594,7 +1599,7 @@ $('seiten').addEventListener('click', e => {
   weit = !weit; passeAn((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
 });
 addEventListener('resize', () => { if ($('anzeige').hidden) return; if (schliesse) return schliesse(); raeumeFlug(); raeumeZug(); passeAn(); });
-addEventListener('keydown', e => { if (e.key !== 'Escape' || $('anzeige').hidden && !korbFenster()) return; if ($('dEinkauf').open) $('dEinkauf').close(); else zurueck(); });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (fenster()) fenster().close(); else if (!$('anzeige').hidden) zurueck(); });
 
 /* ---------- Karte mit dem Finger wegwischen ---------- */
 // Die Karte hängt am Finger. Je weiter sie gezogen wird (weg: 0 bis 1), desto mehr schrumpft sie zur Kachel, wird zum schematischen Bild

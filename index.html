@@ -104,7 +104,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 #suchleiste{position:fixed;z-index:31;left:50%;width:min(calc(100% - 24px),420px);bottom:calc(var(--unten) + var(--h) + 8px);height:var(--k);padding:0 6px;display:flex;pointer-events:none;transform:translate(-50%,var(--y,0px));opacity:var(--sicht,0)}#suchleiste>*{pointer-events:auto}
 .suchend #suchleiste{opacity:1;transform:translate(-50%,0);transition:transform .28s cubic-bezier(.2,.8,.2,1)}.suchend #suchleiste.tastatur{transform:translate(-50%,calc(var(--unten) + var(--h) - var(--tast)))}
 body:not(.suchend) .haupt.glas{background:none;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-#kFrei{transition:opacity .2s,visibility 0s}body:has(#anzeige:not([hidden],.schliesst)) #kFrei{opacity:0;visibility:hidden}
+#kFrei{transition:opacity .2s,visibility 0s}body:has(#anzeige:not([hidden],.schliesst),#dZutat[open]) #kFrei{opacity:0;visibility:hidden}
 body:has(#rWagen.aktiv) #suchleiste>*{opacity:.45;pointer-events:none}
 /* Gewählte Filter: Die innere Raupenpille geht am Filterknopf nach rechts über und schließt die Tags ein. Länge, Höhe und Verschiebung setzt app.js */
 .rohr{position:absolute;left:calc(var(--k)/2);bottom:calc(var(--k)/2 - 22px);height:44px;padding:0 0 0 calc(var(--k)/2 + 2px);display:flex;visibility:hidden}
@@ -169,7 +169,7 @@ dialog::backdrop{background:#14141866;opacity:var(--da,1)}
 dialog[open]{display:flex;flex-direction:column}dialog .innen{min-height:0;display:flex;flex-direction:column}.innen>*{flex:none}
 .innen>.rollt{flex:0 1 auto;min-height:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}.rollt::-webkit-scrollbar{display:none}
 .fuss{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding-top:12px}.fuss .gross,.fuss .status{flex:1;width:auto;min-width:0;margin:0}.fuss .rund{width:54px;height:54px;background:var(--fu)}
-#dZutat{height:min(100dvh,720px)}#dZutat .innen{flex:1}#zWahl{flex:1 1 0;min-height:0;overflow:hidden;align-content:flex-start}
+#dZutat .innen{flex:1;padding-bottom:14px}#dZutat .bk .rund{background:var(--fu)}#zWahl{flex:1 1 0;min-height:0;overflow:hidden;align-content:flex-start}
 .innen{padding:10px 14px calc(16px + env(safe-area-inset-bottom) / 2)}
 .griff{width:38px;height:5px;border-radius:3px;background:var(--li);margin:0 auto 6px}
 .bk{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:12px;min-height:44px}.bk b{font-size:18px}.bk .rund{justify-self:end}
@@ -177,7 +177,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 /* Filterfenster und "Was koche ich?" (.auswahl) sehen gleich aus; das Fenster passt ohne Scrollen auf eine Seite */
 #dFilter{overflow:hidden;touch-action:none;scrollbar-width:none}#dFilter::-webkit-scrollbar,.texte::-webkit-scrollbar{display:none}#dFilter.lang{overflow-y:auto;touch-action:pan-y}
 .auswahl{--d:1}#dFilter .bk{margin-bottom:calc(0px + var(--d)*8px);min-height:calc(36px + var(--d)*8px)}#dFilter .bk .rund{width:calc(36px + var(--d)*8px);height:calc(36px + var(--d)*8px)}#fWeg{color:var(--ak)}
-#dFilter .innen{padding-top:calc(4px + var(--d)*6px);padding-bottom:calc(calc(8px + var(--d)*8px) + env(safe-area-inset-bottom) / 2)}#dFilter .griff{height:calc(2px + var(--d)*3px);margin-bottom:calc(0px + var(--d)*6px)}#dFilter .gross{min-height:calc(44px + var(--d)*10px)}#dFilter .fuss{padding:0}#dFilter .fuss .rund{width:calc(44px + var(--d)*10px);height:calc(44px + var(--d)*10px)}
+#dFilter .innen{padding-top:calc(4px + var(--d)*6px);padding-bottom:calc(6px + var(--d)*8px)}#dFilter .griff{height:calc(2px + var(--d)*3px);margin-bottom:calc(0px + var(--d)*6px)}#dFilter .gross{min-height:calc(44px + var(--d)*10px)}#dFilter .fuss{padding:0}#dFilter .fuss .rund{width:calc(44px + var(--d)*10px);height:calc(44px + var(--d)*10px)}
 .auswahl .box{padding:calc(6px + var(--d)*8px) 14px;margin-bottom:calc(6px + var(--d)*6px)}
 .auswahl .fr+.fr{margin-top:calc(3px + var(--d)*13px)}.auswahl .fr>b{font-size:min(17px,calc(14px + var(--d)*2px));margin-bottom:calc(2px + var(--d)*6px)}
 .auswahl .chip{min-height:calc(28px + var(--d)*10px);padding:0 12px;font-size:15px}
@@ -200,7 +200,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 .tasten .regler input:focus-visible~.skala{outline:3px solid #3f86d8;border-radius:8px}
 .spalten{flex:1;display:grid;grid-template-columns:1fr 1fr}.spalten .fr{min-width:0;display:flex;flex-direction:column}.spalten .fr+.fr{margin-top:0!important;border-left:1px solid var(--li);padding-left:14px}
 /* Beide Menüs füllen immer die ganze Seite: der Zutatenkasten nimmt den Rest, damit beim Ergänzen nichts springt */
-#dFilter{height:100dvh}#dFilter.lang{height:auto}#dFilter .innen{flex:1 0 auto}#fragen{display:flex;flex-direction:column}
+#dFilter .innen{flex:1 0 auto}#fragen{display:flex;flex-direction:column}
 .auswahl .box:has(.spalten){flex:1;display:flex;flex-direction:column}.texte .zurueck{color:var(--ak);font-weight:600}
 /* viele Zutaten: nur die Spalte rollt, nicht das ganze Fenster */
 .spalten .fr>b{display:flex;justify-content:space-between;align-items:center;margin:0!important}
@@ -228,7 +228,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .raster{gap:20px;grid-template-columns:repeat(4,1fr)}
 .kachel{border-radius:28px;padding:12px 12px 16px}.kachel .bild{border-radius:18px}
 .kachel b{font-size:20px;margin-top:18px}.kachel span{font-size:16.500px}.kachel .zt{gap:9px;margin-top:6px}.zt .ern{width:28px;height:28px;padding:5.500px}
-#dFilter{width:min(calc(100% - 48px),1100px);margin:auto}
+#dFilter{width:min(calc(100% - 48px),1100px)}
 #dFilter .innen{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto;gap:0 14px;padding-inline:18px}
 #dFilter :is(.griff,.bk,.fuss){grid-column:1/-1}
 .auswahl .box{padding:calc(10px + var(--d)*8px) 18px}#fragen>.box{margin-bottom:0}.auswahl .box:not(:has(.spalten)){display:flex;flex-direction:column;justify-content:space-between}
@@ -275,13 +275,17 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 #dEinlesen h3{font-size:15px;color:var(--le);font-weight:600;margin:0 6px 8px}
 /* Einkaufen füllt immer die ganze Seite */
 #dEinkauf .innen,.seite .innen{flex:1}
-/* Die Leiste bleibt immer sichtbar: Einkaufswagen und Einstellungen sind ganze Seiten (.seite), „Einkaufen“ im Rezept endet über der Leiste */
-#dEinkauf,.seite{position:fixed;inset:0;margin:0 auto;height:auto}#dEinkauf{z-index:21;top:calc(env(safe-area-inset-top) + 14px);bottom:calc(var(--unten) + var(--h) + 8px);box-shadow:0 0 0 100vmax #14141866}#dEinkauf .innen{padding-bottom:14px}
+/* Die Leiste bleibt immer sichtbar: Einkaufswagen und Einstellungen sind ganze Seiten (.seite), Filter, Zutat und „Einkaufen“ im Rezept (.kurz) enden über der Leiste */
+.kurz,.seite{position:fixed;inset:0;margin:0 auto;height:auto}.kurz{z-index:22;max-height:none;top:calc(env(safe-area-inset-top) + 14px);bottom:calc(var(--unten) + var(--h) + 8px)}#dFilter{top:calc(env(safe-area-inset-top) + 6px)}#dZutat{z-index:24}
+#fensterGrund{position:fixed;inset:0;z-index:21;background:#14141866;opacity:var(--da,1);display:none}body:has(.kurz[open]:not(.seite)) #fensterGrund{display:block}body:has(#dZutat[open]) #fensterGrund{z-index:23}
+/* Offener Filter: kleines Filterzeichen am Symbol „Rezepte“ */
+.eck{position:absolute;right:calc(50% - 21px);bottom:calc(50% - 20px);width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:var(--akf);color:#fff;transform:scale(0);transition:transform .25s cubic-bezier(.3,1.5,.5,1),opacity .2s!important}.eck .ic{width:13px;height:13px;stroke-width:2.8}body:has(#dFilter[open]) .eck{transform:none}
+#dEinkauf .innen{padding-bottom:14px}
 dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:100%;max-width:760px;max-height:none;border-radius:0;background:none;box-shadow:none!important}
 .seite .innen{padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) 12px max(18px,env(safe-area-inset-left))!important}
 .seite :is(.griff,[data-zu]){display:none}.seite .bk{display:flex;justify-content:space-between;min-height:48px!important}.seite .bk span{display:none}.seite .bk b{font-size:33px;font-weight:700;letter-spacing:-.025em;line-height:1.1}
 .seite .rollt{flex:1 1 0}.seite .box{background:var(--fl)}#einkaufListe{flex:1 1 0}#dEinkauf .bk{min-height:44px}
-#inWagen{color:var(--ak)}#inWagen .ic{width:25px;height:25px}#inWagen[aria-pressed=true]{background:var(--ja);color:var(--blatt)}#wagenLeer{color:var(--ak)}
+#inWagen{color:var(--ak)}#inWagen .ic{width:25px;height:25px}#inWagen[aria-pressed=true]{background:var(--ja);color:var(--blatt)}#wagenLeer{color:var(--ak)}#wagenLeer .ic{width:25px;height:25px}
 #wagenRezepte{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:-4px 0 0}#wagenRezepte::-webkit-scrollbar{display:none}#wagenRezepte .chip{flex:none;min-height:36px;padding:0 13px;font-size:14.500px}
 #einkaufListe .leer{height:100%;display:grid;place-content:center;justify-items:center;font-size:17px}#einkaufListe .gross{width:auto;padding:0 24px;display:flex;align-items:center;gap:9px;margin-top:20px}
 /* Einkaufen: Zutaten abhaken, Menge und Eigenschaften ergänzen, an Pon senden */
@@ -381,6 +385,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
     <button class="rund an" id="sLos" aria-label="Suchen"><svg class="ic"><use href="#i-such"/></svg></button>
   </div>
 </div>
+<div id="fensterGrund"></div>
 <div class="schleier" id="schleier"></div>
 <div class="unten" id="unten">
   <div id="sockel" aria-hidden="true"><div class="hs"><svg><path/></svg></div><div class="hg"></div><svg class="hr"><path/></svg></div>
@@ -391,7 +396,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
     <div class="rohr" id="gewaehlt"><div id="gMarken" role="group" aria-label="Gewählte Filter"></div></div>
     <div class="rohr" id="gRueck"><button id="gHol" aria-label="Zurückgesetzte Filter wiederherstellen"><svg class="ic"><use href="#i-rueck"/></svg></button></div>
     <div class="menue" role="group" aria-label="Filter und Suche" inert><button class="perle" id="mFilter" data-tu="filter"></button></div>
-    <button class="kreis" id="rezepteKnopf" data-tab="rezepte" aria-label="Rezepte" aria-expanded="false" aria-keyshortcuts="ArrowUp"><svg class="ic"><use href="#i-buch"/></svg></button>
+    <button class="kreis" id="rezepteKnopf" data-tab="rezepte" aria-label="Rezepte" aria-expanded="false" aria-keyshortcuts="ArrowUp"><svg class="ic"><use href="#i-buch"/></svg><i class="eck" aria-hidden="true"><svg class="ic"><use href="#i-filter"/></svg></i></button>
   </div>
   <button class="kreis" data-tab="favoriten" aria-label="Favoriten"><svg class="ic"><use href="#i-herz"/></svg></button>
   <button class="kreis" data-tab="kochen" aria-label="Was koche ich?"><svg class="ic"><use href="#i-stern"/></svg></button>
@@ -408,7 +413,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 <div class="toast" id="geleertToast" hidden role="status"><span>Einkaufswagen geleert.</span><button id="wagenZurueck">Rückgängig</button></div>
 <div class="toast" id="toast" hidden role="status"><span>Neue Version ist bereit.</span><button id="toastNeu">Neu laden</button></div>
 
-<dialog id="dFilter" class="auswahl" aria-labelledby="tFilter"><div class="innen"><div class="griff"></div>
+<dialog id="dFilter" class="auswahl kurz" aria-labelledby="tFilter"><div class="innen"><div class="griff"></div>
   <div class="bk"><span></span><b id="tFilter">Filter</b><button class="rund" id="fWeg" aria-label="Alle Filter zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button></div>
   <div class="box">
     <div class="fr"><b>Gang</b><div class="reihe fuenf" id="fGang" role="group" aria-label="Gang"></div></div>
@@ -425,11 +430,10 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <div class="fuss"><button class="gross" data-zu id="fLos"></button><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
 </div></dialog>
 
-<dialog id="dZutat" aria-labelledby="tZutat"><div class="innen"><div class="griff"></div>
-  <div class="bk"><span></span><b id="tZutat">Zutat</b><span></span></div>
-  <label class="such"><svg class="ic"><use href="#i-plus"/></svg><input id="zEin" type="text" placeholder="Zutat eintippen" aria-label="Zutat eintippen" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="40"></label>
+<dialog id="dZutat" class="kurz" aria-labelledby="tZutat"><div class="innen"><div class="griff"></div>
+  <div class="bk"><span></span><b id="tZutat">Zutat</b><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <label class="such"><svg class="ic"><use href="#i-plus"/></svg><input id="zEin" type="text" placeholder="Zutat eintippen" aria-label="Zutat eintippen" autofocus autocorrect="off" spellcheck="false" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="40"></label>
   <div class="chips" id="zWahl"></div>
-  <div class="fuss"><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
 </div></dialog>
 
 <dialog id="dTeil" aria-labelledby="tTeil"><div class="innen"><div class="griff"></div>
@@ -452,11 +456,11 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.42</div></div></div>
 </div></dialog>
 
-<dialog id="dEinkauf" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
-  <div class="bk"><span></span><b id="tEinkauf">Einkaufen</b><button class="rund" id="wagenLeer" aria-label="Einkaufswagen leeren"><svg class="ic"><use href="#i-bombe"/></svg></button></div>
+<dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
+  <div class="bk"><span></span><b id="tEinkauf">Einkaufen</b><span></span></div>
   <div id="wagenRezepte" role="group" aria-label="Rezepte im Einkaufswagen, Antippen entfernt"></div>
   <div class="rollt" id="einkaufListe"></div>
-  <div class="fuss"><button class="rund" id="inWagen"></button><button class="gross" id="anPon"></button><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="fuss"><button class="rund" id="inWagen"></button><button class="gross" id="anPon"></button><button class="rund" id="wagenLeer" aria-label="Einkaufswagen leeren"><svg class="ic"><use href="#i-bombe"/></svg></button><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
