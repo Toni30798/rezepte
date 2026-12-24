@@ -1,4 +1,4 @@
-// Rezepte – Version 2.61
+// Rezepte – Version 2.62
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -642,9 +642,11 @@ const beendeRollen = () => { for (const f of rollen) f(); };
 // ziel ist schon fertig gezeichnet, darüber laufen für einen Moment die anderen Seiten durch
 function rolle(ziel, seiten, ms) {
   const hoch = ziel.offsetHeight, schritt = hoch + 14, band = el('div', { class: 'band' }), walze = el('div', { class: 'walze', 'aria-hidden': 'true' }, band);
-  [ziel.cloneNode(true), ...seiten].forEach((s, i) => { s.inert = true; const seite = el('div', { class: 'seite' + (i ? ' fremd' : '') }, s); seite.style.top = -i * schritt + 'px'; band.append(seite); });
+  [ziel.cloneNode(true), ...seiten].forEach((s, i) => { s.inert = true; const seite = el('div', { class: 'rollbild' + (i ? ' fremd' : '') }, s); seite.style.top = -i * schritt + 'px'; band.append(seite); });
   for (const [k, v] of [['left', ziel.offsetLeft], ['top', ziel.offsetTop], ['width', ziel.offsetWidth], ['height', hoch]]) walze.style[k] = v + 'px';
   ziel.after(walze); ziel.style.visibility = 'hidden';
+  // Braucht ein durchlaufendes Rezept mehr Höhe als das Ergebnis, steht sein Name in einer Zeile
+  const zuHoch = [...band.children].filter(n => $$('.auf>div:last-child', n)[0]?.offsetHeight > hoch - 8); for (const n of zuHoch) n.classList.add('knapp');
   const lauf = band.animate([{ transform: `translateY(${seiten.length * schritt}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.22,.61,.2,1)', fill: 'both' });
   const ende = () => { rollen = rollen.filter(f => f !== ende); ziel.style.visibility = ''; walze.remove(); lauf.cancel(); };
   rollen.push(ende); lauf.finished.then(ende, () => {});
