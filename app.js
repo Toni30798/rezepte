@@ -1,4 +1,4 @@
-// Rezepte – Version 2.54
+// Rezepte – Version 2.55
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile } from './naehrwerte.js';
@@ -89,7 +89,7 @@ function modell(k) {
   const ern = ERN.find(e => e.toLowerCase() === txt(d.ernaehrung).toLowerCase()) || ERN.find(e => tags.includes(e.toLowerCase())) || '';
   const summe = (zahl(d.arbeitszeit_min) || 0) + (zahl(d.backzeit_min) || 0);
   return {
-    k, anteile: anteile(d), ern, teil: erkenneTeil(d, txt(d.titel) || k.datei.replace(/\.pdf$/i, '')), protein: vielProtein(d), bild: k.bild, name: txt(d.titel) || k.datei.replace(/\.pdf$/i, ''), unter: txt(d.untertitel),
+    k, anteile: anteile(d), ern, teil: erkenneTeil(d, txt(d.titel) || k.datei.replace(/\.pdf$/i, '')), protein: proteinStufe(d), bild: k.bild, name: txt(d.titel) || k.datei.replace(/\.pdf$/i, ''), unter: txt(d.untertitel),
     zeit: zahl(d.gesamtzeit_min) || summe || null, arbeit: zahl(d.arbeitszeit_min), gang: listeVon(d.gang), zub: listeVon(d.zubereitung),
     zutaten: [...new Set((Array.isArray(d.zutaten) ? d.zutaten : []).map(z => txt(z?.name)).filter(Boolean))],
   };
@@ -100,13 +100,15 @@ function zeitPaar({ arbeit, zeit }) {
   if (!arbeit) return zeit && zeitText(zeit) + ' gesamt';
   return arbeit >= zeit ? zeitText(arbeit) : `${zeitText(arbeit)} (${zeitText(zeit).replace(/^(\d+) min$/, '$1')})`;
 }
-const PROTEIN = 'High Protein';
-// High Protein: mehr als 10 g Eiweiß auf 100 kcal. Ohne beide Werte kein Symbol
-function vielProtein(d) {
+// Anteil der Kalorien aus Eiweiß (1 g hat 4 kcal): über 40 % High Protein, über 30 % Protein. Ohne beide Werte kein Symbol
+const PROTEIN = [{ wert: 'High Protein', ab: 40, bild: 'highprotein' }, { wert: 'Protein', ab: 30, bild: 'protein' }];
+const proteinArt = ab => PROTEIN.find(p => p.ab === ab);
+function proteinStufe(d) {
   const eiweiss = zahl(d.eiweiss_portion), kcal = zahl(d.kcal_portion) || zahl(d.kcal_berechnet);
-  return !!eiweiss && !!kcal && eiweiss * 10 > kcal;
+  return eiweiss && kcal ? PROTEIN.find(p => eiweiss * 400 > p.ab * kcal)?.ab || 0 : 0;
 }
-const proteinIkon = r => r.protein ? ernIkon(PROTEIN, 'protein') : null;
+const proteinName = ab => proteinArt(ab)?.wert || '';
+const proteinIkon = r => r.protein ? ernIkon(proteinName(r.protein), proteinArt(r.protein).bild) : null;
 // Ernährung als Symbol: grünes Blatt, gelbes Blatt, Keule, Fisch
 function ernIkon(e, art = e.toLowerCase()) {
   if (!e) return null;
@@ -183,12 +185,13 @@ function enthaelt(begriff, zutat) {
 
 /* ---------- Zustand ---------- */
 let R = [];
-const F = { ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), mit: [], ohne: [], art: 'mit' };
+// protein: 0 oder die gewählte Stufe (30 zeigt auch High Protein)
+const F = { ern: new Set(), protein: 0, von: null, zeit: null, zub: new Set(), mit: [], ohne: [], art: 'mit' };
 const Z = { tab: 'rezepte', gang: new Set(), sort: 'name', balken: erinnere('balken', false) === true };
 // "Was koche ich?" hat dieselbe Auswahl wie der Filter. Beim Start sind alle Filter leer, gemerkt werden nur die Art und der Vorrat
 const alt = erinnere('kochen', {});
 // Der Gang gilt je Art für sich: bei 3 in 1 ist Hauptgang vorgewählt, bei einem Gericht nichts
-const K = { drei: alt.drei === true, gaenge: { eins: new Set(), drei: new Set(['Hauptgang']) }, get gang() { return this.gaenge[this.drei ? 'drei' : 'eins']; }, ern: new Set(), protein: false, von: null, zeit: null, zub: new Set(), vorrat: listeVon(alt.vorrat), ohne: [] };
+const K = { drei: alt.drei === true, gaenge: { eins: new Set(), drei: new Set(['Hauptgang']) }, get gang() { return this.gaenge[this.drei ? 'drei' : 'eins']; }, ern: new Set(), protein: 0, von: null, zeit: null, zub: new Set(), vorrat: listeVon(alt.vorrat), ohne: [] };
 
 // Links im Filter gilt entweder „Mit“ (alle Zutaten müssen vorkommen) oder „Hab ich“ (nur die Reihenfolge, derselbe Vorrat wie bei „Was koche ich?“).
 // F.art sagt, was gerade gilt; beide Listen bleiben beim Umschalten erhalten
@@ -207,7 +210,7 @@ const ernPasst = (r, w) => w === r.ern || (w === 'Vegetarisch' && r.ern === 'Veg
 function wahlPasst(r, W, teil = '') {
   const dazu = teil && teil !== 'Proteinquelle', ohneTier = ['Vegan', 'Vegetarisch'].includes(r.ern);
   if (W.ern.size && ![...W.ern].some(w => ernPasst(r, w) || (dazu && ohneTier && ['Fleisch', 'Fisch'].includes(w)))) return false;
-  if (W.protein && !dazu && !r.protein) return false;
+  if (W.protein && !dazu && r.protein < W.protein) return false;
   if (zeitSpanne(W) && !(r.zeit && r.zeit >= (W.von || 0) && r.zeit <= (W.zeit || Infinity))) return false;
   if (W.zub.size && ![...W.zub].some(z => r.zub.includes(z))) return false;
   // ohne bekannte Zutaten lässt sich "ohne …" nicht zusagen
@@ -228,7 +231,7 @@ function istZutat(m) {
   if (zutatenVon !== R) { zutatenVon = R; zutatenSatz = new Set(R.flatMap(r => r.zutaten).map(zutatSchluessel)); }
   return zutatenSatz.has(zutatSchluessel(m));
 }
-const wortPasst = (r, text) => worte(text).every(w => glatt([r.name, r.unter, r.ern, r.protein ? PROTEIN : '', ...r.gang].join(' ')).includes(w) || r.zutaten.some(z => enthaelt(w, z)));
+const wortPasst = (r, text) => worte(text).every(w => glatt([r.name, r.unter, r.ern, proteinName(r.protein), ...r.gang].join(' ')).includes(w) || r.zutaten.some(z => enthaelt(w, z)));
 const SORT = { name: (a, b) => a.name.localeCompare(b.name, 'de'), zeit: (a, b) => (a.zeit ?? 1e9) - (b.zeit ?? 1e9) || a.name.localeCompare(b.name, 'de') };
 // "Hab ich" ist kein Filter, sondern eine Reihenfolge: am wenigsten fehlt zuerst, wie bei den Vorschlägen
 const nachVorrat = (a, b) => a.fehlt.length - b.fehlt.length || b.da.length - a.da.length;
@@ -333,7 +336,7 @@ function filterMarken() {
   const marke = (t, weg) => el('button', { class: 'marke', 'aria-label': `${t} entfernen`, klick: () => entferneFilter(weg) }, el('span', { text: t }));
   return [
     ...[...F.ern].map(e => marke(kurz(e), () => F.ern.delete(e))),
-    ...(F.protein ? [marke(PROTEIN, () => { F.protein = false; })] : []),
+    ...(F.protein ? [marke(proteinName(F.protein), () => { F.protein = 0; })] : []),
     ...(zeitSpanne(F) ? [marke(zeitSpanne(F), () => { F.von = F.zeit = null; })] : []),
     ...[...F.zub].map(e => marke(e, () => F.zub.delete(e))),
     ...mitGilt().map(m => marke(istZutat(m) ? 'mit ' + m : `„${m}“`, () => { F.mit = F.mit.filter(x => x !== m); })),
@@ -367,7 +370,7 @@ function zeichne() {
   } else if (Z.tab === 'kochen') { zeichneFragen(); vorschlagHoehe(); }
   if ($('dFilter').open) zeichneFilter();
 }
-const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.von = F.zeit = null; F.mit = []; F.ohne = []; F.art = 'mit'; if (Z.sort === 'vorrat') Z.sort = 'name'; geleert = {}; zeichne(); };
+const filterWeg = () => { F.ern.clear(); F.protein = 0; F.zub.clear(); F.von = F.zeit = null; F.mit = []; F.ohne = []; F.art = 'mit'; if (Z.sort === 'vorrat') Z.sort = 'name'; geleert = {}; zeichne(); };
 // Zurücksetzen oder den letzten Tag antippen, außerhalb des Filterfensters: danach steht 6 Sekunden lang ein Pfeil zum Wiederherstellen am Filterknopf
 // phase: weg (Tags fahren ein), da (Pfeil steht), ab (Pfeil fährt ein)
 // holt: Beim Wiederherstellen fährt erst der Pfeil ein, dann kommen Farbe und Tags, genauso langsam wie beim Zurücksetzen
@@ -435,8 +438,8 @@ function stelleRueckuhr(id) {
 function zeichneWahl(v, W, gang, mit, neu) {
   const kippe = (m, w) => { m.has(w) ? m.delete(w) : m.add(w); neu(); };
   $(v + 'Gang').replaceChildren(...GAENGE.map(g => chip(g, gang.has(g), () => kippe(gang, g))));
-  // High Protein gilt zusätzlich zur gewählten Ernährung
-  $(v + 'Ern').replaceChildren(...ERN.map(e => symbolChip(e, W.ern.has(e), () => kippe(W.ern, e))), symbolChip(PROTEIN, W.protein, () => { W.protein = !W.protein; neu(); }, 'protein'));
+  // Protein gilt zusätzlich zur gewählten Ernährung
+  $(v + 'Ern').replaceChildren(...ERN.map(e => symbolChip(e, W.ern.has(e), () => kippe(W.ern, e))), el('div', { class: 'geteilt' }, ...PROTEIN.map(p => symbolChip(p.wert, W.protein === p.ab, () => { W.protein = W.protein === p.ab ? 0 : p.ab; neu(); }, p.bild))));
   $(v + 'Zub').replaceChildren(...ZUB.map(e => symbolChip(e, W.zub.has(e), () => kippe(W.zub, e), ZUB_BILD[e])));
   const von = W.von || 0, bis = W.zeit || ZEIT_OFFEN, regler = $(v + 'Regler').style;
   $(v + 'Von').value = von; $(v + 'Bis').value = bis;
@@ -611,7 +614,7 @@ let reihe = [], stelle = 0;
 const kPasst = () => R.filter(r => gangPasst(r, K.gang) && wahlPasst(r, K));
 const kNeu = () => { merkeKochen(); zeichneFragen(); };
 // Der Vorrat bleibt beim Zurücksetzen stehen, er ist kein Filter
-const kWeg = () => { K.gang.clear(); if (K.drei) K.gang.add('Hauptgang'); K.ern.clear(); K.zub.clear(); K.protein = false; K.von = K.zeit = null; K.ohne = []; geleert = K.vorrat.length ? { kMit: K.vorrat } : {}; K.vorrat = []; kNeu(); };
+const kWeg = () => { K.gang.clear(); if (K.drei) K.gang.add('Hauptgang'); K.ern.clear(); K.zub.clear(); K.protein = 0; K.von = K.zeit = null; K.ohne = []; geleert = K.vorrat.length ? { kMit: K.vorrat } : {}; K.vorrat = []; kNeu(); };
 function zeichneFragen() {
   segment($('kArt'), [['Ein Gericht', false], ['3 in 1', true]], K.drei, d => { K.drei = d; kNeu(); });
   zeichneWahl('k', K, K.gang, 'vorrat', kNeu);
@@ -674,7 +677,7 @@ function rolleKombi(vorher = []) {
   });
   if (ende) rolleRest(ende);
 }
-const vorKopf = r => el('div', { class: 'vk' }, bildVon(r), el('h2', { text: r.name }), el('p', {}, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || [zeitPaar(r), r.ern, r.protein && PROTEIN].filter(Boolean).join(' · ')));
+const vorKopf = r => el('div', { class: 'vk' }, bildVon(r), el('h2', { text: r.name }), el('p', {}, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || [zeitPaar(r), r.ern, proteinName(r.protein)].filter(Boolean).join(' · ')));
 function zeichneVorschlag() {
   const v = reihe[stelle]; if (!v) return;
   merkeVor(v.r, true);
@@ -1115,12 +1118,13 @@ $('fWeg').addEventListener('click', allesWeg);
 // Suche: Zutaten antippen oder Wörter mit der Eingabetaste sammeln, die Lupe übernimmt alles in den Filter (F.mit)
 // Ernährung und Gang werden mit erkannt und landen dort im Filter. Rechts andere Schreibweisen, die dasselbe meinen
 const SUCHARTEN = [
-  ...[['Vegan', 'vegane veganes veganer'], ['Vegetarisch', 'veggie vegetarier vegetarische vegetarisches'], ['Fleisch', 'fleischgericht'], ['Fisch', 'fischgericht'], [PROTEIN, 'high-protein|protein|proteinreich|eiweiß|eiweißreich']].map(([wert, auch]) => ({ art: 'Ernährung', wert, auch })),
+  ...[['Vegan', 'vegane veganes veganer'], ['Vegetarisch', 'veggie vegetarier vegetarische vegetarisches'], ['Fleisch', 'fleischgericht'], ['Fisch', 'fischgericht'], ['High Protein', ''], ['Protein', 'proteinreich eiweiß eiweißreich']].map(([wert, auch]) => ({ art: 'Ernährung', wert, auch })),
   ...[['Frühstück', ''], ['Hauptgang', 'hauptgericht hauptspeise mittagessen abendessen'], ['Dessert', 'nachtisch nachspeise desserts'], ['Backen', 'gebäck'], ['Snack', 'snacks']].map(([wert, auch]) => ({ art: 'Gang', wert, auch })),
-].map(s => ({ ...s, namen: [s.wert, ...s.auch.split(/[ |]/).filter(Boolean)].map(n => worte(n).join(' ')), bild: () => s.art === 'Gang' ? ikon('gang') : ernIkon(s.wert, s.wert === PROTEIN ? 'protein' : undefined) }));
-const artAn = s => s.wert === PROTEIN ? F.protein : (s.art === 'Gang' ? Z.gang : F.ern).has(s.wert);
+].map(s => ({ ...s, namen: [s.wert, ...s.auch.split(/[ |]/).filter(Boolean)].map(n => worte(n).join(' ')), bild: () => s.art === 'Gang' ? ikon('gang') : ernIkon(s.wert, PROTEIN.find(p => p.wert === s.wert)?.bild) }));
+const stufeVon = s => PROTEIN.find(p => p.wert === s.wert)?.ab;
+const artAn = s => stufeVon(s) ? F.protein === stufeVon(s) : (s.art === 'Gang' ? Z.gang : F.ern).has(s.wert);
 function setzeArt(s, an) {
-  if (s.wert === PROTEIN) { F.protein = an; return; }
+  if (stufeVon(s)) { F.protein = an ? stufeVon(s) : 0; return; }
   const m = s.art === 'Gang' ? Z.gang : F.ern;
   an ? m.add(s.wert) : m.delete(s.wert);
 }
