@@ -326,7 +326,6 @@ function filterMarken() {
     ...F.ohne.map(o => marke('ohne ' + o, () => { F.ohne = F.ohne.filter(x => x !== o); })),
   ];
 }
-const MODUS = { rezepte: 'Rezepte', kochen: 'Was koche ich?' };
 function zeichne() {
   for (const t of ['rezepte', 'kochen']) $('s-' + t).hidden = Z.tab !== t;
   for (const b of $$('[data-tab]')) b.dataset.tab === Z.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
@@ -335,9 +334,9 @@ function zeichne() {
     b.classList.toggle('an', n > 0); b.setAttribute('aria-label', n ? `Filter, ${n} aktiv` : 'Filter');
     b.replaceChildren(ikon('filter'), ...(n ? [el('u', { text: n })] : []));
   }
-  $('modus').setAttribute('aria-label', `Bereich: ${MODUS[Z.tab]}. Wechseln`); stelleRaupe();
-  for (const b of [$('haupt'), ...$$('.kreis')]) b.hidden = (Z.tab === 'kochen') !== (b.id === 'kWeg');
-  zeichneWagenKnopf(); $('kLos').hidden = Z.tab !== 'kochen' || !$('vorschlag').hidden;
+  for (const b of $$('.schwebt')) b.hidden = Z.tab !== 'rezepte';
+  $('kFrei').hidden = Z.tab !== 'kochen'; zeichneWagenKnopf(); stelleRaupe();
+  $('kLos').hidden = Z.tab !== 'kochen' || !$('vorschlag').hidden;
   $('gewaehlt').hidden = !n || Z.tab === 'kochen';
   const rolle = $('gMarken').scrollLeft;
   $('gMarken').replaceChildren(...filterMarken()); $('gMarken').scrollLeft = rolle;
@@ -369,7 +368,7 @@ function filterHoehe() {
 }
 function fragenHoehe() {
   const f = $('fragen'); if (!f.offsetHeight) return;
-  const platz = $('unten').getBoundingClientRect().top - 12 - f.getBoundingClientRect().top - scrollY;
+  const platz = $('kFrei').getBoundingClientRect().top - 12 - f.getBoundingClientRect().top - scrollY;
   f.style.height = '';
   if (verteile(f, () => f.offsetHeight <= platz, innerWidth >= 700 ? 2.4 : 1.6)) f.style.height = platz + 'px';
 }
@@ -539,10 +538,10 @@ function zeichneVorschlag() {
 let vorschlagZurueck = null; // wohin Pfeil und Wischen führen
 function zeigeVorschlag(zurueckNach, breit = false) {
   vorschlagZurueck = zurueckNach; $('s-kochen').classList.toggle('breit', breit);
-  $('fragen').hidden = true; $('vorschlag').hidden = false; $('kLos').hidden = true; stelleRaupe(); scrollTo(0, 0);
+  $('fragen').hidden = true; $('vorschlag').hidden = false; $('kLos').hidden = true; scrollTo(0, 0);
 }
 function zuFragen() {
-  $('s-kochen').classList.remove('breit'); $('vorschlag').hidden = true; $('fragen').hidden = false; $('kLos').hidden = Z.tab !== 'kochen'; stelleRaupe(); scrollTo(0, 0); fragenHoehe(); }
+  $('s-kochen').classList.remove('breit'); $('vorschlag').hidden = true; $('fragen').hidden = false; $('kLos').hidden = Z.tab !== 'kochen'; scrollTo(0, 0); fragenHoehe(); }
 $('kLos').addEventListener('click', losGehts);
 
 /* ---------- 3 in 1 ---------- */
@@ -611,38 +610,31 @@ $('dTeil').addEventListener('close', () => {
 // Blauen Rahmen nur bei Bedienung mit einer Tastatur zeigen, nicht beim Antippen
 addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.classList.add('tasten'); }, true);
 addEventListener('pointerdown', () => document.documentElement.classList.remove('tasten'), true);
-// Raupe: der runde Knopf wächst nach oben zu zwei Kreisen mit weicher Verengung und zieht sich nach der Auswahl wieder zusammen
-// kopf: Höhe des oberen Kreises über dem Knopf, tempo ist die Geschwindigkeit
+// Raupe: Langes Drücken auf den Einkaufswagen lässt ihn nach oben zu drei verbundenen Kreisen wachsen (Wagen, leeren, an Pon senden)
+// kopf: Höhe des obersten Kreises über dem Knopf, tempo ist die Geschwindigkeit
 const RAUPE = { offen: false, kopf: 0, tempo: 0, zeit: 0, laeuft: false };
 const KEHLE = 14;
-const hoch = () => $('unten').clientHeight - 2; // Abstand der beiden Kreise, wenn offen
+const hoch = () => 2 * ($('unten').clientHeight - 2); // Höhe des obersten Kreises, wenn offen
+const bogen = (rad, dreh, x, y) => `A${rad} ${rad} 0 0 ${dreh} ${x.toFixed(2)} ${y.toFixed(2)}`;
 function stelleRaupe() {
-  const { kopf } = RAUPE, y = [0, kopf], H = $('unten').clientHeight || 68, klein = ($('modus').offsetWidth || 56) / 2;
-  const auf = Math.min(1, kopf / hoch()), r = klein + (H / 2 - 2 - klein) * auf, x = 71, Y = y.map(h => 229 - h), k = r + KEHLE;
-  // Zwischen den Kreisen liegt links und rechts je ein Bogen, der beide berührt: so entsteht die Verengung
-  const h = Math.min(kopf / 2, k - 9), b = r / k * Math.sqrt(k * k - h * h), v = r / k * h;
-  const A = (rad, dreh, px, py) => `A${rad} ${rad} 0 0 ${dreh} ${px.toFixed(2)} ${py.toFixed(2)}`;
-  const d = `M${x} ${Y[0] + r}` + A(r, 0, x + b, Y[0] - v) + A(KEHLE, 1, x + b, Y[1] + v) + A(r, 0, x + r, Y[1]) + A(r, 0, x, Y[1] - r) + A(r, 0, x - r, Y[1])
-    + A(r, 0, x - b, Y[1] + v) + A(KEHLE, 1, x - b, Y[0] - v) + A(r, 0, x, Y[0] + r) + 'Z';
+  const { kopf } = RAUPE, H = $('unten').clientHeight || 68, klein = H / 2 - 6, auf = Math.min(1, kopf / hoch()), r = klein + 4 * auf, x = 71, s = kopf / 2, k = r + KEHLE;
+  // Zwischen zwei Kreisen liegt links und rechts je ein Bogen, der beide berührt: so entsteht die Verengung
+  const h = Math.min(s / 2, k - 9), b = r / k * Math.sqrt(k * k - h * h), v = r / k * h, [u, m, o] = [229, 229 - s, 229 - 2 * s];
+  const d = `M${x} ${u + r}` + bogen(r, 0, x + b, u - v) + bogen(KEHLE, 1, x + b, m + v) + bogen(r, 0, x + b, m - v) + bogen(KEHLE, 1, x + b, o + v) + bogen(r, 0, x + r, o) + bogen(r, 0, x, o - r)
+    + bogen(r, 0, x - r, o) + bogen(r, 0, x - b, o + v) + bogen(KEHLE, 1, x - b, m - v) + bogen(r, 0, x - b, m + v) + bogen(KEHLE, 1, x - b, u - v) + bogen(r, 0, x, u + r) + 'Z';
   const [glas, rand] = $$('.haut>*'); rand.firstChild.setAttribute('d', d);
-  glas.style.clipPath = $('wahl').style.clipPath = `path("${d}")`;
+  glas.style.clipPath = $('wagenMenue').style.clipPath = `path("${d}")`;
   stelleSockel(kopf, H);
-  // Die Symbole wandern mit ihren Kreisen nach oben und werden dabei von blass zu kräftig, das aktuelle bleibt immer kräftig
-  ['rezepte', 'kochen'].forEach((t, i) => {
-    const p = $$(`.perle[data-tab=${t}]`)[0];
-    p.style.transform = `translateY(${(-y[i]).toFixed(2)}px)`; p.style.opacity = t === Z.tab ? 1 : (auf ** 1.5).toFixed(3);
-  });
+  // Die Symbole wandern mit ihren Kreisen nach oben und werden dabei von blass zu kräftig
+  [['mLeer', s], ['mPon', kopf]].forEach(([id, weg]) => { $(id).style.transform = `translateY(${(-weg).toFixed(2)}px)`; $(id).style.opacity = (auf ** 1.5).toFixed(3); });
 }
-// Die Pille dahinter: links wächst sie als Turm mit der Raupe nach oben, eine Kehle (f) verbindet ihn weich mit der Leiste
+// Die Pille dahinter: über dem Einkaufswagen wächst sie als Turm mit nach oben, zwei Kehlen (f) verbinden ihn weich mit der Leiste
 function stelleSockel(kopf, H) {
-  const R = H / 2, f = 16, l = 40, u = 260, o = u - H, m = o + R - kopf; // links, unten, oben, Mitte des Turmkopfs
-  const allein = Z.tab === 'kochen' && !$('vorschlag').hidden, w = l + (allein ? H : $('unten').clientWidth); // neben einem Vorschlag steht nur der Raupenknopf
-  const A = (rad, dreh, x, y) => `A${rad} ${rad} 0 0 ${dreh} ${x.toFixed(2)} ${y.toFixed(2)}`;
-  const dy = Math.min(0, kopf - R - f), dx = Math.sqrt((R + f) ** 2 - dy * dy), t = R / (R + f);
-  const d = `M${l + R} ${u}` + A(R, 1, l, u - R) + `V${m.toFixed(2)}` + A(R, 1, l + R, m - R)
-    + (allein ? A(R, 1, l + H, m) + `V${u - R}` + A(R, 1, l + R, u)
-      // solange der Turm niedrig ist, berührt die Kehle seinen runden Kopf, danach die gerade Seite
-      : A(R, 1, l + R + dx * t, kopf < R + f ? m - dy * -t : m) + (kopf > R + f ? `V${(o - f).toFixed(2)}` : '') + A(f, 0, l + R + dx, o) + `H${w - R}` + A(R, 1, w, o + R) + A(R, 1, w - R, u)) + 'Z';
+  const R = H / 2, f = 16, l = 40, w = l + $('unten').clientWidth, u = 260, o = u - H, m = o + R - kopf, raupe = $$('.raupe')[0], x = l + raupe.offsetLeft + raupe.offsetWidth / 2;
+  // solange der Turm niedrig ist, berühren die Kehlen seinen runden Kopf, danach die geraden Seiten
+  const dy = Math.min(0, kopf - R - f), dx = Math.sqrt(Math.max(0, (R + f) ** 2 - dy * dy)), t = R / (R + f), y = m + dy * t, seite = kopf > R + f ? `V${(o - f).toFixed(2)}` : '';
+  const turm = kopf < .1 ? '' : `H${(x - R - (dx - R)).toFixed(2)}` + bogen(f, 0, x - dx * t, seite ? o - f : y) + (seite && `V${m.toFixed(2)}`) + bogen(R, 1, x, m - R) + bogen(R, 1, x + dx * t, y) + seite + bogen(f, 0, x + dx, o);
+  const d = `M${l + R} ${u}` + bogen(R, 1, l, u - R) + bogen(R, 1, l + R, o) + turm + `H${w - R}` + bogen(R, 1, w, o + R) + bogen(R, 1, w - R, u) + 'Z';
   const [schatten, glas, rand] = $$('#sockel>*');
   for (const s of [schatten.firstChild, rand]) s.firstChild.setAttribute('d', d);
   schatten.style.clipPath = `path(evenodd, "M-60 -60H${w + 160}V400H-60Z${d}")`;
@@ -661,18 +653,48 @@ function bewegeRaupe(jetzt) {
   else requestAnimationFrame(bewegeRaupe);
   stelleRaupe();
 }
-function modusOffen(offen) {
-  $('unten').classList.toggle('offen', offen); $('modus').setAttribute('aria-expanded', String(offen));
-  $('wahl').inert = !offen; $('main').inert = offen; $('modus').inert = offen;
+function menueOffen(offen) {
+  if (offen === RAUPE.offen) return;
+  if (offen) for (const id of ['mPon', 'mLeer']) $(id).disabled = !wagen().length;
+  $('unten').classList.toggle('offen', offen); $('wagenKnopf').setAttribute('aria-expanded', String(offen));
+  $('wagenMenue').inert = !offen; $('main').inert = offen;
   // Den Fokus nur bei Bedienung mit Tasten mitnehmen: in Safari kann er sonst die Seite verschieben
-  if (document.documentElement.classList.contains('tasten')) (offen ? $$('[aria-current=page]', $('wahl'))[0] : $('modus'))?.focus({ preventScroll: true });
+  if (document.documentElement.classList.contains('tasten')) $(offen && !$('mLeer').disabled ? 'mLeer' : 'wagenKnopf').focus({ preventScroll: true });
   RAUPE.offen = offen;
   if (!RAUPE.laeuft) { RAUPE.laeuft = true; RAUPE.zeit = performance.now(); requestAnimationFrame(bewegeRaupe); }
 }
-$('modus').addEventListener('click', () => modusOffen(true));
-$('schleier').addEventListener('click', () => modusOffen(false));
+// Kurz antippen zeigt den Wagen, lange drücken öffnet die Raupe. Man kann den Finger liegen lassen, hochziehen und über einem Symbol loslassen
+const LANG = 380;
+let druck = null, klickAus = 0;
+const unterFinger = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('.perle:not([disabled])');
+$('wagenKnopf').addEventListener('pointerdown', e => {
+  if (!e.isPrimary || e.button || RAUPE.offen) return;
+  $('wagenKnopf').setPointerCapture(e.pointerId);
+  druck = { x: e.clientX, y: e.clientY, lang: false };
+  druck.uhr = setTimeout(() => { druck.lang = true; menueOffen(true); }, LANG);
+});
+$('wagenKnopf').addEventListener('pointermove', e => {
+  if (!druck) return;
+  if (!druck.lang) { if (Math.hypot(e.clientX - druck.x, e.clientY - druck.y) > 12) { clearTimeout(druck.uhr); druck = null; } return; }
+  const p = unterFinger(e); for (const x of $$('.perle')) x.classList.toggle('drauf', x === p);
+});
+for (const art of ['pointerup', 'pointercancel']) $('wagenKnopf').addEventListener(art, e => {
+  if (!druck) return;
+  clearTimeout(druck.uhr); const { lang } = druck; druck = null;
+  for (const x of $$('.perle')) x.classList.remove('drauf');
+  if (!lang) return;
+  klickAus = performance.now() + 500; // das Loslassen ist kein Antippen
+  if (art === 'pointerup') unterFinger(e)?.click();
+});
+$('wagenKnopf').addEventListener('click', () => {
+  if (performance.now() < klickAus) return;
+  RAUPE.offen ? menueOffen(false) : zeigeEinkauf(wagen(), true);
+});
+$('wagenKnopf').addEventListener('keydown', e => { if (e.key === 'ArrowUp') { e.preventDefault(); menueOffen(true); } });
+$$('.raupe')[0].addEventListener('contextmenu', e => e.preventDefault());
+$('schleier').addEventListener('click', () => { if (performance.now() > klickAus) menueOffen(false); });
 addEventListener('resize', stelleRaupe);
-addEventListener('keydown', e => { if (e.key === 'Escape' && $('unten').classList.contains('offen')) modusOffen(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('unten').classList.contains('offen')) menueOffen(false); });
 // Suche: Die Seite bleibt stehen, nur die Suchleiste gleitet über die Bildschirmtastatur.
 // Safari meldet die Tastatur erst spät, deshalb fährt die Leiste sofort zur zuletzt gemessenen Höhe (beim ersten Mal geschätzt)
 const TAST = { bis: 0, start: 0, hoehen: erinnere('tastatur', {}) };
@@ -712,8 +734,8 @@ const STAND = {}; // so weit war jeder Bereich gerollt
 for (const b of $$('[data-tab]')) b.addEventListener('click', () => {
   const neu = b.dataset.tab;
   // Bleibt der Bereich derselbe, rührt sich im Hintergrund nichts
-  if (Z.tab === neu) { if (neu === 'kochen' && !$('vorschlag').hidden) { zuFragen(); zeichne(); scrollTo(0, 0); } return modusOffen(false); }
-  STAND[Z.tab] = scrollY; Z.tab = neu; geleert = {}; zeichne(); modusOffen(false); scrollTo(0, STAND[neu] || 0);
+  if (Z.tab === neu) { if (neu === 'kochen' && !$('vorschlag').hidden) { zuFragen(); zeichne(); scrollTo(0, 0); } return menueOffen(false); }
+  STAND[Z.tab] = scrollY; Z.tab = neu; geleert = {}; zeichne(); menueOffen(false); scrollTo(0, STAND[neu] || 0);
 });
 for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => { $('dFilter').showModal(); zeichneFilter(); });
 for (const b of $$('[data-tu=einlesen]')) b.addEventListener('click', () => { melde(''); zaehle(0, 0); $('dEinlesen').showModal(); });
@@ -810,6 +832,8 @@ let sucheVorher = '';
 const suchtGerade = () => document.body.classList.contains('suchend');
 function sucheAuf() {
   if (suchtGerade()) return;
+  // Gesucht wird immer in den Rezepten
+  if (Z.tab !== 'rezepte') { STAND[Z.tab] = scrollY; Z.tab = 'rezepte'; zeichne(); TAST.start = STAND.rezepte || 0; scrollTo(0, TAST.start); }
   sucheVorher = suchStand(); document.body.classList.add('suchend');
   $('suchblatt').removeAttribute('aria-hidden'); $('main').inert = true; $('suche').placeholder = 'Zutat, Gang, vegan …'; zeichneSuche();
 }
@@ -1186,11 +1210,27 @@ function zeigeEinkauf(rezepte, alsWagen) {
   $('inWagen').setAttribute('aria-pressed', String(drin)); $('inWagen').setAttribute('aria-label', drin ? 'Aus dem Einkaufswagen nehmen' : 'In den Einkaufswagen'); $('inWagen').replaceChildren(ikon(drin ? 'korbok' : 'korbplus'));
   $('wagenRezepte').hidden = !alsWagen || leer;
   $('wagenRezepte').replaceChildren(...(alsWagen ? rezepte.map(r => el('button', { class: 'chip', text: r.name, 'aria-label': `${r.name} aus dem Einkaufswagen nehmen`, klick: () => { setzeWagen(wagen().filter(x => x !== r)); zeigeEinkauf(wagen(), true); } })) : []));
-  if (leer) $('einkaufListe').replaceChildren(el('p', { class: 'leer', text: 'Noch keine Rezepte ausgewählt. Einkaufswagen leer' }));
+  if (leer) $('einkaufListe').replaceChildren(el('div', { class: 'leer' }, el('p', { text: 'Noch keine Rezepte ausgewählt. Einkaufswagen leer' }),
+    el('button', { class: 'gross', klick: () => { $('dEinkauf').close(); $$('[data-tab=kochen]')[0].click(); } }, ikon('stern'), 'Was koche ich?')));
   if (!$('dEinkauf').open) { $('dEinkauf').showModal(); $('einkaufListe').scrollTop = 0; }
 }
 $('korb').addEventListener('click', () => { if (korbRezept) zeigeEinkauf([korbRezept], false); });
-$$('[data-tu=wagen]')[0].addEventListener('click', () => zeigeEinkauf(wagen(), true));
+// Raupe am Einkaufswagen. Leeren lässt sich ein paar Sekunden lang zurücknehmen
+let geleerteWagen = null, geleertUhr = 0;
+$('mLeer').addEventListener('click', () => {
+  geleerteWagen = { wagen: erinnere('wagen', []), korb: erinnere('korb', {})[WAGEN] };
+  setzeWagen([]); menueOffen(false);
+  $('geleertToast').hidden = false; clearTimeout(geleertUhr); geleertUhr = setTimeout(() => { $('geleertToast').hidden = true; }, 6000);
+});
+$('wagenZurueck').addEventListener('click', () => {
+  merke('wagen', geleerteWagen.wagen); if (geleerteWagen.korb) merke('korb', { ...erinnere('korb', {}), [WAGEN]: geleerteWagen.korb });
+  $('geleertToast').hidden = true; zeichneWagenKnopf();
+});
+$('mPon').addEventListener('click', () => {
+  menueOffen(false); korbFuer = wagen(); imWagen = true; korb = korbVon(korbFuer);
+  // Ist alles schon da, gibt es nichts zu senden: dann den Wagen zeigen
+  korb.some(z => z.an) ? sendeAnPon() : zeigeEinkauf(korbFuer, true);
+});
 $('wagenLeer').addEventListener('click', () => { setzeWagen([]); zeigeEinkauf([], true); });
 $('inWagen').addEventListener('click', () => {
   const [r] = korbFuer, drin = wagen().includes(r), offen = korb;
@@ -1199,12 +1239,13 @@ $('inWagen').addEventListener('click', () => {
   if (!drin) { imWagen = true; for (const z of korb) if (z.teil === 'haus' && z.an) merkeKorb(z, { an: true }); }
   const hoehe = $('einkaufListe').scrollTop; zeigeEinkauf([r], false); korb = offen; zeichneKorb(); $('einkaufListe').scrollTop = hoehe;
 });
-$('anPon').addEventListener('click', () => {
+function sendeAnPon() {
   // leere Angaben weglassen, dann nimmt Pon die zuletzt benutzten
   const zeilen = korb.filter(z => z.an).map(z => JSON.stringify({ produkt: z.name, ...(z.wert ? { groesse: z.wert, art: z.art || 'Stück' } : {}), ...(z.eig ? { eigenschaften: z.eig } : {}) }));
   $('dEinkauf').close();
   location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(KURZBEFEHL)}&input=text&text=${encodeURIComponent(zeilen.join('\n'))}`;
-});
+}
+$('anPon').addEventListener('click', sendeAnPon);
 
 /* ---------- Karte anzeigen ---------- */
 let weit = false, lauf = 0, zurueckZu = null;
