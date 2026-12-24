@@ -17,10 +17,10 @@
 <link rel="icon" href="icon.png?v=5">
 <style>
 :root{--bg:#f8f1e8;--e1:#2f9a48;--e2:#dd9a00;--e3:#a5472f;--e4:#2f7fd0;--e5:#85858e;--z1:#d9652b;--z2:#5b7f9c;--z3:#23918a;--z4:#1c1c1e;--v1:#ffd9b8;--v2:#cfe9d8;--v3:#c9dcf8;--fl:#ffffffa3;--rand:#ffffffc7;--tx:#1c1c1e;--le:#5f5f66;--fu:#3c3c4317;--li:#3c3c4326;
- --ak:#b93f1c;--akf:#cf4a24;--glas:#ffffffb3;--leiste:#fffdfae0;--blatt:#fbf6ef;--box:#ffffffc9;--daumen:#fff;--zell:#dcdce1;--kalt:#b4bec8;--ja:#2a7d40;--schatten:#00000024;
+ --ak:#b93f1c;--kir:#9e1b3f;--akf:#cf4a24;--glas:#ffffffb3;--leiste:#fffdfae0;--blatt:#fbf6ef;--box:#ffffffc9;--daumen:#fff;--zell:#dcdce1;--kalt:#b4bec8;--ja:#2a7d40;--schatten:#00000024;
  --y:#fdeec2;--k:clamp(50px,14.200vw,56px);--h:calc(var(--k) + 12px);--sockel:#fffdfa73;--knopf:#ffffffc4;--unten:max(14px,calc(env(safe-area-inset-bottom) - 10px))}
 @media (prefers-color-scheme:dark){:root{--bg:#131318;--e1:#62d17e;--e2:#f6c544;--e3:#dd8368;--e4:#74b4f5;--e5:#c9c9d1;--z1:#ff9a62;--z2:#9dc0dc;--z3:#5fcdc3;--z4:#fff;--v1:#4b2d20;--v2:#1a3b2e;--v3:#1f3155;--fl:#ffffff17;--rand:#ffffff1f;--tx:#fff;--le:#aeaeb6;--fu:#ffffff1f;--li:#ffffff24;
- --ak:#ff8a6b;--glas:#35353bb8;--sockel:#2b2b3287;--knopf:#ffffff1c;--leiste:#2b2b32e0;--blatt:#26262c;--box:#ffffff12;--daumen:#ffffff42;--zell:#ffffff5c;--kalt:#7d8792;--ja:#5fcf7b;--schatten:#00000073;
+ --ak:#ff8a6b;--kir:#e0557a;--glas:#35353bb8;--sockel:#2b2b3287;--knopf:#ffffff1c;--leiste:#2b2b32e0;--blatt:#26262c;--box:#ffffff12;--daumen:#ffffff42;--zell:#ffffff5c;--kalt:#7d8792;--ja:#5fcf7b;--schatten:#00000073;
  --y:#5c4c20}}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -128,7 +128,7 @@ body:has(#rWagen.aktiv) #suchleiste>*{opacity:.45;pointer-events:none}
 .haut .hg{background:var(--knopf)}
 .raupe .kreis{position:absolute;inset:0;width:100%;background:none;border-color:transparent;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .perle{position:absolute;left:35px;bottom:35px;width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:2px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.perle::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--fu);opacity:0;transition:opacity .15s}.perle:is(.drauf,:active)::before{opacity:1}
+.perle::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--fu);opacity:0;transition:opacity .15s}.perle:is(.drauf,:active)::before{opacity:1}body:not(.suchend) .haupt.glas.drauf{background:var(--fu)}
 #mFilter.an{color:#fff}#mFilter.an::before{opacity:1;background:var(--akf)}
 .perle svg{position:relative}.perle .ic{width:27px;height:27px}#mLeer{color:var(--ak)}.perle .hin{width:13px;height:23px;stroke-width:2.200}.pon{width:29px;height:29px}.perle[disabled] svg{opacity:.3}
 .tasten .perle:focus-visible{outline-offset:-6px}
@@ -238,11 +238,22 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .vorschlaege::-webkit-scrollbar{display:none}
 .vorschlaege button{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;font-size:15px;color:var(--le)}.vorschlaege .ic{width:13px;height:13px;stroke-width:2.6;color:var(--ak)}
 }
+/* Favoriten: kirschrotes Herz */
+.unten .kreis[data-tab=favoriten][aria-current=page]{color:var(--kir);background:color-mix(in srgb,var(--kir) 20%,var(--knopf));border-color:color-mix(in srgb,var(--kir) 38%,transparent)}[data-tab=favoriten][aria-current=page] .ic{fill:currentColor}
+.kachel{position:relative}.kachel .fav{color:var(--kir);fill:currentColor;width:20px;height:20px}
+.raster:not(.balken) .fav{position:absolute;right:15px;top:15px;width:30px;height:30px;padding:6px;border-radius:50%;background:var(--leiste)}
+#l-favoriten .leer .gross{margin-top:16px}
 /* Balken statt Kacheln (Knopf oben rechts) */
 [data-ansicht]{color:var(--ak)}[data-ansicht] .ic{stroke-width:1.8}
 .raster.balken{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px}
-.balken .kachel{display:grid;grid-template-columns:64px 1fr;column-gap:13px;align-items:center;border-radius:18px;padding:7px 14px 7px 7px;min-height:60px}
-.balken .kachel .bild{grid-row:1/3;border-radius:10px}.balken .kachel b{align-self:end;margin:0;padding:0;font-size:16.500px;line-height:1.2}
+/* Balken wischen: dahinter liegt rechts das Herz, links der Einkaufswagen. --p ist der Weg bis zum Auslösen (0 bis 1) */
+.wz{position:relative;min-width:0;--p:0}.wz>.kachel{width:100%;height:100%;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.wz>.los,.wz .hinter.los{transition:transform .32s cubic-bezier(.25,.9,.3,1),width .32s cubic-bezier(.25,.9,.3,1)}
+.hinter{position:absolute;top:0;bottom:0;width:0;border-radius:18px;overflow:hidden;display:grid;place-items:center;background:color-mix(in srgb,currentColor calc(9% + var(--p)*11%),transparent)}
+.hinter.herz{left:0;color:var(--kir)}.hinter.korb{right:0;color:var(--le)}.hinter.korb.drin{color:var(--ja)}
+.hinter span{position:relative;width:30px;height:30px;transform:scale(calc(.55 + var(--p)*.45));transition:transform .2s cubic-bezier(.3,1.9,.5,1)}.hinter.bereit span{transform:scale(1.18)}
+.hinter .ic{position:absolute;inset:0;width:30px;height:30px}.hinter .voll{fill:currentColor;clip-path:inset(calc((1 - var(--f))*100%) 0 0 0)}
+.balken .kachel{display:grid;grid-template-columns:64px 1fr auto;column-gap:13px;align-items:center;border-radius:18px;padding:7px 14px 7px 7px;min-height:60px}
+.balken .kachel :is(b,.zt){grid-column:2}.balken .fav{grid-column:3;grid-row:1/3}.balken .kachel .bild{grid-row:1/3;border-radius:10px}.balken .kachel b{align-self:end;margin:0;padding:0;font-size:16.500px;line-height:1.2}
 .balken .kachel .zt{align-self:start;margin:3px 0 0;padding:0;font-size:14px;gap:6px}.balken .zt .ern{width:20px;height:20px;padding:3.500px}
 .meldung{min-height:1.4em;color:var(--le);margin:12px 4px}.meldung.fehler{color:var(--ak);font-weight:600}
 .status{color:var(--le);font-size:15px;display:grid;gap:3px;margin:4px}.status b{color:var(--tx);font-weight:600}
@@ -309,6 +320,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 <symbol id="i-kacheln" viewBox="0 0 24 24"><rect x="4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="1.8"/></symbol>
 <symbol id="i-buch" viewBox="0 0 24 24"><path d="M5 4.500h11a3 3 0 0 1 3 3v12.500H8a3 3 0 0 1-3-3V4.500ZM9 9h6M9 13h4"/></symbol>
 <symbol id="i-gang" viewBox="0 0 24 24"><path d="M6 3.500v5a3 3 0 0 0 6 0v-5M9 3.500v17M17.500 20.500v-17c-2.600 1.200-3.500 4-3.500 6.800 0 2 1 3 3.500 3"/></symbol>
+<symbol id="i-herz" viewBox="0 0 24 24"><path d="M12 19.800C6.500 16 3.500 12.800 3.500 9.100A4.600 4.600 0 0 1 8.100 4.500c1.600 0 3 .8 3.900 2.100.9-1.300 2.300-2.100 3.900-2.100a4.600 4.600 0 0 1 4.600 4.600c0 3.700-3 6.900-8.500 10.700Z"/></symbol>
 <symbol id="i-stern" viewBox="0 0 24 24"><path d="M11 4l1.900 5.600L18.500 11.500l-5.600 1.900L11 19l-1.900-5.600L3.500 11.500l5.600-1.900L11 4ZM18.500 3.500v4M16.500 5.500h4"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
 <symbol id="i-vor" viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></symbol>
@@ -335,6 +347,11 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <div class="seg" id="segGang" role="group" aria-label="Gang"></div>
   <div class="unter"><b id="z-rezepte" role="status"></b><button data-sort></button></div>
   <div class="raster" id="l-rezepte"></div>
+</section>
+<section id="s-favoriten" hidden>
+  <div class="kopf"><h1>Favoriten</h1><button class="rund" data-ansicht></button></div>
+  <div class="unter"><b id="z-favoriten" role="status"></b><button data-sort></button></div>
+  <div class="raster" id="l-favoriten"></div>
 </section>
 <section id="s-kochen" hidden>
   <div id="fragen" class="auswahl">
@@ -374,8 +391,9 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
     <div class="rohr" id="gewaehlt"><div id="gMarken" role="group" aria-label="Gewählte Filter"></div></div>
     <div class="rohr" id="gRueck"><button id="gHol" aria-label="Zurückgesetzte Filter wiederherstellen"><svg class="ic"><use href="#i-rueck"/></svg></button></div>
     <div class="menue" role="group" aria-label="Filter und Suche" inert><button class="perle" id="mFilter" data-tu="filter"></button></div>
-    <button class="kreis" id="rezepteKnopf" data-tab="rezepte" aria-label="Rezepte" aria-expanded="false"><svg class="ic"><use href="#i-buch"/></svg></button>
+    <button class="kreis" id="rezepteKnopf" data-tab="rezepte" aria-label="Rezepte" aria-expanded="false" aria-keyshortcuts="ArrowUp"><svg class="ic"><use href="#i-buch"/></svg></button>
   </div>
+  <button class="kreis" data-tab="favoriten" aria-label="Favoriten"><svg class="ic"><use href="#i-herz"/></svg></button>
   <button class="kreis" data-tab="kochen" aria-label="Was koche ich?"><svg class="ic"><use href="#i-stern"/></svg></button>
   <div class="raupe" id="rWagen">
     <div class="haut" aria-hidden="true"><div class="hg"></div><svg class="hr"><path/></svg></div>
@@ -431,7 +449,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.41</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.42</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
