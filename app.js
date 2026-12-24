@@ -1,4 +1,4 @@
-// Rezepte – Version 2.37
+// Rezepte – Version 2.38
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -389,7 +389,7 @@ function zeichneWahl(v, W, gang, mit, neu) {
   const von = W.von || 0, bis = W.zeit || ZEIT_OFFEN, regler = $(v + 'Regler').style;
   $(v + 'Von').value = von; $(v + 'Bis').value = bis;
   regler.setProperty('--v', von / ZEIT_OFFEN * 100 + '%'); regler.setProperty('--b', bis / ZEIT_OFFEN * 100 + '%');
-  $(v + 'Skala').replaceChildren(...Array.from({ length: ZEIT_OFFEN / 10 + 1 }, (_, i) => el('span', { class: (i * 10 === von || i * 10 === bis) && 'an', style: `left:${i * 1000 / ZEIT_OFFEN}%`, text: i * 10 === ZEIT_OFFEN ? '>1,5 h' : i * 10 })));
+  $(v + 'Skala').replaceChildren(...Array.from({ length: ZEIT_OFFEN / 10 + 1 }, (_, i) => el('span', { class: (i * 10 === von || i * 10 === bis) && 'an', style: `left:${i * 1000 / ZEIT_OFFEN}%`, text: i * 10 === ZEIT_OFFEN ? '>' : i * 10 })));
   $(v + 'ZeitWert').textContent = zeitSpanne(W) || 'Alle';
   $(v + 'Von').setAttribute('aria-valuetext', `${von} Minuten`); $(v + 'Bis').setAttribute('aria-valuetext', W.zeit ? `${bis} Minuten` : 'über 1,5 Stunden');
   // Auf dem iPad quer stehen alle bekannten Zutaten direkt daneben
@@ -459,7 +459,7 @@ const kWeg = () => { K.gang.clear(); if (K.drei) K.gang.add('Hauptgang'); K.ern.
 function zeichneFragen() {
   segment($('kArt'), [['Ein Gericht', false], ['3 in 1', true]], K.drei, d => { K.drei = d; kNeu(); });
   zeichneWahl('k', K, K.gang, 'vorrat', kNeu);
-  $('kWeg').hidden = !([...K.gang].join() !== (K.drei ? 'Hauptgang' : '') || K.ern.size || K.zub.size || K.protein || zeitSpanne(K) || K.vorrat.length || K.ohne.length);
+  $('kWeg').disabled = !([...K.gang].join() !== (K.drei ? 'Hauptgang' : '') || K.ern.size || K.zub.size || K.protein || zeitSpanne(K) || K.vorrat.length || K.ohne.length);
   fragenHoehe();
   if (K.drei) return zeichneDreiKnopf();
   const n = kPasst().length;
