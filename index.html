@@ -18,9 +18,9 @@
 <style>
 :root{--bg:#f8f1e8;--e1:#2f9a48;--e2:#dd9a00;--e3:#a5472f;--e4:#2f7fd0;--e5:#85858e;--z1:#d9652b;--z2:#5b7f9c;--z3:#23918a;--z4:#1c1c1e;--v1:#ffd9b8;--v2:#cfe9d8;--v3:#c9dcf8;--fl:#ffffffa3;--rand:#ffffffc7;--tx:#1c1c1e;--le:#5f5f66;--fu:#3c3c4317;--li:#3c3c4326;
  --ak:#b93f1c;--akf:#cf4a24;--glas:#ffffffb3;--leiste:#fffdfae0;--blatt:#fbf6ef;--box:#ffffffc9;--daumen:#fff;--zell:#dcdce1;--kalt:#b4bec8;--ja:#2a7d40;--schatten:#00000024;
- --y:#fdeec2;--k:clamp(48px,15.200vw,60px);--unten:max(14px,calc(env(safe-area-inset-bottom) - 10px))}
+ --y:#fdeec2;--k:clamp(50px,14.200vw,56px);--h:calc(var(--k) + 12px);--sockel:#fffdfa73;--knopf:#ffffffc4;--unten:max(14px,calc(env(safe-area-inset-bottom) - 10px))}
 @media (prefers-color-scheme:dark){:root{--bg:#131318;--e1:#62d17e;--e2:#f6c544;--e3:#dd8368;--e4:#74b4f5;--e5:#c9c9d1;--z1:#ff9a62;--z2:#9dc0dc;--z3:#5fcdc3;--z4:#fff;--v1:#4b2d20;--v2:#1a3b2e;--v3:#1f3155;--fl:#ffffff17;--rand:#ffffff1f;--tx:#fff;--le:#aeaeb6;--fu:#ffffff1f;--li:#ffffff24;
- --ak:#ff8a6b;--glas:#35353bb8;--leiste:#2b2b32e0;--blatt:#26262c;--box:#ffffff12;--daumen:#ffffff42;--zell:#ffffff5c;--kalt:#7d8792;--ja:#5fcf7b;--schatten:#00000073;
+ --ak:#ff8a6b;--glas:#35353bb8;--sockel:#2b2b3287;--knopf:#ffffff1c;--leiste:#2b2b32e0;--blatt:#26262c;--box:#ffffff12;--daumen:#ffffff42;--zell:#ffffff5c;--kalt:#7d8792;--ja:#5fcf7b;--schatten:#00000073;
  --y:#5c4c20}}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -28,7 +28,7 @@ html{-webkit-text-size-adjust:100%;background:var(--bg)}
 html:has(dialog[open]){overflow:hidden}
 body{color:var(--tx);font:16px/1.35 -apple-system,system-ui,sans-serif;min-height:100dvh}
 .grund{position:fixed;inset:0;z-index:-1;background:radial-gradient(420px 380px at 100% 0,var(--v1),transparent 70%),radial-gradient(420px 420px at 0 45%,var(--v2),transparent 70%),radial-gradient(420px 380px at 100% 100%,var(--v3),transparent 72%),var(--bg)}
-main{overflow-x:clip;max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) calc(var(--unten) + 92px + var(--streifen,0px)) max(18px,env(safe-area-inset-left))}
+main{overflow-x:clip;max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) calc(var(--unten) + 98px + var(--streifen,0px)) max(18px,env(safe-area-inset-left))}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0;text-align:inherit}
 :focus-visible{outline:0}.tasten :focus-visible{outline:3px solid #3f86d8;outline-offset:2px}
@@ -61,7 +61,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .zt .ern,.vor p .ern{width:23px;height:23px;padding:4.500px;border-radius:50%;background:color-mix(in srgb,currentColor 18%,transparent)}
 .kachel .zt{display:flex;align-items:center;gap:7px;margin-top:4px}
 .raster{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
-@media (max-width:350px){.perle:not(.offen *) span:not(.lang){font-size:9.500px}.kachel .zt{gap:4px!important;letter-spacing:-.02em}.seg button{padding:0 4px}.box{padding:17px 12px}}
+@media (max-width:350px){.perle span,.perle .lang{font-size:9.500px}.kachel .zt{gap:4px!important;letter-spacing:-.02em}.seg button{padding:0 4px}.box{padding:17px 12px}}
 .kachel{background:var(--fl);border:1px solid var(--rand);border-radius:24px;padding:9px 9px 12px;align-self:stretch;display:flex;flex-direction:column}
 .kachel b,.kachel span{padding:0 5px}.kachel b{margin-top:17px;font-size:16.500px}.kachel span{font-size:14px;margin-top:2px}
 .seg{display:flex;background:var(--fu);border-radius:22px;padding:3px}
@@ -82,7 +82,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .vor h2{margin:22px 8px 3px}.vor p{display:flex;gap:6px;align-items:center;color:var(--le);margin:0 8px 12px}.vor p .ic{width:18px;height:18px}
 .hab{display:flex;gap:12px;align-items:center;border-top:1px solid var(--li);margin:0 8px;padding:11px 0;font-weight:600}.hab span{display:block;font-weight:400;color:var(--le);font-size:14.500px}.hab .ic{color:var(--ak);width:20px;height:20px;stroke-width:2.600}.hab.ja .ic{color:var(--ja)}
 /* 3 in 1 */
-#kArt{margin-bottom:calc(6px + var(--d)*6px)}#kArt button{flex:1 1 0;min-height:calc(28px + var(--d)*10px)}#fragen .kopf{min-height:calc(30px + var(--d)*18px);margin-bottom:calc(4px + var(--d)*6px)}#fragen h1{font-size:min(36px,calc(25px + var(--d)*8px))}#kWeg{width:var(--k);height:var(--k);color:var(--ak)}#kWeg .ic{width:25px;height:25px}#kWeg[disabled]{color:var(--le)}#kWeg[disabled] .ic{opacity:.45}#kLos[hidden]~#kWeg{display:none}#fragen>.box:last-child{margin-bottom:0}
+#kArt{margin-bottom:calc(6px + var(--d)*6px)}#kArt button{flex:1 1 0;min-height:calc(28px + var(--d)*10px)}#fragen .kopf{min-height:calc(30px + var(--d)*18px);margin-bottom:calc(4px + var(--d)*6px)}#fragen h1{font-size:min(36px,calc(25px + var(--d)*8px))}#kWeg{color:var(--ak)}#kWeg .ic{width:25px;height:25px}#kWeg[disabled]{color:var(--le)}#kWeg[disabled] .ic{opacity:.45}#kLos[hidden]~#kWeg{display:none}#fragen>.box:last-child{margin-bottom:0}
 .teil.fehlt .auf{flex:none}.teil.fehlt{border-style:dashed;border-color:var(--le)}.teil.fehlt b{font-weight:500}.teil.fehlt .zt{color:var(--ak);font-weight:600}
 .bild.ohne .ern{width:44px;height:44px}
 .ern.kohlenhydrate{color:var(--e2)}.ern.beilage{color:var(--z1)}.ern.proteinquelle{color:var(--e3)}
@@ -98,25 +98,28 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .teil:has(.tausch) .auf>div:last-child{padding-right:46px}
 .tausch{position:absolute;right:9px;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--fu);color:var(--ak);font-weight:600}.tausch span{display:none}
 .glas{background:var(--leiste);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid var(--rand);box-shadow:0 8px 30px var(--schatten)}
-.unten{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:var(--unten);width:min(calc(100% - 36px),420px);height:var(--k);display:flex;justify-content:space-between}
+.unten{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:var(--unten);width:min(calc(100% - 24px),420px);height:var(--h);padding:0 6px;display:flex;align-items:center;justify-content:space-between}
+.unten>*{z-index:1}
 .unten{transition:transform .28s cubic-bezier(.2,.8,.2,1)}.unten.tastatur{transform:translate(-50%,calc(var(--unten) - var(--tast) - 8px))}
-.gewaehlt{position:absolute;left:0;right:0;bottom:calc(var(--k) + 8px);height:40px;border-radius:20px;display:flex;color:var(--ak)}
+.gewaehlt{position:absolute;left:0;right:0;bottom:calc(var(--h) + 8px);height:40px;border-radius:20px;display:flex;color:var(--ak)}
 #gMarken{flex:1;min-width:0;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 12px 0 2px;border-radius:20px 0 0 20px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
 #gMarken::-webkit-scrollbar{display:none}
 .marke{flex:none;height:100%;padding:0 3px;display:flex;align-items:center}
 .marke span{height:30px;border-radius:15px;padding:0 12px;display:flex;align-items:center;font-size:14px;font-weight:500;white-space:nowrap;background:color-mix(in srgb,var(--ak) 14%,transparent)}
 #gWeg{flex:none;width:46px;display:grid;place-items:center;position:relative}#gWeg::before{content:"";position:absolute;width:32px;height:32px;right:3px;border-radius:50%;background:var(--fu)}#gWeg .ic{width:18px;height:18px;margin-left:8px;stroke-width:2.2;position:relative}
 body:has(#gewaehlt:not([hidden])){--streifen:48px}
-/* Raupe: runder Knopf, der nach oben zu zwei verbundenen Kreisen wächst. Den Umriss zeichnet app.js (stelleRaupe) */
-.raupe{flex:none;width:var(--k);position:relative;z-index:1}
+/* Leiste: verschwommene Pille hinter den Knöpfen. Mit der Raupe wächst sie links nach oben. Beide Umrisse zeichnet app.js (stelleRaupe) */
+#sockel{position:absolute;z-index:0;left:-40px;right:-40px;bottom:-40px;height:300px;pointer-events:none}
+#sockel>*,.haut>*{position:absolute;inset:0;width:100%;height:100%}
+#sockel .hs svg{display:block;width:100%;height:100%;overflow:visible;fill:var(--schatten);filter:blur(13px);transform:translateY(8px)}
+#sockel .hg{background:var(--sockel);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8)}
+.hr{fill:none;stroke:var(--rand)}
+.raupe{flex:none;width:var(--k);height:var(--k);position:relative}
 .haut,#wahl{position:absolute;left:calc(var(--k)/2 - 71px);bottom:calc(var(--k)/2 - 71px);width:142px;height:300px;pointer-events:none}
-.haut>*{position:absolute;inset:0;width:100%;height:100%}
-.haut .hs svg{display:block;width:100%;height:100%;overflow:visible;fill:var(--schatten);filter:blur(13px);transform:translateY(8px)}
-.haut .hg{background:var(--leiste);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8)}
-.haut .hr{fill:none;stroke:var(--rand)}
+.haut .hg{background:var(--knopf)}
 #modus{position:absolute;inset:0;border-radius:50%}
 .perle{position:absolute;left:35px;bottom:35px;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:11px;line-height:1.05;font-weight:600;text-align:center}
-.perle::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--fu);opacity:0;transition:opacity .2s}
+.perle::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--fu);opacity:0;transition:opacity .2s}
 .offen .perle:is([aria-current=page],:active)::before{opacity:1}
 .perle .ic{position:absolute;top:14px;width:25px;height:25px;transition:transform .25s}
 .perle span{position:absolute;top:41px;left:0;right:0;transition:opacity .1s .1s}
@@ -125,7 +128,7 @@ body:has(#gewaehlt:not([hidden])){--streifen:48px}
 .perle[aria-current=page]{color:var(--ak)}.tasten .perle:focus-visible{outline-offset:-6px}
 .perle:has(.lang):not([aria-current]) .ic{transform:translateY(-4px)}.perle:not([aria-current]) .lang{opacity:1}.perle:not([aria-current]) .lang+.kurz{opacity:0}
 /* Runde Knöpfe. Die Lupe (.haupt) ist das zusammengezogene Suchfeld und wächst beim Suchen über die ganze Breite */
-.kreis,.haupt{flex:none;width:var(--k);height:var(--k);border-radius:calc(var(--k)/2)}
+.kreis,.haupt{flex:none;width:var(--k);height:var(--k);border-radius:calc(var(--k)/2);background:var(--knopf);border:1px solid var(--rand)}
 .kreis{display:grid;place-items:center;position:relative}.kreis .ic,.haupt .ic{width:25px;height:25px}
 .kreis.an{background:var(--akf);color:#fff}
 .kreis u{position:absolute;top:-5px;right:-4px;text-decoration:none;background:#fff;color:#b03a17;border-radius:12px;min-width:22px;height:22px;display:grid;place-items:center;font-size:13px;font-weight:600;box-shadow:0 1px 5px #0005}
@@ -136,9 +139,8 @@ body:not(.suchend) #suche{position:absolute;inset:0;width:100%;opacity:0;cursor:
 .haupt{transition:flex-grow .28s cubic-bezier(.2,.8,.2,1)}.suchend .haupt{flex-grow:1}
 .raupe,.kreis{transition:width .28s cubic-bezier(.2,.8,.2,1),opacity .15s,visibility 0s}
 .suchend .unten :is(.raupe,.kreis){width:0;border-width:0;opacity:0;visibility:hidden;pointer-events:none;overflow:hidden;transition-delay:0s,0s,.15s}
-.unten .gross{flex:1;width:auto;min-width:0;min-height:0;margin:0 8px;border-radius:31px;box-shadow:0 8px 30px var(--schatten)}
-.unten .gross[disabled]{background:var(--leiste);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
-.unten>.gewaehlt{transition:opacity .2s}.offen{pointer-events:none}.offen .perle{pointer-events:auto}.offen>:not(.raupe){pointer-events:none}.offen>.gewaehlt{opacity:0}:is(.haupt,.kreis)>*{transition:opacity .2s}.offen>:is(.haupt,.kreis)>*{opacity:.45}
+.unten .gross{flex:1;width:auto;min-width:0;min-height:0;height:var(--k);margin:0 8px;border-radius:31px}
+.unten>.gewaehlt{transition:opacity .2s}.offen{pointer-events:none}.offen .perle{pointer-events:auto}.offen>:not(.raupe){pointer-events:none}.offen>.gross{opacity:.45}.offen>.gewaehlt{opacity:0}:is(.haupt,.kreis)>*{transition:opacity .2s}.offen>:is(.haupt,.kreis)>*{opacity:.45}
 /* Suche: Hintergrund verschwimmt, Pillen oben, Vorschläge direkt über der Leiste */
 #suchblatt{position:fixed;inset:0;z-index:4;background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);touch-action:none;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .suchend #suchblatt{opacity:1;visibility:visible;transition-delay:0s}
@@ -146,7 +148,7 @@ body:not(.suchend) #suche{position:absolute;inset:0;width:100%;opacity:0;cursor:
 #sPillen{display:flex;flex-wrap:wrap;gap:8px;max-height:30dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}#sPillen::-webkit-scrollbar{display:none}
 #sPillen .chip{max-width:100%;text-align:left;animation:pille .22s cubic-bezier(.2,.8,.2,1)}@keyframes pille{from{opacity:0;transform:scale(.85)}}
 #sZahl{color:var(--le);font-size:15px;margin:10px 4px 0}
-#sVor{position:absolute;left:0;right:0;bottom:calc(var(--k) + 8px);border-radius:26px;padding:4px;display:flex;flex-direction:column-reverse;overflow:hidden;max-height:min(238px,calc(100dvh - var(--tast,0px) - env(safe-area-inset-top) - 190px))}
+#sVor{position:absolute;left:0;right:0;bottom:calc(var(--h) + 8px);border-radius:26px;padding:4px;display:flex;flex-direction:column-reverse;overflow:hidden;max-height:min(238px,calc(100dvh - var(--tast,0px) - env(safe-area-inset-top) - 190px))}
 #sVor button{flex:none;display:flex;align-items:center;gap:11px;height:46px;padding:0 14px;border-radius:22px;font-size:17px}#sVor button:active{background:var(--fu)}
 #sVor .ern{width:19px;height:19px;margin:0 -1px}#sPillen .ern{width:17px;height:17px}
 #sVor .ic{width:17px;height:17px;stroke-width:2.6;color:var(--ak)}#sVor span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sVor small{color:var(--le);font-size:14px}
@@ -206,7 +208,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 @media (max-width:350px){.auswahl .reihe{gap:4px}.auswahl .symbole .chip{padding:0 3px;font-size:9px}.skala{font-size:10.500px}}
 .vorschlaege{display:none}
 /* Dichte: app.js (verteile) misst den Platz auf dem Bildschirm und setzt --d: 0 ganz eng, 1 normal, darüber luftiger. Alle Höhen und Abstände hängen daran */
-main:has(#s-kochen:not([hidden]) #fragen:not([hidden])){padding-bottom:calc(var(--unten) + var(--k) + 12px)}
+main:has(#s-kochen:not([hidden]) #fragen:not([hidden])){padding-bottom:calc(var(--unten) + var(--h) + 12px)}
 /* iPad quer: Kacheln über die ganze Breite, Filter links und Zutaten rechts. iPhone bleibt unberührt */
 @media (orientation:landscape) and (min-width:900px) and (min-height:600px){
 main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-right:max(32px,env(safe-area-inset-right))}
@@ -239,7 +241,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .meldung{min-height:1.4em;color:var(--le);margin:12px 4px}.meldung.fehler{color:var(--ak);font-weight:600}
 .status{color:var(--le);font-size:15px;display:grid;gap:3px;margin:4px}.status b{color:var(--tx);font-weight:600}
 .zahlen{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 6px}.zahlen[hidden]{display:none}.zahlen div{display:flex;flex-direction:column-reverse;align-items:center;min-width:0}.zahlen div+div{border-left:1px solid var(--li)}.zahlen dd{margin:0;font-size:30px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}.zahlen dt{color:var(--le);font-size:14px;margin-top:3px}
-.toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--unten) + 78px + var(--streifen,0px));width:min(calc(100% - 36px),420px);background:var(--blatt);border:1px solid var(--li);border-radius:22px;padding:8px 10px 8px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 30px var(--schatten)}.toast button{color:var(--ak);font-weight:600;padding:12px}
+.toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--unten) + 84px + var(--streifen,0px));width:min(calc(100% - 36px),420px);background:var(--blatt);border:1px solid var(--li);border-radius:22px;padding:8px 10px 8px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 30px var(--schatten)}.toast button{color:var(--ak);font-weight:600;padding:12px}
 #anzeige{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
 .wischt{will-change:transform}#anzeige.wischt{box-shadow:0 0 30px var(--schatten)}
 /* Übergang Kachel zu Rezept und Würfel-Moment, Bewegung in app.js (fliege, rolle) */
@@ -254,12 +256,11 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .blatt{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 .leiste .rechts{display:flex;gap:8px}
 #dEinlesen h3{font-size:15px;color:var(--le);font-weight:600;margin:0 6px 8px}
-/* Einkaufen aus der Liste: Rezepte anhaken */
-#kaufWahl{padding:0 14px;margin:0}#kaufWahl button{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:7px 0}#kaufWahl button+button{border-top:1px solid var(--li)}
-#kaufWahl .bild{width:58px;flex:none;border-radius:9px}#kaufWahl b{flex:1;min-width:0;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
-#kaufWahl i{width:25px;height:25px;flex:none;border-radius:50%;border:2px solid var(--li);display:grid;place-items:center;color:#fff}#kaufWahl i .ic{width:17px;height:17px;stroke-width:3;opacity:0}
-#kaufWahl [aria-checked=true] i{background:var(--akf);border-color:var(--akf)}#kaufWahl [aria-checked=true] i .ic{opacity:1}
-#kaufLos:disabled{opacity:.45}#einkaufFuer{text-align:center;margin:-8px 12px 4px}
+/* Einkaufen füllt immer die ganze Seite */
+#dEinkauf{height:100dvh}#dEinkauf .innen{flex:1}#einkaufListe{flex:1 1 0}#dEinkauf .bk{min-height:44px}
+#inWagen{color:var(--ak)}#inWagen .ic{width:25px;height:25px}#inWagen[aria-pressed=true]{background:var(--ja);color:var(--blatt)}#wagenLeer{color:var(--ak)}
+#wagenRezepte{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:-4px 0 0}#wagenRezepte::-webkit-scrollbar{display:none}#wagenRezepte .chip{flex:none;min-height:36px;padding:0 13px;font-size:14.500px}
+#einkaufListe .leer{height:100%;display:grid;place-content:center;font-size:17px}
 /* Einkaufen: Zutaten abhaken, Menge und Eigenschaften ergänzen, an Pon senden */
 #dEinkauf h3{font-size:15px;color:var(--le);font-weight:600;margin:16px 6px 6px}#dEinkauf .box{padding:2px 0;margin:0;overflow:hidden}#einkaufListe.wandert .box{overflow:visible}#einkaufListe.wandert .haus{display:none}
 .art{position:relative;padding:0 14px}.art+.art::before{content:"";position:absolute;top:0;left:14px;right:14px;height:1px;background:var(--li)}.wandert .art.mit{z-index:1;background:var(--blatt);border-radius:20px}
@@ -307,6 +308,8 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 <symbol id="i-tausch" viewBox="0 0 24 24"><path d="M4.500 8.500h14M15 5l3.500 3.500L15 12M19.500 15.500h-14M9 12l-3.500 3.500L9 19"/></symbol>
 <symbol id="i-korb" viewBox="0 0 24 24"><path d="M3 4.500h2.300l2.300 10.700h10l2.100-7.700H6"/><circle cx="9" cy="19" r="1.300"/><circle cx="16.500" cy="19" r="1.300"/></symbol>
 <symbol id="i-rad" viewBox="0 0 24 24"><path d="M10.27 5.32L10.55 2.81L13.45 2.81L13.73 5.32L15.50 6.05L17.47 4.48L19.52 6.53L17.95 8.50L18.68 10.27L21.19 10.55L21.19 13.45L18.68 13.73L17.95 15.50L19.52 17.47L17.47 19.52L15.50 17.95L13.73 18.68L13.45 21.19L10.55 21.19L10.27 18.68L8.50 17.95L6.53 19.52L4.48 17.47L6.05 15.50L5.32 13.73L2.81 13.45L2.81 10.55L5.32 10.27L6.05 8.50L4.48 6.53L6.53 4.48L8.50 6.05Z"/><circle cx="12" cy="12" r="3.100"/></symbol>
+<symbol id="i-korbplus" viewBox="0 0 24 24"><path d="M2.500 4.500h2.300l2.300 10.700h10l1-3.700M12 4v6.500M8.750 7.250h6.500"/><circle cx="8.500" cy="19" r="1.300"/><circle cx="16" cy="19" r="1.300"/></symbol>
+<symbol id="i-korbok" viewBox="0 0 24 24"><path d="M2.500 4.500h2.300l2.300 10.700h10l1-3.700M9.200 7.800l2.600 2.600 6-6"/><circle cx="8.500" cy="19" r="1.300"/><circle cx="16" cy="19" r="1.300"/></symbol>
 <symbol id="i-haus" viewBox="0 0 24 24"><path d="M4 11.500 12 4.500l8 7M6 10v9.500h4.500V14.500h3v5H18V10"/></symbol>
 <symbol id="i-leer" viewBox="0 0 24 24"></symbol>
 </defs></svg>
@@ -341,9 +344,10 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 <div id="suchblatt" aria-hidden="true"><div class="sinnen"><div id="sPillen" role="group" aria-label="Gesuchte Zutaten und Wörter"></div><p id="sZahl" role="status"></p></div></div>
 <div class="schleier" id="schleier"></div>
 <div class="unten" id="unten">
+  <div id="sockel" aria-hidden="true"><div class="hs"><svg><path/></svg></div><div class="hg"></div><svg class="hr"><path/></svg></div>
   <div class="gewaehlt glas" id="gewaehlt" hidden><div id="gMarken" role="group" aria-label="Gewählte Filter"></div><button id="gWeg" aria-label="Alle Filter zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button></div>
   <div class="raupe">
-    <div class="haut" aria-hidden="true"><div class="hs"><svg><path/></svg></div><div class="hg"></div><svg class="hr"><path/></svg></div>
+    <div class="haut" aria-hidden="true"><div class="hg"></div><svg class="hr"><path/></svg></div>
     <button id="modus" aria-expanded="false" aria-controls="wahl"></button>
     <nav id="wahl" aria-label="Bereiche" inert>
       <button class="perle" data-tab="kochen" aria-label="Was koche ich?"><svg class="ic"><use href="#i-stern"/></svg><span class="lang">Was koche<br>ich?</span><span class="kurz">Kochen</span></button>
@@ -351,15 +355,15 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
     </nav>
   </div>
   <div class="glas" id="sVor" role="group" aria-label="Vorschläge" hidden></div>
-  <div class="haupt glas" id="haupt">
+  <div class="haupt" id="haupt">
     <label class="such"><svg class="ic"><use href="#i-such"/></svg><input id="suche" type="search" placeholder="Suchen" aria-label="Rezepte durchsuchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter"><button id="sucheWeg" hidden aria-label="Suche löschen"><svg class="ic"><use href="#i-x"/></svg></button></label>
     <button class="rund an" id="sLos" aria-label="Suchen"><svg class="ic"><use href="#i-such"/></svg></button>
   </div>
-  <button class="kreis glas" data-tu="kaufen" aria-label="Einkaufen"><svg class="ic"><use href="#i-korb"/></svg></button>
-  <button class="kreis glas" data-tu="filter"></button>
-  <button class="kreis glas" data-tu="einlesen" aria-label="Einstellungen"><svg class="ic"><use href="#i-rad"/></svg></button>
+  <button class="kreis" data-tu="wagen"><svg class="ic"><use href="#i-korb"/></svg></button>
+  <button class="kreis" data-tu="filter"></button>
+  <button class="kreis" data-tu="einlesen" aria-label="Einstellungen"><svg class="ic"><use href="#i-rad"/></svg></button>
   <button class="gross" id="kLos" hidden></button>
-  <button class="rund glas" id="kWeg" aria-label="Zutaten und Filter zurücksetzen"><svg class="ic"><use href="#i-neustart"/></svg></button>
+  <button class="kreis" id="kWeg" aria-label="Zutaten und Filter zurücksetzen"><svg class="ic"><use href="#i-neustart"/></svg></button>
 </div>
 <div class="toast" id="toast" hidden role="status"><span>Neue Version ist bereit.</span><button id="toastNeu">Neu laden</button></div>
 
@@ -407,17 +411,11 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.39</div></div><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
 </div></dialog>
 
-<dialog id="dKaufen" aria-labelledby="tKaufen"><div class="innen"><div class="griff"></div>
-  <div class="bk"><span></span><b id="tKaufen">Wofür einkaufen?</b><span></span></div>
-  <div class="box rollt" id="kaufWahl"></div>
-  <div class="fuss"><button class="gross" id="kaufLos"></button><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
-</div></dialog>
-
 <dialog id="dEinkauf" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
-  <div class="bk"><span></span><b id="tEinkauf">Einkaufen</b><span></span></div>
-  <p class="dazu" id="einkaufFuer"></p>
+  <div class="bk"><span></span><b id="tEinkauf">Einkaufen</b><button class="rund" id="wagenLeer" aria-label="Einkaufswagen leeren"><svg class="ic"><use href="#i-bombe"/></svg></button></div>
+  <div id="wagenRezepte" role="group" aria-label="Rezepte im Einkaufswagen, Antippen entfernt"></div>
   <div class="rollt" id="einkaufListe"></div>
-  <div class="fuss"><button class="gross" id="anPon"></button><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="fuss"><button class="rund" id="inWagen"></button><button class="gross" id="anPon"></button><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
