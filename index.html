@@ -281,7 +281,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .flug{position:absolute;transform-origin:0 0;pointer-events:none;will-change:transform}img.flug{border-radius:6px;box-shadow:0 2px 14px var(--schatten)}.blatt,.leiste{position:relative;z-index:1}#seiten{transform-origin:0 0}
 #anzeige.zieht :is(#seiten,.flug){will-change:transform,opacity}#anzeige.zieht .ganz{overflow:visible}.blatt.ganz{touch-action:pinch-zoom}
 .vor{position:relative}.vk{display:flow-root}.walze{position:absolute;overflow:hidden;border-radius:20px;cursor:pointer}.band{position:absolute;inset:0;will-change:transform}
-.seite{position:absolute;left:0;right:0;height:100%;overflow:hidden}.seite>*{width:100%;height:100%}.fremd h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rollbild{position:absolute;left:0;right:0;height:100%;overflow:hidden}.rollbild>*{width:100%;height:100%}.knapp :is(b,.zt){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.knapp .auf>div:last-child{min-width:0}.fremd h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .leiste{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:var(--oben) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
 .leiste b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}.leiste>:last-child{justify-self:end}
 .leiste .fbtn{padding:0 16px}
@@ -504,7 +504,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.61</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.62</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
