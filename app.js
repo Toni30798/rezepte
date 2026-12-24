@@ -1,4 +1,4 @@
-// Rezepte – Version 2.45
+// Rezepte – Version 2.46
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -92,11 +92,10 @@ function schemaVon(d) {
     .filter(([a, b, c, e]) => a >= 0 && b > a && b <= zeilen && c >= 0 && e > c && e <= spalten.length);
   return zellen.length ? { spalten, zeilen, zellen } : null;
 }
-// Grobe Fassung für das Vorschaubild. Je Gruppe [Farbe, Zutaten, Zwischenschritte], dahinter Zusammenfügen, Ofen und Kühlen
+// Grobe Fassung für das Vorschaubild. Je Gruppe [Farbe, Zutaten], dahinter Zusammenfügen, Ofen und Kühlen
 function grobVon(d) {
   const s = schemaVon(d), gruppen = new Map();
   const zaehle = g => gruppen.set(g, (gruppen.get(g) || 0) + 1);
-  const schritte = new Map();
   let ende = [];
   if (s) {
     for (const [, , c, , art] of s.zellen) if (c === 0 && Number.isInteger(art)) zaehle(art);
@@ -106,8 +105,6 @@ function grobVon(d) {
     const schluessel = new Map(spaet.sort((x, y) => x[3] - y[3]).map(z => [z[4] === 'zusammen' ? z[4] + z[3] : z[4], z[4]]));
     let zus = 0;
     ende = [...schluessel.values()].filter(art => art !== 'zusammen' || ++zus <= 3);
-    // Schritte, die in derselben Spalte enden, zählen als einer
-    for (const [, , c, e, art] of s.zellen) if (c > 0 && Number.isInteger(art)) schritte.set(art, (schritte.get(art) || new Set()).add(e));
   }
   if (!gruppen.size) {
     // ältere Karten ohne Aufbau: aus Zutatengruppen und Backzeit ableiten
@@ -120,7 +117,7 @@ function grobVon(d) {
     }
     ende = [...(gruppen.size > 1 ? ['zusammen'] : []), ...(zahl(d?.backzeit_min) ? ['hitze'] : [])];
   }
-  return gruppen.size ? { gruppen: [...gruppen].slice(0, 5).map(([g, n]) => [g, n, schritte.get(g)?.size || 1]), ende } : null;
+  return gruppen.size ? { gruppen: [...gruppen].slice(0, 5), ende } : null;
 }
 function modell(k) {
   const d = k.daten || {}, tags = listeVon(d.tags).map(t => t.toLowerCase());
@@ -262,36 +259,48 @@ const auswahl = () => R.filter(r => filterPasst(r) && gangPasst(r, Z.gang)).sort
 const anzahl = (n, e = 'Rezept', m = 'Rezepte') => `${n} ${n === 1 ? e : m}`;
 
 /* ---------- Bilder ---------- */
-const ZELLE = { 0: '#f4c84f', 1: '#7cc58a', 2: '#74aef0', 3: '#ee8a76', 4: '#b79be0', zusammen: 'var(--zell)', hitze: '#ee6a4c', kalt: 'var(--kalt)' };
-function grobBild({ gruppen, ende }) {
-  const B = 196, H = 138, L = 6, summe = gruppen.reduce((a, [, n]) => a + n, 0);
-  const s = document.createElementNS(NS, 'svg');
-  s.setAttribute('viewBox', `0 0 ${B} ${H}`); s.setAttribute('aria-hidden', 'true');
-  const block = (x, y, w, h, art) => {
-    const r = document.createElementNS(NS, 'rect');
-    for (const [n, v] of Object.entries({ x, y, width: w, height: h, rx: Math.min(8, w / 2, h / 2) })) r.setAttribute(n, v.toFixed(2));
-    r.style.fill = ZELLE[Number.isInteger(art) ? art % 5 : art] || ZELLE.zusammen;
-    s.append(r);
+const ZELLE = { 0: '#f4c84f', 1: '#7cc58a', 2: '#74aef0', 3: '#ee8a76', 4: '#b79be0', zusammen: '#eaac94', hitze: '#ee6a4c', kalt: '#9aa7b4' };
+const VERLAUF = { b: 98, h: 69, weich: 13.5, fertig: new Map() }; // weich: Stärke der Unschärfe in Bildpunkten
+// Die Farbflächen der Karte laufen ganz unscharf ineinander: Zutatengruppen untereinander, rechts die letzten Schritte.
+// Direkt ausgerechnet statt mit Unschärfefilter, damit das Scrollen flüssig bleibt und jeder Browser dasselbe zeigt.
+function verlaufBild({ gruppen, ende }) {
+  const { b: B, h: H, weich, fertig } = VERLAUF, name = JSON.stringify([gruppen, ende]);
+  if (fertig.has(name)) return fertig.get(name);
+  const farbe = art => { const f = parseInt((ZELLE[Number.isInteger(art) ? art % 5 : art] || ZELLE.zusammen).slice(1), 16); return [f >> 16, f >> 8 & 255, f & 255]; };
+  // Anteil links einer Kante, weich gezeichnet (Näherung der Glockenkurve)
+  const kante = d => 1 / (1 + Math.exp(-1.702 * d / weich));
+  // Mischt aufeinanderfolgende Flächen [Ende, Farbe] an der Stelle p; die Randfarben laufen über das Bild hinaus weiter
+  const misch = (p, flaechen) => {
+    const f = [0, 0, 0];
+    let davor = 0;
+    flaechen.forEach(([bis, c], i) => {
+      const jetzt = i === flaechen.length - 1 ? 1 : kante(bis - p);
+      for (let k = 0; k < 3; k++) f[k] += (jetzt - davor) * c[k];
+      davor = jetzt;
+    });
+    return f;
   };
-  // ein Balken für etwa zwei Zutaten, ein Block für etwa zwei Schritte; insgesamt höchstens rund zehn Balken
-  const balken = gruppen.map(([, n]) => Math.max(1, Math.round(n / Math.max(2, summe / 10))));
-  const anz = balken.reduce((a, b) => a + b, 0), h = (H - L * (anz - 1)) / anz;
-  const breit = ende.map(art => art === 'zusammen' ? 15 : 34), rest = B - breit.reduce((a, b) => a + b + L, 0);
-  const links = (rest - L) * .5;
-  let y = 0;
-  gruppen.forEach(([art, , schritte], i) => {
-    for (let j = 0; j < balken[i]; j++) block(0, y + j * (h + L), links, h, art);
-    const hoch = balken[i] * (h + L) - L;
-    const k = Math.min(4, Math.ceil(schritte / 2)), w = (rest - links - L * k) / k;
-    for (let j = 0; j < k; j++) block(links + L + j * (w + L), y, w, hoch, art);
-    y += hoch + L;
-  });
-  let x = rest + L;
-  ende.forEach((art, i) => { block(x, 0, breit[i], H, art); x += breit[i] + L; });
-  return s;
+  const summe = gruppen.reduce((s, [, n]) => s + n, 0), breit = ende.map(art => art === 'zusammen' ? 10 : 20);
+  let y = 0, x = B - breit.reduce((s, n) => s + n, 0);
+  const zutaten = gruppen.map(([art, n]) => [y += n / summe * H, farbe(art)]), links = x;
+  const schritte = ende.map((art, i) => [x += breit[i], farbe(art)]);
+  const c = document.createElement('canvas'); c.width = B; c.height = H;
+  const ctx = c.getContext('2d'), bild = ctx.createImageData(B, H);
+  for (let v = 0, o = 0; v < H; v++) {
+    const zeile = misch(v + .5, zutaten);
+    for (let u = 0; u < B; u++) {
+      const f = misch(u + .5, [[links, zeile], ...schritte]);
+      for (let k = 0; k < 3; k++) bild.data[o++] = Math.round(f[k]);
+      bild.data[o++] = 255;
+    }
+  }
+  ctx.putImageData(bild, 0, 0);
+  const url = c.toDataURL();
+  fertig.set(name, url);
+  return url;
 }
 function bildVon(r) {
-  if (r.grob) return el('div', { class: 'bild' }, grobBild(r.grob));
+  if (r.grob) return el('div', { class: 'bild' }, el('img', { src: verlaufBild(r.grob), alt: '' }));
   if (r.bild) return el('div', { class: 'bild foto' }, el('img', { src: r.bild, alt: '' }));
   return el('div', { class: 'bild ohne' }, ikon('buch'));
 }
