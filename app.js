@@ -1,4 +1,4 @@
-// Rezepte – Version 2.56
+// Rezepte – Version 2.57
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile } from './naehrwerte.js';
