@@ -18,7 +18,7 @@
 <style>
 :root{--bg:#f8f1e8;--e1:#2f9a48;--e2:#dd9a00;--e3:#a5472f;--e4:#2f7fd0;--e5:#85858e;--z1:#d9652b;--z2:#5b7f9c;--z3:#23918a;--z4:#1c1c1e;--v1:#ffd9b8;--v2:#cfe9d8;--v3:#c9dcf8;--fl:#ffffffa3;--rand:#ffffffc7;--tx:#1c1c1e;--le:#5f5f66;--fu:#3c3c4317;--li:#3c3c4326;
  --ak:#b93f1c;--akf:#cf4a24;--glas:#ffffffb3;--leiste:#fffdfae0;--blatt:#fbf6ef;--box:#ffffffc9;--daumen:#fff;--zell:#dcdce1;--kalt:#b4bec8;--ja:#2a7d40;--schatten:#00000024;
- --y:#fdeec2;--unten:max(14px,calc(env(safe-area-inset-bottom) - 10px))}
+ --y:#fdeec2;--k:clamp(48px,15.200vw,60px);--unten:max(14px,calc(env(safe-area-inset-bottom) - 10px))}
 @media (prefers-color-scheme:dark){:root{--bg:#131318;--e1:#62d17e;--e2:#f6c544;--e3:#dd8368;--e4:#74b4f5;--e5:#c9c9d1;--z1:#ff9a62;--z2:#9dc0dc;--z3:#5fcdc3;--z4:#fff;--v1:#4b2d20;--v2:#1a3b2e;--v3:#1f3155;--fl:#ffffff17;--rand:#ffffff1f;--tx:#fff;--le:#aeaeb6;--fu:#ffffff1f;--li:#ffffff24;
  --ak:#ff8a6b;--glas:#35353bb8;--leiste:#2b2b32e0;--blatt:#26262c;--box:#ffffff12;--daumen:#ffffff42;--zell:#ffffff5c;--kalt:#7d8792;--ja:#5fcf7b;--schatten:#00000073;
  --y:#5c4c20}}
@@ -61,7 +61,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .zt .ern,.vor p .ern{width:23px;height:23px;padding:4.500px;border-radius:50%;background:color-mix(in srgb,currentColor 18%,transparent)}
 .kachel .zt{display:flex;align-items:center;gap:7px;margin-top:4px}
 .raster{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
-@media (max-width:350px){.kachel .zt{gap:4px!important;letter-spacing:-.02em}.seg button{padding:0 4px}.box{padding:17px 12px}}
+@media (max-width:350px){.perle:not(.offen *) span:not(.lang){font-size:9.500px}.kachel .zt{gap:4px!important;letter-spacing:-.02em}.seg button{padding:0 4px}.box{padding:17px 12px}}
 .kachel{background:var(--fl);border:1px solid var(--rand);border-radius:24px;padding:9px 9px 12px;align-self:stretch;display:flex;flex-direction:column}
 .kachel b,.kachel span{padding:0 5px}.kachel b{margin-top:17px;font-size:16.500px}.kachel span{font-size:14px;margin-top:2px}
 .seg{display:flex;background:var(--fu);border-radius:22px;padding:3px}
@@ -82,7 +82,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .vor h2{margin:22px 8px 3px}.vor p{display:flex;gap:6px;align-items:center;color:var(--le);margin:0 8px 12px}.vor p .ic{width:18px;height:18px}
 .hab{display:flex;gap:12px;align-items:center;border-top:1px solid var(--li);margin:0 8px;padding:11px 0;font-weight:600}.hab span{display:block;font-weight:400;color:var(--le);font-size:14.500px}.hab .ic{color:var(--ak);width:20px;height:20px;stroke-width:2.600}.hab.ja .ic{color:var(--ja)}
 /* 3 in 1 */
-#kArt{margin-bottom:calc(6px + var(--d)*6px)}#kArt button{flex:1 1 0;min-height:calc(28px + var(--d)*10px)}#fragen .kopf{min-height:calc(30px + var(--d)*18px);margin-bottom:calc(4px + var(--d)*6px)}#fragen h1{font-size:min(36px,calc(25px + var(--d)*8px))}#kWeg{width:62px;height:62px;color:var(--ak)}#kWeg .ic{width:25px;height:25px}#kWeg[disabled]{color:var(--le)}#kWeg[disabled] .ic{opacity:.45}#kLos[hidden]~#kWeg{display:none}#fragen>.box:last-child{margin-bottom:0}
+#kArt{margin-bottom:calc(6px + var(--d)*6px)}#kArt button{flex:1 1 0;min-height:calc(28px + var(--d)*10px)}#fragen .kopf{min-height:calc(30px + var(--d)*18px);margin-bottom:calc(4px + var(--d)*6px)}#fragen h1{font-size:min(36px,calc(25px + var(--d)*8px))}#kWeg{width:var(--k);height:var(--k);color:var(--ak)}#kWeg .ic{width:25px;height:25px}#kWeg[disabled]{color:var(--le)}#kWeg[disabled] .ic{opacity:.45}#kLos[hidden]~#kWeg{display:none}#fragen>.box:last-child{margin-bottom:0}
 .teil.fehlt .auf{flex:none}.teil.fehlt{border-style:dashed;border-color:var(--le)}.teil.fehlt b{font-weight:500}.teil.fehlt .zt{color:var(--ak);font-weight:600}
 .bild.ohne .ern{width:44px;height:44px}
 .ern.kohlenhydrate{color:var(--e2)}.ern.beilage{color:var(--z1)}.ern.proteinquelle{color:var(--e3)}
@@ -98,9 +98,9 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 .teil:has(.tausch) .auf>div:last-child{padding-right:46px}
 .tausch{position:absolute;right:9px;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--fu);color:var(--ak);font-weight:600}.tausch span{display:none}
 .glas{background:var(--leiste);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid var(--rand);box-shadow:0 8px 30px var(--schatten)}
-.unten{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:var(--unten);width:min(calc(100% - 36px),420px);height:62px;display:flex;gap:8px}
+.unten{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:var(--unten);width:min(calc(100% - 36px),420px);height:var(--k);display:flex;justify-content:space-between}
 .unten{transition:transform .28s cubic-bezier(.2,.8,.2,1)}.unten.tastatur{transform:translate(-50%,calc(var(--unten) - var(--tast) - 8px))}
-.gewaehlt{position:absolute;left:0;right:0;bottom:70px;height:40px;border-radius:20px;display:flex;color:var(--ak)}
+.gewaehlt{position:absolute;left:0;right:0;bottom:calc(var(--k) + 8px);height:40px;border-radius:20px;display:flex;color:var(--ak)}
 #gMarken{flex:1;min-width:0;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 12px 0 2px;border-radius:20px 0 0 20px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
 #gMarken::-webkit-scrollbar{display:none}
 .marke{flex:none;height:100%;padding:0 3px;display:flex;align-items:center}
@@ -108,8 +108,8 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 #gWeg{flex:none;width:46px;display:grid;place-items:center;position:relative}#gWeg::before{content:"";position:absolute;width:32px;height:32px;right:3px;border-radius:50%;background:var(--fu)}#gWeg .ic{width:18px;height:18px;margin-left:8px;stroke-width:2.2;position:relative}
 body:has(#gewaehlt:not([hidden])){--streifen:48px}
 /* Raupe: runder Knopf, der nach oben zu zwei verbundenen Kreisen wächst. Den Umriss zeichnet app.js (stelleRaupe) */
-.raupe{flex:none;width:62px;position:relative;z-index:1}
-.haut,#wahl{position:absolute;left:-40px;bottom:-40px;width:142px;height:300px;pointer-events:none}
+.raupe{flex:none;width:var(--k);position:relative;z-index:1}
+.haut,#wahl{position:absolute;left:calc(var(--k)/2 - 71px);bottom:calc(var(--k)/2 - 71px);width:142px;height:300px;pointer-events:none}
 .haut>*{position:absolute;inset:0;width:100%;height:100%}
 .haut .hs svg{display:block;width:100%;height:100%;overflow:visible;fill:var(--schatten);filter:blur(13px);transform:translateY(8px)}
 .haut .hg{background:var(--leiste);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8)}
@@ -124,16 +124,21 @@ body:has(#gewaehlt:not([hidden])){--streifen:48px}
 .offen .perle:has(.lang) .ic{transform:translateY(-4px)}.offen .perle .lang{opacity:1}.offen .perle .lang+.kurz{opacity:0}.perle .lang,.offen .perle .kurz{transition-delay:0s}.offen .perle .lang{transition-delay:.1s}
 .perle[aria-current=page]{color:var(--ak)}.tasten .perle:focus-visible{outline-offset:-6px}
 .perle:has(.lang):not([aria-current]) .ic{transform:translateY(-4px)}.perle:not([aria-current]) .lang{opacity:1}.perle:not([aria-current]) .lang+.kurz{opacity:0}
-.haupt{flex:1;min-width:0;border-radius:31px;padding:6px;display:flex;gap:5px;align-items:center}
-.haupt .such{flex:1;min-width:0;background:none;padding:0 0 0 12px}.tasten .haupt .such:focus-within{outline:0}
-.haupt .rund{width:48px;height:48px;background:var(--fu);border:0;position:relative}
-.haupt .rund.an{background:var(--akf);color:#fff}
-.haupt .rund u{position:absolute;top:-5px;right:-4px;text-decoration:none;background:#fff;color:#b03a17;border-radius:12px;min-width:22px;height:22px;display:grid;place-items:center;font-size:13px;font-weight:600;box-shadow:0 1px 5px #0005}
-.raupe,.haupt [data-tu=einlesen]{transition:width .28s cubic-bezier(.2,.8,.2,1),margin .28s cubic-bezier(.2,.8,.2,1),opacity .15s,visibility 0s}
-.suchend .unten :is(.raupe,[data-tu=einlesen]){width:0;margin-right:-8px;opacity:0;visibility:hidden;pointer-events:none;transition-delay:0s,0s,0s,.15s}.suchend .unten [data-tu=einlesen]{margin-right:-5px;overflow:hidden}
-.unten .gross{flex:1;width:auto;min-width:0;border-radius:31px;box-shadow:0 8px 30px var(--schatten)}
+/* Runde Knöpfe. Die Lupe (.haupt) ist das zusammengezogene Suchfeld und wächst beim Suchen über die ganze Breite */
+.kreis,.haupt{flex:none;width:var(--k);height:var(--k);border-radius:calc(var(--k)/2)}
+.kreis{display:grid;place-items:center;position:relative}.kreis .ic,.haupt .ic{width:25px;height:25px}
+.kreis.an{background:var(--akf);color:#fff}
+.kreis u{position:absolute;top:-5px;right:-4px;text-decoration:none;background:#fff;color:#b03a17;border-radius:12px;min-width:22px;height:22px;display:grid;place-items:center;font-size:13px;font-weight:600;box-shadow:0 1px 5px #0005}
+.haupt{display:flex;align-items:center;position:relative}
+.haupt .such{flex:1;min-width:0;height:100%;background:none;color:inherit;padding:0 0 0 calc(var(--k)/2 - 13.500px)}.tasten .haupt .such:focus-within{outline:0}.tasten body:not(.suchend) .haupt:focus-within{outline:3px solid #3f86d8;outline-offset:2px}
+body:not(.suchend) #suche{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.haupt .rund{width:48px;height:48px;border:0;margin-right:calc(var(--k)/2 - 25px)}.haupt .rund.an{background:var(--akf);color:#fff}
+.haupt{transition:flex-grow .28s cubic-bezier(.2,.8,.2,1)}.suchend .haupt{flex-grow:1}
+.raupe,.kreis{transition:width .28s cubic-bezier(.2,.8,.2,1),opacity .15s,visibility 0s}
+.suchend .unten :is(.raupe,.kreis){width:0;border-width:0;opacity:0;visibility:hidden;pointer-events:none;overflow:hidden;transition-delay:0s,0s,.15s}
+.unten .gross{flex:1;width:auto;min-width:0;min-height:0;margin:0 8px;border-radius:31px;box-shadow:0 8px 30px var(--schatten)}
 .unten .gross[disabled]{background:var(--leiste);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
-.unten>:not(.raupe){transition:opacity .2s}.offen{pointer-events:none}.offen .perle{pointer-events:auto}.offen>:not(.raupe){pointer-events:none}.offen>.gewaehlt{opacity:0}.haupt>*{transition:opacity .2s}.offen>.haupt>*{opacity:.45}
+.unten>.gewaehlt{transition:opacity .2s}.offen{pointer-events:none}.offen .perle{pointer-events:auto}.offen>:not(.raupe){pointer-events:none}.offen>.gewaehlt{opacity:0}:is(.haupt,.kreis)>*{transition:opacity .2s}.offen>:is(.haupt,.kreis)>*{opacity:.45}
 /* Suche: Hintergrund verschwimmt, Pillen oben, Vorschläge direkt über der Leiste */
 #suchblatt{position:fixed;inset:0;z-index:4;background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);touch-action:none;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .suchend #suchblatt{opacity:1;visibility:visible;transition-delay:0s}
@@ -141,15 +146,15 @@ body:has(#gewaehlt:not([hidden])){--streifen:48px}
 #sPillen{display:flex;flex-wrap:wrap;gap:8px;max-height:30dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}#sPillen::-webkit-scrollbar{display:none}
 #sPillen .chip{max-width:100%;text-align:left;animation:pille .22s cubic-bezier(.2,.8,.2,1)}@keyframes pille{from{opacity:0;transform:scale(.85)}}
 #sZahl{color:var(--le);font-size:15px;margin:10px 4px 0}
-#sVor{position:absolute;left:0;right:0;bottom:70px;border-radius:26px;padding:4px;display:flex;flex-direction:column-reverse;overflow:hidden;max-height:min(238px,calc(100dvh - var(--tast,0px) - env(safe-area-inset-top) - 190px))}
+#sVor{position:absolute;left:0;right:0;bottom:calc(var(--k) + 8px);border-radius:26px;padding:4px;display:flex;flex-direction:column-reverse;overflow:hidden;max-height:min(238px,calc(100dvh - var(--tast,0px) - env(safe-area-inset-top) - 190px))}
 #sVor button{flex:none;display:flex;align-items:center;gap:11px;height:46px;padding:0 14px;border-radius:22px;font-size:17px}#sVor button:active{background:var(--fu)}
 #sVor .ern{width:19px;height:19px;margin:0 -1px}#sPillen .ern{width:17px;height:17px}
 #sVor .ic{width:17px;height:17px;stroke-width:2.6;color:var(--ak)}#sVor span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sVor small{color:var(--le);font-size:14px}
-#sLos,.suchend [data-tu=filter]{display:none}.suchend #sLos{display:grid}.suchend .gewaehlt{display:none}
+#sLos{display:none}.suchend #sLos{display:grid}.suchend .gewaehlt{display:none}
 .such>.ic{transition:margin .28s cubic-bezier(.2,.8,.2,1),opacity .15s}.suchend .haupt .such>.ic{margin-left:-30px;opacity:0}
 .schleier{position:fixed;inset:0;z-index:4;background:#14141830;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 .schleier:has(+.offen){opacity:1;visibility:visible;transition-delay:0s}
-@media (prefers-reduced-motion:reduce){.schleier,#suchblatt,.such>.ic,.unten,.unten>*,.haupt>*,.perle *,.perle::before{transition:none!important}#sPillen .chip{animation:none}}
+@media (prefers-reduced-motion:reduce){.schleier,#suchblatt,.such>.ic,.unten,.unten>*,:is(.haupt,.kreis)>*,.perle *,.perle::before{transition:none!important}#sPillen .chip{animation:none}}
 dialog{border:0;padding:0;margin:auto auto 6px;width:min(calc(100% - 12px),520px);max-width:none;max-height:calc(100dvh - env(safe-area-inset-top) - 20px);border-radius:38px;background:var(--blatt);color:var(--tx);overflow:hidden;overscroll-behavior:contain}
 dialog::backdrop{background:#14141866;opacity:var(--da,1)}
 /* Alle Fenster passen auf eine Seite: Kopf und Fußzeile stehen fest, nur eine lange Liste (.rollt) rollt dazwischen */
@@ -201,7 +206,7 @@ dialog .box{background:var(--box)}dialog .such{margin-bottom:14px}dialog .gross+
 @media (max-width:350px){.auswahl .reihe{gap:4px}.auswahl .symbole .chip{padding:0 3px;font-size:9px}.skala{font-size:10.500px}}
 .vorschlaege{display:none}
 /* Dichte: app.js (verteile) misst den Platz auf dem Bildschirm und setzt --d: 0 ganz eng, 1 normal, darüber luftiger. Alle Höhen und Abstände hängen daran */
-main:has(#s-kochen:not([hidden]) #fragen:not([hidden])){padding-bottom:calc(var(--unten) + 74px)}
+main:has(#s-kochen:not([hidden]) #fragen:not([hidden])){padding-bottom:calc(var(--unten) + var(--k) + 12px)}
 /* iPad quer: Kacheln über die ganze Breite, Filter links und Zutaten rechts. iPhone bleibt unberührt */
 @media (orientation:landscape) and (min-width:900px) and (min-height:600px){
 main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-right:max(32px,env(safe-area-inset-right))}
@@ -248,6 +253,13 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .leiste .fbtn{padding:0 16px}
 .blatt{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 .leiste .rechts{display:flex;gap:8px}
+#dEinlesen h3{font-size:15px;color:var(--le);font-weight:600;margin:0 6px 8px}
+/* Einkaufen aus der Liste: Rezepte anhaken */
+#kaufWahl{padding:0 14px;margin:0}#kaufWahl button{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:7px 0}#kaufWahl button+button{border-top:1px solid var(--li)}
+#kaufWahl .bild{width:58px;flex:none;border-radius:9px}#kaufWahl b{flex:1;min-width:0;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+#kaufWahl i{width:25px;height:25px;flex:none;border-radius:50%;border:2px solid var(--li);display:grid;place-items:center;color:#fff}#kaufWahl i .ic{width:17px;height:17px;stroke-width:3;opacity:0}
+#kaufWahl [aria-checked=true] i{background:var(--akf);border-color:var(--akf)}#kaufWahl [aria-checked=true] i .ic{opacity:1}
+#kaufLos:disabled{opacity:.45}#einkaufFuer{text-align:center;margin:-8px 12px 4px}
 /* Einkaufen: Zutaten abhaken, Menge und Eigenschaften ergänzen, an Pon senden */
 #dEinkauf h3{font-size:15px;color:var(--le);font-weight:600;margin:16px 6px 6px}#dEinkauf .box{padding:2px 0;margin:0;overflow:hidden}#einkaufListe.wandert .box{overflow:visible}#einkaufListe.wandert .haus{display:none}
 .art{position:relative;padding:0 14px}.art+.art::before{content:"";position:absolute;top:0;left:14px;right:14px;height:1px;background:var(--li)}.wandert .art.mit{z-index:1;background:var(--blatt);border-radius:20px}
@@ -294,6 +306,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 <symbol id="i-wurf" viewBox="0 0 24 24"><path d="M4 7h3.500l8 10H20M4 17h3.500l2.200-2.800M13.500 9.200 15.500 7H20M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></symbol>
 <symbol id="i-tausch" viewBox="0 0 24 24"><path d="M4.500 8.500h14M15 5l3.500 3.500L15 12M19.500 15.500h-14M9 12l-3.500 3.500L9 19"/></symbol>
 <symbol id="i-korb" viewBox="0 0 24 24"><path d="M3 4.500h2.300l2.300 10.700h10l2.100-7.700H6"/><circle cx="9" cy="19" r="1.300"/><circle cx="16.500" cy="19" r="1.300"/></symbol>
+<symbol id="i-rad" viewBox="0 0 24 24"><path d="M10.27 5.32L10.55 2.81L13.45 2.81L13.73 5.32L15.50 6.05L17.47 4.48L19.52 6.53L17.95 8.50L18.68 10.27L21.19 10.55L21.19 13.45L18.68 13.73L17.95 15.50L19.52 17.47L17.47 19.52L15.50 17.95L13.73 18.68L13.45 21.19L10.55 21.19L10.27 18.68L8.50 17.95L6.53 19.52L4.48 17.47L6.05 15.50L5.32 13.73L2.81 13.45L2.81 10.55L5.32 10.27L6.05 8.50L4.48 6.53L6.53 4.48L8.50 6.05Z"/><circle cx="12" cy="12" r="3.100"/></symbol>
 <symbol id="i-haus" viewBox="0 0 24 24"><path d="M4 11.500 12 4.500l8 7M6 10v9.500h4.500V14.500h3v5H18V10"/></symbol>
 <symbol id="i-leer" viewBox="0 0 24 24"></symbol>
 </defs></svg>
@@ -340,10 +353,11 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
   <div class="glas" id="sVor" role="group" aria-label="Vorschläge" hidden></div>
   <div class="haupt glas" id="haupt">
     <label class="such"><svg class="ic"><use href="#i-such"/></svg><input id="suche" type="search" placeholder="Suchen" aria-label="Rezepte durchsuchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter"><button id="sucheWeg" hidden aria-label="Suche löschen"><svg class="ic"><use href="#i-x"/></svg></button></label>
-    <button class="rund" data-tu="einlesen" aria-label="Rezepte neu einlesen"><svg class="ic"><use href="#i-neu"/></svg></button>
-    <button class="rund" data-tu="filter"></button>
     <button class="rund an" id="sLos" aria-label="Suchen"><svg class="ic"><use href="#i-such"/></svg></button>
   </div>
+  <button class="kreis glas" data-tu="kaufen" aria-label="Einkaufen"><svg class="ic"><use href="#i-korb"/></svg></button>
+  <button class="kreis glas" data-tu="filter"></button>
+  <button class="kreis glas" data-tu="einlesen" aria-label="Einstellungen"><svg class="ic"><use href="#i-rad"/></svg></button>
   <button class="gross" id="kLos" hidden></button>
   <button class="rund glas" id="kWeg" aria-label="Zutaten und Filter zurücksetzen"><svg class="ic"><use href="#i-neustart"/></svg></button>
 </div>
@@ -381,19 +395,27 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 </div></dialog>
 
 <dialog id="dEinlesen" aria-labelledby="tEin"><div class="innen"><div class="griff"></div>
-  <div class="bk"><span></span><b id="tEin">Rezepte einlesen</b><span></span></div>
+  <div class="bk"><span></span><b id="tEin">Einstellungen</b><span></span></div>
   <div class="rollt">
+  <h3>Rezepte</h3>
   <div class="hinweis" data-installieren hidden><b>Erst auf den Home-Bildschirm legen</b>Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Lies die Rezepte danach in der neuen App ein.</div>
   <label class="gross">Rezeptordner einlesen<input type="file" id="ordner" webkitdirectory multiple></label>
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.38</div></div><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.39</div></div><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+</div></dialog>
+
+<dialog id="dKaufen" aria-labelledby="tKaufen"><div class="innen"><div class="griff"></div>
+  <div class="bk"><span></span><b id="tKaufen">Wofür einkaufen?</b><span></span></div>
+  <div class="box rollt" id="kaufWahl"></div>
+  <div class="fuss"><button class="gross" id="kaufLos"></button><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
 </div></dialog>
 
 <dialog id="dEinkauf" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
   <div class="bk"><span></span><b id="tEinkauf">Einkaufen</b><span></span></div>
+  <p class="dazu" id="einkaufFuer"></p>
   <div class="rollt" id="einkaufListe"></div>
   <div class="fuss"><button class="gross" id="anPon"></button><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
 </div></dialog>

@@ -1,4 +1,4 @@
-// Rezepte – Version 2.38
+// Rezepte – Version 2.39
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -331,12 +331,12 @@ function zeichne() {
   for (const t of ['rezepte', 'kochen']) $('s-' + t).hidden = Z.tab !== t;
   for (const b of $$('[data-tab]')) b.dataset.tab === Z.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   const n = filterZahl();
-  for (const b of $$('#haupt [data-tu=filter]')) {
+  for (const b of $$('#unten [data-tu=filter]')) {
     b.classList.toggle('an', n > 0); b.setAttribute('aria-label', n ? `Filter, ${n} aktiv` : 'Filter');
     b.replaceChildren(ikon('filter'), ...(n ? [el('u', { text: n })] : []));
   }
   $('modus').setAttribute('aria-label', `Bereich: ${MODUS[Z.tab]}. Wechseln`); stelleRaupe();
-  $('haupt').hidden = Z.tab === 'kochen'; $('kLos').hidden = Z.tab !== 'kochen' || !$('vorschlag').hidden;
+  for (const b of [$('haupt'), ...$$('.kreis')]) b.hidden = Z.tab === 'kochen'; $('kLos').hidden = Z.tab !== 'kochen' || !$('vorschlag').hidden;
   $('gewaehlt').hidden = !n || Z.tab === 'kochen';
   const rolle = $('gMarken').scrollLeft;
   $('gMarken').replaceChildren(...filterMarken()); $('gMarken').scrollLeft = rolle;
@@ -615,8 +615,8 @@ addEventListener('pointerdown', () => document.documentElement.classList.remove(
 const RAUPE = { offen: false, kopf: 0, tempo: 0, zeit: 0, laeuft: false };
 const KEHLE = 14, HOCH = 74;
 function stelleRaupe() {
-  const { kopf } = RAUPE, y = [0, kopf];
-  const auf = Math.min(1, kopf / HOCH), r = 31 + 5 * auf, x = 71, Y = y.map(h => 229 - h), k = r + KEHLE;
+  const { kopf } = RAUPE, y = [0, kopf], klein = ($('modus').offsetWidth || 60) / 2; // so groß wie die anderen Knöpfe
+  const auf = Math.min(1, kopf / HOCH), r = klein + (36 - klein) * auf, x = 71, Y = y.map(h => 229 - h), k = r + KEHLE;
   // Zwischen den Kreisen liegt links und rechts je ein Bogen, der beide berührt: so entsteht die Verengung
   const h = Math.min(kopf / 2, k - 9), b = r / k * Math.sqrt(k * k - h * h), v = r / k * h;
   const A = (rad, dreh, px, py) => `A${rad} ${rad} 0 0 ${dreh} ${px.toFixed(2)} ${py.toFixed(2)}`;
@@ -654,6 +654,7 @@ function modusOffen(offen) {
 }
 $('modus').addEventListener('click', () => modusOffen(true));
 $('schleier').addEventListener('click', () => modusOffen(false));
+addEventListener('resize', stelleRaupe);
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('unten').classList.contains('offen')) modusOffen(false); });
 // Suche: Die Seite bleibt stehen, nur die Suchleiste gleitet über die Bildschirmtastatur.
 // Safari meldet die Tastatur erst spät, deshalb fährt die Leiste sofort zur zuletzt gemessenen Höhe (beim ersten Mal geschätzt)
@@ -935,7 +936,7 @@ const BRUCH = { '½': .5, '¼': .25, '¾': .75, '⅓': 1 / 3, '⅔': 2 / 3 };
 const ARTEN = { Stück: 'Stück', Packung: 'Packungen', Flasche: 'Flaschen', Dose: 'Dosen', Becher: 'Becher', Beutel: 'Beutel', Glas: 'Gläser', Karton: 'Kartons', Kiste: 'Kisten', Kasten: 'Kästen', Netz: 'Netze', Paar: 'Paar', Sack: 'Säcke', Tube: 'Tuben', Tafel: 'Tafeln', Scheibe: 'Scheiben', Bund: 'Bund', Tüte: 'Tüten', Artikel: 'Artikel', g: 'g', kg: 'kg', ml: 'ml', l: 'l' };
 const ART_AUCH = { pck: 'Packung', pkg: 'Packung', packchen: 'Packung', pack: 'Packung', paket: 'Packung', gramm: 'g', liter: 'l', stk: 'Stück' };
 const KLEIN = { kg: ['g', 1000], l: ['ml', 1000] };
-let korb = [], korbRezept = null;
+let korb = [], korbRezept = null, korbFuer = []; // korbFuer: Rezepte in der offenen Einkaufsliste
 function artVon(einheit) {
   const w = worte(einheit)[0] || '';
   return ART_AUCH[w] || Object.keys(ARTEN).find(a => glatt(a) === w || glatt(ARTEN[a]) === w) || 'Stück';
@@ -1006,9 +1007,9 @@ function berechne(z, art) {
 }
 const mengeText = (wert, art) => wert ? `${zahlText(wert)} ${wert === 1 ? art : ARTEN[art] || ''}`.trim() : '';
 // Gemerkt wird die Packungsart für alle Rezepte (packung), Größe und Eigenschaften nur für dieses (korb)
-function korbVon(r) {
-  const liste = new Map(), arten = erinnere('packung', {}), haus = erinnere('haus', {}), eigen = erinnere('korb', {})[r.k.datei] || {}, alt = erinnere('einkauf', {})[r.k.datei] || {}; // alt: bis Version 2.32
-  for (const z of Array.isArray(r.k.daten?.zutaten) ? r.k.daten.zutaten : []) {
+function korbVon(rezepte) {
+  const liste = new Map(), arten = erinnere('packung', {}), haus = erinnere('haus', {}), gemerkt = erinnere('korb', {}), frueher = erinnere('einkauf', {}); // frueher: bis Version 2.32
+  for (const r of rezepte) for (const z of Array.isArray(r.k.daten?.zutaten) ? r.k.daten.zutaten : []) {
     const name = txt(z?.name), id = zutatSchluessel(name);
     if (!name) continue;
     if (!liste.has(id)) liste.set(id, { id, name, mengen: [] });
@@ -1020,14 +1021,16 @@ function korbVon(r) {
     if (id === zutatSchluessel('Knoblauch') && laut?.art === 'Stück') laut.wert = 1;
     const teil = K.vorrat.some(v => passt(v, name)) ? 'da' : haus[id] ?? (!laut || istBasis(name)) ? 'haus' : 'kauf'; // haus: von Hand eingeordnet
     const text = laut && !laut.gemischt ? mengeText(laut.wert, laut.art) : mengen.filter(Boolean).join(' + ');
-    const z = berechne({ id, name, laut, text }, arten[id]), e = eigen[id] || {};
+    const z = berechne({ id, name, laut, text }, arten[id]), e = rezepte.length === 1 && gemerkt[rezepte[0].k.datei]?.[id] || {};
+    const eig = [...new Set(rezepte.map(r => gemerkt[r.k.datei]?.[id]?.eig ?? frueher[r.k.datei]?.[id]?.eig).filter(Boolean))].join(', ');
     // die eigene Größe gilt nur, solange die Packungsart dieselbe ist
     if (e.art === z.art) z.wert = e.wert;
-    return { ...z, eig: e.eig ?? alt[id]?.eig ?? '', teil, an: teil === 'kauf', offen: false };
+    return { ...z, eig, teil, an: teil === 'kauf', offen: false };
   });
 }
 function merkeKorb(z, neu) {
-  const e = erinnere('korb', {}), da = (e[korbRezept.k.datei] ||= {});
+  if (korbFuer.length !== 1) return; // bei mehreren Rezepten gilt es nur für diesen Einkauf
+  const e = erinnere('korb', {}), da = (e[korbFuer[0].k.datei] ||= {});
   da[z.id] = { ...da[z.id], ...neu }; merke('korb', e);
 }
 // Von Hand einordnen, gilt für alle Rezepte. „Hab ich“ ist derselbe Vorrat wie bei „Was koche ich?“
@@ -1094,7 +1097,7 @@ function wischbar(zug, knopf, tu) {
 }
 function korbZeile(z) {
   const unter = el('small'), felder = el('div', { class: 'felder', hidden: !z.offen });
-  const male = () => { const kauf = mengeText(z.wert, z.art); unter.textContent = [kauf, z.text && z.text !== kauf && `im Rezept ${z.text}`, z.eig].filter(Boolean).join(' · ') || 'ohne Menge'; };
+  const male = () => { const kauf = mengeText(z.wert, z.art); unter.textContent = [kauf, z.text && z.text !== kauf && `${korbFuer.length > 1 ? 'in den Rezepten' : 'im Rezept'} ${z.text}`, z.eig].filter(Boolean).join(' · ') || 'ohne Menge'; };
   const merkeArt = () => merke('packung', { ...erinnere('packung', {}), [z.id]: z.art });
   const feld = (name, wert, platz, tu, mehr = {}) => {
     const i = el('input', { type: 'text', value: wert, placeholder: platz, autocomplete: 'off', enterkeyhint: 'done', maxlength: 60, ...mehr });
@@ -1124,7 +1127,7 @@ function korbZeile(z) {
     }, { inputmode: 'decimal', maxlength: 7 }),
     el('label', {}, 'Packungsart', art),
     feld('Eigenschaften', z.eig, 'z. B. in Scheiben, light', v => { z.eig = v; merkeKorb(z, { eig: v }); }),
-    el('p', { text: 'Größe und Eigenschaften gelten nur für dieses Rezept, der Rest für alle.' }));
+    el('p', { text: `Größe und Eigenschaften gelten nur für ${korbFuer.length > 1 ? 'diesen Einkauf' : 'dieses Rezept'}, der Rest für alle.` }));
   male();
   const imHaus = z.teil === 'haus';
   const knopf = el('button', { class: imHaus ? 'haus zurueck' : 'haus', 'aria-label': `${z.name}: ${imHaus ? 'Fehlt noch' : 'Meist im Haus'}` }, el('span', {}, ikon(imHaus ? 'korb' : 'haus'), imHaus ? 'Fehlt noch' : 'Meist da'));
@@ -1142,14 +1145,35 @@ function zeichneKorb() {
   $('einkaufListe').replaceChildren(...teil('Fehlt noch', korb.filter(z => z.teil === 'kauf')), ...teil('Hast du schon', korb.filter(z => z.teil === 'da')), ...teil('Meist im Haus', korb.filter(z => z.teil === 'haus')));
   zaehleKorb();
 }
-$('korb').addEventListener('click', () => {
-  if (!korbRezept) return;
-  korb = korbVon(korbRezept); zeichneKorb(); $('dEinkauf').showModal(); $('einkaufListe').scrollTop = 0;
+function kaufeEin(rezepte) {
+  korbFuer = rezepte; korb = korbVon(rezepte); zeichneKorb();
+  $('einkaufFuer').hidden = rezepte.length < 2; $('einkaufFuer').textContent = 'Für ' + rezepte.map(r => r.name).join(', ');
+  $('dEinkauf').showModal(); $('einkaufListe').scrollTop = 0;
+}
+$('korb').addEventListener('click', () => { if (korbRezept) kaufeEin([korbRezept]); });
+// Einkaufswagen unten in der Leiste: erst Rezepte anhaken, dann eine gemeinsame Liste. Die Auswahl bleibt, bis sie an Pon geht
+const kaufWahl = new Set();
+const kaufRezepte = () => R.filter(r => r.zutaten.length).sort(SORT.name);
+function zaehleKauf() {
+  const n = kaufRezepte().filter(r => kaufWahl.has(r.k.datei)).length;
+  $('kaufLos').textContent = n ? `Einkaufsliste für ${anzahl(n)}` : 'Nichts ausgewählt'; $('kaufLos').disabled = !n;
+}
+$$('[data-tu=kaufen]')[0].addEventListener('click', () => {
+  const l = kaufRezepte();
+  $('kaufWahl').replaceChildren(...(l.length ? l.map(r => {
+    const b = el('button', { role: 'checkbox', 'aria-checked': String(kaufWahl.has(r.k.datei)), 'aria-label': r.name, klick: () => {
+      kaufWahl.delete(r.k.datei) || kaufWahl.add(r.k.datei);
+      b.setAttribute('aria-checked', String(kaufWahl.has(r.k.datei))); zaehleKauf();
+    } }, bildVon(r), el('b', { text: r.name }), el('i', {}, ikon('ok')));
+    return b;
+  }) : [el('div', { class: 'leer', text: 'Noch keine Rezepte mit Zutaten.' })]));
+  zaehleKauf(); $('dKaufen').showModal(); $('kaufWahl').scrollTop = 0;
 });
+$('kaufLos').addEventListener('click', () => { const l = kaufRezepte().filter(r => kaufWahl.has(r.k.datei)); $('dKaufen').close(); kaufeEin(l); });
 $('anPon').addEventListener('click', () => {
   // leere Angaben weglassen, dann nimmt Pon die zuletzt benutzten
   const zeilen = korb.filter(z => z.an).map(z => JSON.stringify({ produkt: z.name, ...(z.wert ? { groesse: z.wert, art: z.art || 'Stück' } : {}), ...(z.eig ? { eigenschaften: z.eig } : {}) }));
-  $('dEinkauf').close();
+  $('dEinkauf').close(); kaufWahl.clear();
   location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(KURZBEFEHL)}&input=text&text=${encodeURIComponent(zeilen.join('\n'))}`;
 });
 
