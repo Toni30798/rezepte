@@ -162,7 +162,7 @@ body:not(.suchend) #suche{position:absolute;inset:0;width:100%;opacity:0;cursor:
 .such>.ic{transition:margin .28s cubic-bezier(.2,.8,.2,1),opacity .15s}.suchend .haupt .such>.ic{margin-left:-30px;opacity:0}
 .schleier{position:fixed;inset:0;z-index:29;background:#14141830;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 .schleier:has(+.offen){opacity:1;visibility:visible;transition-delay:0s}
-@media (prefers-reduced-motion:reduce){.schleier,#suchblatt,.such>.ic,.unten>*,#suchleiste,.haupt,.kreis>*,.perle *,.perle::before{transition:none!important}#sPillen .chip{animation:none}}
+@media (prefers-reduced-motion:reduce){.schleier,#suchblatt,.such>.ic,.unten>*,#suchleiste,.haupt,.kreis>*,.perle:not(#mFilter) *,.perle:not(#mFilter)::before{transition:none!important}#sPillen .chip{animation:none}}
 dialog{border:0;padding:0;margin:auto auto 6px;width:min(calc(100% - 12px),520px);max-width:none;max-height:calc(100dvh - env(safe-area-inset-top) - 20px);border-radius:38px;background:var(--blatt);color:var(--tx);overflow:hidden;overscroll-behavior:contain}
 dialog::backdrop{background:#14141866;opacity:var(--da,1)}
 /* Alle Fenster passen auf eine Seite: Kopf und Fußzeile stehen fest, nur eine lange Liste (.rollt) rollt dazwischen */
