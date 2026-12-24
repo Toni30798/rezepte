@@ -1,4 +1,4 @@
-// Rezepte – Version 2.50
+// Rezepte – Version 2.51
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -942,11 +942,11 @@ function geheZu(neu) {
   // Offene Fenster zuerst schließen
   const war = !!fenster(); for (let d; (d = fenster());) d.close();
   // Nochmal auf „Rezepte“, den Einkaufswagen oder die Einstellungen: die Raupe zeigen oder wieder einklappen
-  if (['wagen', 'einst'].includes(neu) && (menue === neu || Z.tab === neu)) return menueOffen(menue ? null : neu);
+  if (['wagen', 'einst'].includes(neu) && (menue === neu || Z.tab === neu && $('anzeige').hidden)) return menueOffen(menue ? null : neu);
   if (neu === 'rezepte' && !war && inRezepten()) return menueOffen(menue || filterZahl() ? null : 'filter');
   menueOffen(null); sucheZu();
   if (!$('anzeige').hidden) {
-    schliesse?.(); if ($('dEinkauf').open) $('dEinkauf').close();
+    schliesse?.();
     if (!$('anzeige').hidden) zurueck(Z.tab === neu);
     if (Z.tab === neu) return;
   }
@@ -1317,16 +1317,23 @@ function ordneEin(z, teil, mitgehen = false) {
 }
 // Alle Zeilen gleiten an ihren neuen Platz. mitgehen: das Fenster folgt der Zutat in die andere Gruppe
 function wandere(z, mitgehen) {
-  const liste = $('einkaufListe'), fenster = $('einkaufListe'), alle = () => $$('.art,h3', liste), id = n => n.dataset.id || n.textContent;
-  const vorher = new Map(alle().map(n => [id(n), n.getBoundingClientRect().top])), hoehe = fenster.scrollTop, amHaken = document.activeElement?.classList.contains('hak');
-  zeichneKorb(); fenster.scrollTop = hoehe;
-  const neu = alle().find(n => n.dataset.id === z.id);
+  const liste = $('einkaufListe'), rolle = $('einkaufRolle'), vorher = zeilenPlatz(), hoehe = rolle.scrollTop, amHaken = document.activeElement?.classList.contains('hak');
+  zeichneKorb(); rolle.scrollTop = hoehe;
+  const neu = $$('.art', liste).find(n => n.dataset.id === z.id);
   if (mitgehen) { neu.scrollIntoView({ block: 'center' }); return; }
   if (amHaken) $$('.hak', neu)[0].focus({ preventScroll: true });
   neu.classList.add('mit'); liste.classList.add('wandert');
-  const laeuft = alle().filter(n => vorher.has(id(n))).map(n => [n, vorher.get(id(n)) - n.getBoundingClientRect().top]).filter(([, weg]) => Math.abs(weg) > 1)
-    .map(([n, weg]) => n.animate([{ transform: `translateY(${weg}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,.75,.2,1)' }).finished);
-  Promise.allSettled(laeuft).then(() => { if (neu.isConnected) { neu.classList.remove('mit'); liste.classList.remove('wandert'); } });
+  gleiteZeilen(vorher).then(() => { if (neu.isConnected) { neu.classList.remove('mit'); liste.classList.remove('wandert'); } });
+}
+const zeilen = () => $$('.art,h3', $('einkaufListe')), zeilenId = n => n.dataset.id || n.textContent;
+const zeilenPlatz = () => new Map(zeilen().map(n => [zeilenId(n), n.getBoundingClientRect().top]));
+// Zeilen, die es vorher schon gab, gleiten von dort herüber, neue blenden ein, wenn neueEin gesetzt ist
+function gleiteZeilen(vorher, neueEin = false) {
+  return Promise.allSettled(zeilen().map(n => {
+    if (!vorher.has(zeilenId(n))) return neueEin && n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-in-out' }).finished;
+    const weg = vorher.get(zeilenId(n)) - n.getBoundingClientRect().top;
+    return Math.abs(weg) > 1 && n.animate([{ transform: `translateY(${weg}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,.75,.2,1)' }).finished;
+  }));
 }
 // Nach links wischen: rechts erscheint das Haus. Antippen oder weit wischen ordnet die Zutat ein
 const HAUS = 92;
@@ -1540,17 +1547,20 @@ function zeichneWagenKnopf() {
   b.replaceChildren(ikon('korb'), ...(n ? [el('u', { text: n })] : [])); b.setAttribute('aria-label', n ? `Einkaufswagen, ${anzahl(n)}` : 'Einkaufswagen, leer');
 }
 function zeigeEinkauf(rezepte, alsWagen) {
-  korbFuer = rezepte; imWagen = alsWagen; korb = korbVon(rezepte); zeichneKorb();
+  // Bleibt der Wagen offen, gleitet alles an seinen neuen Platz
+  const weich = alsWagen && imWagen && $('dEinkauf').open && G.da.size > 0 && rezepte.length > 0, vorher = weich && zeilenPlatz(), hoehe = $('einkaufRolle').scrollTop;
+  korbFuer = rezepte; imWagen = alsWagen; korb = korbVon(rezepte); zeichneKorb(); $('einkaufRolle').scrollTop = hoehe;
   const leer = !rezepte.length, drin = !alsWagen && wagen().includes(rezepte[0]);
   $('dEinkauf').classList.toggle('seite', alsWagen);
   $('tEinkauf').textContent = alsWagen ? 'Einkaufswagen' : 'Einkaufen';
   $('wagenLeer').hidden = !alsWagen || leer; $('inWagen').hidden = alsWagen; $('anPon').hidden = leer;
   $('inWagen').setAttribute('aria-pressed', String(drin)); $('inWagen').setAttribute('aria-label', drin ? 'Aus dem Einkaufswagen nehmen' : 'In den Einkaufswagen'); $('inWagen').replaceChildren(ikon(drin ? 'korbok' : 'korbplus'));
-  $('wagenRezepte').hidden = !alsWagen || leer;
-  $('wagenRezepte').replaceChildren(...(alsWagen ? rezepte.map(r => el('button', { class: 'chip', text: r.name, 'aria-label': `${r.name} aus dem Einkaufswagen nehmen`, klick: () => { setzeWagen(wagen().filter(x => x !== r)); zeigeEinkauf(wagen(), true); } })) : []));
   if (leer) $('einkaufListe').replaceChildren(el('div', { class: 'leer' }, el('p', { text: 'Noch keine Rezepte ausgewählt. Einkaufswagen leer' }),
     el('button', { class: 'gross', klick: () => geheZu('kochen') }, ikon('stern'), 'Was koche ich?')));
-  if (!$('dEinkauf').open) { oeffneFenster($('dEinkauf')); $('einkaufListe').scrollTop = 0; }
+  if (!$('dEinkauf').open) $('einkaufRolle').scrollTop = 0;
+  oeffneFenster($('dEinkauf'));
+  $('wagenRezepte').hidden = !alsWagen || leer; ordnePillen(alsWagen ? rezepte : [], !weich);
+  if (weich) gleiteZeilen(vorher, true);
 }
 $('korb').addEventListener('click', () => { if (korbRezept) zeigeEinkauf([korbRezept], false); });
 // Raupe am Einkaufswagen. Leeren lässt sich ein paar Sekunden lang zurücknehmen
@@ -1558,11 +1568,16 @@ let geleerteWagen = null, geleertUhr = 0;
 function leereWagen() {
   geleerteWagen = { wagen: erinnere('wagen', []), korb: erinnere('korb', {})[WAGEN] };
   setzeWagen([]); menueOffen(null); frischeEinkauf();
-  $('geleertToast').hidden = false; clearTimeout(geleertUhr); geleertUhr = setTimeout(() => { $('geleertToast').hidden = true; }, 6000);
+  zeigeRueckgaengig('Einkaufswagen geleert.');
+}
+function zeigeRueckgaengig(text) {
+  const t = $('geleertToast'); $$('span', t)[0].textContent = text;
+  t.hidden = false; clearTimeout(geleertUhr); geleertUhr = setTimeout(() => { t.hidden = true; }, 6000);
 }
 for (const id of ['mLeer', 'wagenLeer']) $(id).addEventListener('click', leereWagen);
 $('wagenZurueck').addEventListener('click', () => {
-  merke('wagen', geleerteWagen.wagen); if (geleerteWagen.korb) merke('korb', { ...erinnere('korb', {}), [WAGEN]: geleerteWagen.korb });
+  // Was inzwischen dazukam oder geändert wurde, bleibt
+  merke('wagen', [...new Set([...erinnere('wagen', []), ...geleerteWagen.wagen])]); if (geleerteWagen.korb && !erinnere('korb', {})[WAGEN]) merke('korb', { ...erinnere('korb', {}), [WAGEN]: geleerteWagen.korb });
   $('geleertToast').hidden = true; zeichneWagenKnopf(); frischeEinkauf();
 });
 $('mPon').addEventListener('click', () => {
@@ -1576,7 +1591,7 @@ $('inWagen').addEventListener('click', () => {
   setzeWagen(drin ? wagen().filter(x => x !== r) : [...wagen(), r]);
   // was hier extra angehakt ist, kommt mit in den Wagen
   if (!drin) { imWagen = true; for (const z of korb) if (z.teil === 'haus' && z.an) merkeKorb(z, { an: true }); }
-  const hoehe = $('einkaufListe').scrollTop; zeigeEinkauf([r], false); korb = offen; zeichneKorb(); $('einkaufListe').scrollTop = hoehe;
+  const hoehe = $('einkaufRolle').scrollTop; zeigeEinkauf([r], false); korb = offen; zeichneKorb(); $('einkaufRolle').scrollTop = hoehe;
   // Hinzugefügt: kurz das grüne Symbol zeigen, dann ist man fertig. Beim Herausnehmen bleibt das Fenster offen
   if (!drin) setTimeout(() => legeWeg(r), 350);
 });
@@ -1687,12 +1702,19 @@ function fliege(auf) {
   flug = { stuecke: [...stuecke, dunkel], teile, mitKarte: !!vorschau };
   return Promise.allSettled(teile.map(t => t.finished));
 }
+// Ohne Kachel, aus der die Karte wachsen könnte (z. B. aus dem Einkaufswagen): weich ein- und ausblenden
+function blende(auf) {
+  raeumeFlug();
+  const t = $('anzeige').animate([{ opacity: auf ? 0 : 1 }, { opacity: auf ? 1 : 0 }], { duration: 260, easing: 'ease-in-out', fill: 'both' });
+  flug = { stuecke: [], teile: [t], mitKarte: false };
+  return Promise.allSettled([t.finished]);
+}
 async function zeige(r, von = null) {
   schliesse?.(); raeumeFlug(); beendeRollen(); quelle = von; offen = r;
   const nr = ++lauf; weit = false; zurueckZu = document.activeElement;
   korbRezept = r; $('korb').hidden = !r.zutaten.length;
   $('titel').textContent = r.name; $('seiten').replaceChildren(); $('anzeige').hidden = false; wach(); $('main').inert = true; $('zurueck').focus({ preventScroll: true });
-  const gelandet = von && fliege(true);
+  const gelandet = von ? fliege(true) : blende(true);
   let pdf;
   try {
     pdf = await oeffnePdf(r.k.inhalt);
@@ -1728,14 +1750,14 @@ function zurueck(weich = true) {
   const ende = abschluss();
   const q = quelle?.isConnected && quelle.getBoundingClientRect();
   // ohne sichtbare Kachel (z. B. nach dem Drehen) oder nach dem Wischen direkt schließen
-  if (!weich || !q || !q.height || q.bottom < 0 || q.top > innerHeight) return ende();
+  if (!weich || quelle && (!q || !q.height || q.bottom < 0 || q.top > innerHeight)) return ende();
   schliesse = ende; $('anzeige').classList.add('schliesst');
   let fertig;
   if (flug?.teile.some(t => t.playState === 'running') && !$('seiten').firstChild) {
     // noch im Aufgehen: denselben Weg zurück
     for (const t of flug.teile) t.reverse();
     fertig = Promise.allSettled(flug.teile.map(t => t.finished));
-  } else fertig = fliege(false);
+  } else fertig = quelle ? fliege(false) : blende(false);
   fertig.then(() => { if (schliesse === ende) ende(); });
 }
 $('zurueck').addEventListener('click', () => zurueck());
@@ -1811,7 +1833,7 @@ function beendeZug(fertig) {
 const RAND = 28; // so nah am Rand muss der Finger starten (px)
 let wisch = null;
 function wischZiel() {
-  if (document.querySelector('dialog[open], .offen')) return null;
+  if (document.querySelector('dialog[open]:not(.seite), .offen')) return null;
   if (schliesse || zug) return null;
   if (!$('anzeige').hidden && zugGeht()) return { frei: true };
   if (!$('anzeige').hidden) return { was: $('anzeige'), tu: () => zurueck(false) };
@@ -1878,6 +1900,145 @@ document.addEventListener('touchend', e => {
   wischEnde(tempo > -.2 && (dx > innerWidth * .35 || (dx > 30 && tempo > .4)));
 });
 document.addEventListener('touchcancel', () => wischEnde(false));
+
+/* ---------- Gerichte oben im Einkaufswagen ---------- */
+// Die Pillen brechen in mehrere Zeilen um. Antippen lässt darunter zwei verbundene Kreise herauswachsen: entfernen und Rezeptkarte zeigen.
+// h: halbe Höhe der Pille, r: Radius der Kreise, glied: Abstand ihrer Mitten, luft: Lücke unter dem Namen, hals: halbe Breite der Verbindung, tempo: der Federn
+const GP = { h: 18, r: 19, glied: 44, luft: 8, hals: 6, tempo: 13 }, GRAUM = GP.luft + 2 * GP.r + 4; // GRAUM: so weit rückt alles darunter nach unten
+const zahl2 = z => z.toFixed(2), sanft = t => (t = begrenzt(t), t * t * (3 - 2 * t));
+// Erst sinkt ein Kreis nach unten, dann teilt er sich zu beiden Seiten
+const teilung = p => sanft((p - .4) / .6);
+function raupenGlieder(g, p) {
+  const m = g.b / 2, y = mische(GP.h, 2 * GP.h + GP.luft + GP.r, p), q = teilung(p), x = mische(m, g.cx, q);
+  return [[x - GP.glied / 2 * q, y], [x + GP.glied / 2 * q, y]];
+}
+/* Umriss der Raupe: die Pille mit dem Namen und die zwei Kreise, an den Berührungsstellen weich verschmolzen wie bei den Raupen unten.
+   Gerechnet wird der Abstand jedes Rasterpunkts zur Form, die Linie läuft dort, wo er null ist. */
+function raupenUmriss(g, p) {
+  const { b } = g;
+  if (p < .002) return `M${GP.h} 0H${zahl2(b - GP.h)}A${GP.h} ${GP.h} 0 0 1 ${zahl2(b - GP.h)} ${2 * GP.h}H${GP.h}A${GP.h} ${GP.h} 0 0 1 ${GP.h} 0Z`;
+  const [[x1, y1], [x2, y2]] = raupenGlieder(g, p), r = mische(GP.h - 2, GP.r, sanft(p * 2)), q = teilung(p), aus = sanft((y1 - GP.h) / (GP.h + GP.r));
+  const k1 = 26 * aus * (1 - q) + .001, k2 = 20 * q + .001, kh = 13 * aus + .001, xm = (x1 + x2) / 2;
+  const kreis = (x, y, mx, my) => Math.sqrt((x - mx) ** 2 + (y - my) ** 2) - r;
+  const eins = (a, c, k) => { const h = Math.max(k - Math.abs(a - c), 0) / k; return Math.min(a, c) - h * h * k / 4; };
+  const s = 2, x0 = Math.floor((Math.min(0, x1 - GP.r) - 10) / s) * s, y0 = -4, nx = Math.ceil((Math.max(b, x2 + GP.r) + 10 - x0) / s) + 1, ny = Math.ceil((y2 + GP.r + 12 - y0) / s) + 1, D = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x = x0 + i * s, y = y0 + j * s, pille = kreis(x, y, Math.min(b - GP.h, Math.max(GP.h, x)), GP.h) + r - GP.h;
+    const paar = eins(kreis(x, y, x1, y1), kreis(x, y, x2, y2), k2), hals = kreis(x, y, xm, Math.min(y1, Math.max(GP.h, y))) + r - GP.hals;
+    D[j * nx + i] = Math.min(eins(pille, paar, k1), eins(eins(pille, hals, kh), paar, kh));
+  }
+  // Linie durch die Rasterfelder verfolgen, innen liegt immer auf derselben Seite
+  const weiter = new Map(), punkt = new Map();
+  const quer = (i, j) => { const n = 2 * (j * nx + i), a = D[j * nx + i], c = D[j * nx + i + 1]; punkt.set(n, [x0 + (i + a / (a - c)) * s, y0 + j * s]); return n; };
+  const hoch = (i, j) => { const n = 2 * (j * nx + i) + 1, a = D[j * nx + i], c = D[(j + 1) * nx + i]; punkt.set(n, [x0 + i * s, y0 + (j + a / (a - c)) * s]); return n; };
+  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const o = j * nx + i, art = (D[o] < 0) | (D[o + 1] < 0) << 1 | (D[o + nx + 1] < 0) << 2 | (D[o + nx] < 0) << 3;
+    if (!art || art === 15) continue;
+    const N = () => quer(i, j), S = () => quer(i, j + 1), W = () => hoch(i, j), O = () => hoch(i + 1, j), von = (a, c) => weiter.set(a, c);
+    switch (art) {
+      case 1: von(W(), N()); break; case 2: von(N(), O()); break; case 3: von(W(), O()); break; case 4: von(O(), S()); break;
+      case 5: von(W(), N()); von(O(), S()); break; case 6: von(N(), S()); break; case 7: von(W(), S()); break; case 8: von(S(), W()); break;
+      case 9: von(S(), N()); break; case 10: von(N(), O()); von(S(), W()); break; case 11: von(S(), O()); break; case 12: von(O(), W()); break;
+      case 13: von(O(), N()); break; case 14: von(N(), W()); break;
+    }
+  }
+  // Nur äußere Linien zeichnen: ein Loch in der Mitte wird so gefüllt
+  let d = '';
+  while (weiter.size) {
+    let [n] = weiter.keys(), flaeche = 0, vor = null; const weg = [];
+    while (weiter.has(n)) { const q = punkt.get(n), z = weiter.get(n); weiter.delete(n); if (vor) flaeche += vor[0] * q[1] - q[0] * vor[1]; weg.push(q); vor = q; n = z; }
+    flaeche += vor[0] * weg[0][1] - weg[0][0] * vor[1];
+    if (flaeche < 0) d += 'M' + weg.map(q => zahl2(q[0]) + ' ' + zahl2(q[1])).join('L') + 'Z';
+  }
+  return d;
+}
+// Alles, was sich bewegt, hängt an derselben Art Feder: fährt weich an, läuft weich aus, schwingt nicht nach
+const feder = (wert, fein, tempo = GP.tempo) => ({ wert, ziel: wert, tempo: 0, fein, w: tempo });
+function federSchritt(f, ms) {
+  for (let t = ms; t > 0; t -= 4) { const dt = Math.min(4, t) / 1000; f.tempo += ((f.ziel - f.wert) * f.w * f.w - 2 * f.w * f.tempo) * dt; f.wert += f.tempo * dt; }
+  if (Math.abs(f.ziel - f.wert) >= f.fein || Math.abs(f.tempo) >= f.fein * 10) return true;
+  f.wert = f.ziel; f.tempo = 0; return false;
+}
+// da: Pillen im Wagen nach Dateiname, geht: verblassende, liste: Versatz der Zutaten darunter, offen: angetippte Pille
+const G = { da: new Map(), geht: new Set(), liste: feder(0, .05), hoehe: 0, offen: null, an: false, zeit: 0 };
+function bauePille(r) {
+  const knopf = (zeichen, name, klick) => el('button', { class: 'gtu', tabindex: -1, 'aria-label': name, klick }, ikon(zeichen));
+  const g = { r, auf: feder(0, .001), x: feder(0, .05), y: feder(0, .05), sicht: feder(0, .004, 22), warte: 0 };
+  g.name = el('button', { class: 'gname', text: r.name, 'aria-expanded': 'false', klick: () => waehlePille(G.offen === g ? null : g) });
+  g.tu = [knopf('x', `${r.name} aus dem Einkaufswagen nehmen`, () => entfernePille(g)), knopf('karte', `Rezeptkarte ${r.name} zeigen`, () => zeige(r))];
+  g.e = el('div', { class: 'gericht' }, document.createElementNS('http://www.w3.org/2000/svg', 'svg'), g.name, ...g.tu);
+  g.form = document.createElementNS('http://www.w3.org/2000/svg', 'path'); g.e.firstChild.append(g.form); g.e.firstChild.setAttribute('aria-hidden', 'true');
+  return g;
+}
+// Neue Plätze ausrechnen und alles weich dorthin gleiten lassen. sofort: ohne Bewegung, z. B. beim Öffnen der Seite
+function ordnePillen(rezepte, sofort) {
+  const box = $('wagenRezepte'), namen = rezepte.map(r => r.k.datei);
+  if (sofort) { G.offen = null; G.da.clear(); G.geht.clear(); box.replaceChildren(); }
+  for (const [n, g] of G.da) if (!namen.includes(n)) { if (G.offen === g) waehlePille(null); G.da.delete(n); G.geht.add(g); g.sicht.ziel = 0; g.auf.ziel = g.auf.wert; g.ox = g.oy = 0; g.e.classList.add('geht'); g.e.style.width = g.b + 'px'; }
+  for (const r of rezepte) {
+    const n = r.k.datei; if (G.da.has(n)) continue;
+    const g = [...G.geht].find(a => a.r.k.datei === n) || bauePille(r);
+    if (G.geht.delete(g)) { g.e.classList.remove('geht'); g.e.style.width = ''; g.auf.ziel = 0; } else { g.neu = true; g.warte = G.da.size ? 200 : 0; }
+    G.da.set(n, g);
+  }
+  const da = namen.map(n => G.da.get(n));
+  da.forEach((g, i) => { if (box.children[i] !== g.e) box.insertBefore(g.e, box.children[i] || null); });
+  for (const g of da) { g.ox = g.e.offsetLeft; g.oy = g.e.offsetTop; g.b = g.e.getBoundingClientRect().width; g.sicht.ziel = 1; g.e.style.pointerEvents = ''; }
+  const h = da.length ? Math.max(...da.map(g => g.oy)) + 2 * GP.h : 0;
+  G.liste.wert -= h - G.hoehe; G.hoehe = h; // die Zutaten bleiben sichtbar stehen und gleiten dann nach
+  pillenZiele();
+  for (const g of da) if (g.neu || sofort) { g.x.wert = g.x.ziel; g.y.wert = g.y.ziel; g.neu = false; if (sofort) { g.sicht.wert = 1; g.warte = 0; } }
+  if (sofort) { G.liste.wert = G.liste.ziel; G.liste.tempo = 0; }
+  pillenBild(0); pillenLos();
+}
+function pillenZiele() {
+  for (const g of G.da.values()) { g.x.ziel = g.ox; g.y.ziel = g.oy + (G.offen && g.oy > G.offen.oy ? GRAUM : 0); }
+  G.liste.ziel = G.offen ? GRAUM : 0;
+}
+function waehlePille(g) {
+  for (const [k, an] of [[G.offen, false], [g, true]]) if (k) {
+    k.auf.ziel = an ? 1 : 0; k.e.classList.toggle('zeigt', an); k.name.setAttribute('aria-expanded', String(an)); for (const t of k.tu) t.tabIndex = an ? 0 : -1;
+  }
+  G.offen = g; pillenZiele(); pillenLos();
+}
+function malePille(g) {
+  const p = Math.max(0, g.auf.wert), halb = GP.glied / 2 + GP.r - 15;
+  if (!G.geht.has(g)) g.cx = Math.min($('wagenRezepte').clientWidth - halb, Math.max(halb, g.ox + g.b / 2)) - g.ox;
+  g.e.style.transform = `translate(${zahl2(g.x.wert - g.ox)}px,${zahl2(g.y.wert - g.oy)}px)`; g.e.style.opacity = zahl2(g.sicht.wert);
+  if (g.p !== p || g.pb !== g.b) { g.form.setAttribute('d', raupenUmriss(g, p)); g.p = p; g.pb = g.b; }
+  const m = raupenGlieder(g, p), s = sanft((teilung(p) - .25) / .75).toFixed(3);
+  g.tu.forEach((t, i) => { t.style.transform = `translate(${zahl2(m[i][0])}px,${zahl2(m[i][1])}px)`; t.firstChild.style.opacity = s; });
+}
+function pillenBild(ms) {
+  let weiter = false;
+  for (const g of [...G.da.values(), ...G.geht]) {
+    if (g.warte > 0) { g.warte -= ms; weiter = true; }
+    for (const f of [g.auf, g.x, g.y, ...g.warte > 0 ? [] : [g.sicht]]) weiter = federSchritt(f, ms) || weiter;
+    malePille(g); if (G.geht.has(g) && g.sicht.wert < .01) { G.geht.delete(g); g.e.remove(); }
+  }
+  weiter = federSchritt(G.liste, ms) || weiter;
+  $('einkaufListe').style.transform = G.liste.wert ? `translateY(${zahl2(G.liste.wert)}px)` : '';
+  return weiter;
+}
+function pillenLos() {
+  if (G.an) return;
+  G.an = true; G.zeit = performance.now();
+  const lauf = jetzt => { G.an = pillenBild(Math.min(34, Math.max(1, jetzt - G.zeit))); G.zeit = jetzt; if (G.an) requestAnimationFrame(lauf); };
+  requestAnimationFrame(lauf);
+}
+// Erst verblassen das Gericht und die Zutaten, die nur es braucht, dann rückt alles nach. Ein paar Sekunden lang rücknehmbar
+function entfernePille(g) {
+  const { r } = g, rest = wagen().filter(x => x !== r), bleibt = new Set(korbVon(rest).map(z => z.id));
+  geleerteWagen = { wagen: [r.k.datei], korb: erinnere('korb', {})[WAGEN] };
+  setzeWagen(rest); zeigeRueckgaengig(`„${r.name}“ entfernt.`);
+  g.sicht.ziel = 0; g.e.style.pointerEvents = 'none'; pillenLos();
+  for (const n of $$('.art', $('einkaufListe'))) if (!bleibt.has(n.dataset.id)) n.classList.add('blass');
+  setTimeout(() => { if ($('dEinkauf').open && imWagen) zeigeEinkauf(wagen(), true); }, 170);
+}
+document.addEventListener('click', e => { if (G.offen && $('anzeige').hidden && e.target.isConnected && !e.target.closest('.gericht,.toast')) waehlePille(null); });
+addEventListener('resize', () => { if ($('dEinkauf').open && imWagen) ordnePillen(korbFuer, true); });
+// Zurück aus „Einkaufen“ in einem Rezept, das aus dem Wagen geöffnet wurde: der Wagen liegt wieder darunter
+$('dEinkauf').addEventListener('close', () => { if (Z.tab === 'wagen' && !$('dEinkauf').open) zeigeEinkauf(wagen(), true); });
 
 /* ---------- Start ---------- */
 const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
