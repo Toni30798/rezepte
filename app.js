@@ -1,4 +1,4 @@
-// Rezepte – Version 2.48
+// Rezepte – Version 2.49
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -255,7 +255,10 @@ function istZutat(m) {
 }
 const wortPasst = (r, text) => worte(text).every(w => glatt([r.name, r.unter, r.ern, r.protein ? PROTEIN : '', ...r.gang].join(' ')).includes(w) || r.zutaten.some(z => enthaelt(w, z)));
 const SORT = { name: (a, b) => a.name.localeCompare(b.name, 'de'), zeit: (a, b) => (a.zeit ?? 1e9) - (b.zeit ?? 1e9) || a.name.localeCompare(b.name, 'de') };
-const auswahl = () => R.filter(r => filterPasst(r) && gangPasst(r, Z.gang)).sort(SORT[Z.sort]);
+// "Hab ich" ist kein Filter, sondern eine Reihenfolge: am wenigsten fehlt zuerst, wie bei den Vorschlägen
+const nachVorrat = (a, b) => a.fehlt.length - b.fehlt.length || b.da.length - a.da.length;
+const sortiert = l => Z.sort === 'vorrat' ? l.map(vergleiche).sort((a, b) => nachVorrat(a, b) || SORT.name(a.r, b.r)).map(v => v.r) : l.sort(SORT[Z.sort]);
+const auswahl = () => sortiert(R.filter(r => filterPasst(r) && gangPasst(r, Z.gang)));
 const anzahl = (n, e = 'Rezept', m = 'Rezepte') => `${n} ${n === 1 ? e : m}`;
 
 /* ---------- Bilder ---------- */
@@ -373,14 +376,15 @@ function zeichne() {
   // Ohne Filter bleiben die letzten Tags stehen, bis sie hinter dem Filterknopf verschwunden sind
   if (n) { const rolle = $('gMarken').scrollLeft; $('gMarken').replaceChildren(...filterMarken()); $('gMarken').scrollLeft = rolle; }
   stupse();
-  for (const b of $$('[data-sort]')) b.textContent = Z.sort === 'name' ? 'A bis Z' : 'Schnellste zuerst';
+  if (Z.sort === 'vorrat' && !K.vorrat.length) Z.sort = 'name';
+  for (const b of $$('[data-sort]')) b.textContent = { name: 'A bis Z', zeit: 'Schnellste zuerst', vorrat: 'Vorhandenes zuerst' }[Z.sort];
   for (const b of $$('[data-ansicht]')) { b.replaceChildren(ikon(Z.balken ? 'kacheln' : 'balken')); b.setAttribute('aria-label', Z.balken ? 'Als Kacheln zeigen' : 'Als Balken zeigen'); }
   if (Z.tab === 'rezepte') {
     segment($('segGang'), [['Alle', ''], ...GAENGE.map(g => [g, g])], Z.gang.size ? Z.gang : '', g => { Z.gang = new Set(g ? [g] : []); zeichne(); });
     const l = auswahl();
     $('z-rezepte').textContent = anzahl(l.length); zeigeKacheln('l-rezepte', l);
   } else if (Z.tab === 'favoriten') {
-    const l = R.filter(istFavorit).sort(SORT[Z.sort]);
+    const l = sortiert(R.filter(istFavorit));
     $('z-favoriten').textContent = l.length ? anzahl(l.length) : ''; zeigeKacheln('l-favoriten', l, keineFavoriten);
     for (const b of $$('#s-favoriten [data-sort],#s-favoriten [data-ansicht]')) b.hidden = !l.length;
   } else if (Z.tab === 'kochen') zeichneFragen();
@@ -528,8 +532,9 @@ function zeichneFragen() {
   zeichneWahl('k', K, K.gang, 'vorrat', kNeu);
   $('kWeg').disabled = !([...K.gang].join() !== (K.drei ? 'Hauptgang' : '') || K.ern.size || K.zub.size || K.protein || zeitSpanne(K) || K.vorrat.length || K.ohne.length);
   fragenHoehe();
+  const n = K.drei ? 0 : kPasst().length;
+  $('kAlle').disabled = !n; $('kAlle').replaceChildren(ikon(Z.balken ? 'balken' : 'kacheln'));
   if (K.drei) return zeichneDreiKnopf();
-  const n = kPasst().length;
   $('kLos').disabled = !n; $('kLos').textContent = n ? `${anzahl(n)} ${n === 1 ? 'passt' : 'passen'}` : R.length ? 'Kein Rezept passt' : 'Noch keine Rezepte';
 }
 function vergleiche(r) {
@@ -540,7 +545,7 @@ function losGehts() {
   if (K.drei) { kombi = TEILE.map(t => zieheTeil(t)); zeichneKombi(); return rolleKombi(); }
   reihe = kPasst().map(r => ({ ...vergleiche(r), zufall: Math.random() }));
   // mit Vorrat: am wenigsten fehlt zuerst, sonst gemischt
-  reihe.sort((a, b) => (K.vorrat.length ? a.fehlt.length - b.fehlt.length || b.da.length - a.da.length : 0) || a.zufall - b.zufall);
+  reihe.sort((a, b) => (K.vorrat.length ? nachVorrat(a, b) : 0) || a.zufall - b.zufall);
   stelle = 0; zeichneVorschlag(); rolleVorschlag();
 }
 /* Würfel-Moment: wie bei einer Walze laufen andere passende Rezepte durch und werden langsamer, bis der Vorschlag stehen bleibt */
@@ -599,7 +604,8 @@ function zeichneVorschlag() {
       mit && !fehlt.length && r.zutaten.length ? punkt(true, 'Alles da', 'du kannst sofort loslegen') : null,
       !mit && fehlt.length ? punkt(false, fehlt.join(', '), 'brauchst du') : null),
     el('button', { class: 'gross', text: 'Rezept öffnen', klick: () => zeige(r, $$('.vor', $('vorschlag'))[0]) }),
-    reihe.length > 1 ? el('button', { class: 'zweit', klick: () => { stelle = (stelle + 1) % reihe.length; zeichneVorschlag(); rolleVorschlag(r); } }, ikon('wurf'), 'Anderer Vorschlag') : '');
+    reihe.length > 1 ? el('button', { class: 'zweit', klick: () => { stelle = (stelle + 1) % reihe.length; zeichneVorschlag(); rolleVorschlag(r); } }, ikon('wurf'), 'Anderer Vorschlag') : '',
+    reihe.length > 1 ? el('button', { class: 'zweit', klick: zeigeAlle }, ikon(Z.balken ? 'balken' : 'kacheln'), `Alle ${reihe.length} anzeigen`) : '');
   zeigeVorschlag(zuFragen);
 }
 let vorschlagZurueck = null; // wohin Pfeil und Wischen führen
@@ -610,6 +616,14 @@ function zeigeVorschlag(zurueckNach, breit = false) {
 function zuFragen() {
   $('s-kochen').classList.remove('breit'); $('vorschlag').hidden = true; $('fragen').hidden = false; $('kLos').hidden = Z.tab !== 'kochen'; scrollTo(0, 0); fragenHoehe(); }
 $('kLos').addEventListener('click', losGehts);
+// Alle Vorschläge auf einmal: die Auswahl ersetzt den Filter bei „Rezepte“, dort lässt sie sich weiter ändern
+function zeigeAlle() {
+  beendeRollen();
+  Object.assign(F, { ern: new Set(K.ern), protein: K.protein, von: K.von, zeit: K.zeit, zub: new Set(K.zub), mit: [], ohne: [...K.ohne] });
+  Z.gang = new Set(K.gang); Z.sort = K.vorrat.length ? 'vorrat' : Z.sort; STAND.rezepte = 0;
+  geheZu('rezepte');
+}
+$('kAlle').addEventListener('click', zeigeAlle);
 
 /* ---------- 3 in 1 ---------- */
 let kombi = [];
