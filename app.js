@@ -1,4 +1,4 @@
-// Rezepte – Version 2.43
+// Rezepte – Version 2.44
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
@@ -338,7 +338,7 @@ const kachel = r => {
 };
 function keineFavoriten() {
   if (!R.length) return leer();
-  return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Favoriten' }), 'Wische in der Balkenansicht ein Rezept nach rechts, bis das Herz voll ist.',
+  return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Favoriten' }), 'Wische in der Balkenansicht ein Rezept nach rechts, bis das Herz im Bild sitzt.',
     el('button', { class: 'gross', text: 'Zu den Rezepten', klick: () => { Z.balken = true; merke('balken', true); geheZu('rezepte'); } }));
 }
 function leer() {
@@ -1401,6 +1401,7 @@ function wischbalken(k) {
     x = 0; if (!mass) return;
     const { an, seite, w, symbol } = mass; symbol.classList.remove('bereit');
     if (tu) w.setze(r, !an);
+    if (tu && !an && seite < 0) zeigeEinkauf([r], false); // gleich Zutaten abwählen
     // weiter hinaus, zurück an den Rand oder an seinen Platz
     const ziel = tu === an ? (tu ? hinaus() : herein()) : 0;
     if (Math.abs(ziel - mass.weg) < 1) fertig(); else await gleite(ziel, 260);
@@ -1417,6 +1418,11 @@ function wischbalken(k) {
   huelle.addEventListener('click', e => { if (performance.now() < klickWeg) { e.stopPropagation(); e.preventDefault(); } }, true);
   huelle.addEventListener('dragstart', e => e.preventDefault());
   return huelle;
+}
+// Was meist im Haus ist und diesmal mitkommt, gilt für den Einkaufswagen. Auch im Fenster eines Rezepts, das schon im Wagen ist
+function merkeHaus(z) {
+  if (!imWagen && !imWagenIst(korbFuer[0])) return;
+  const vorher = imWagen; imWagen = true; merkeKorb(z, { an: z.an }); imWagen = vorher;
 }
 function korbZeile(z) {
   const unter = el('small'), felder = el('div', { class: 'felder', hidden: !z.offen });
@@ -1437,7 +1443,7 @@ function korbZeile(z) {
   const hak = el('button', { class: 'hak', role: 'checkbox', 'aria-checked': String(z.an), 'aria-label': z.name, klick: () => {
     // abgehakt heißt „hab ich schon“, wieder angehakt „fehlt noch“. Was meist im Haus ist, bleibt dort und kommt nur diesmal mit
     if (z.teil !== 'haus') return ordneEin(z, z.teil === 'kauf' ? 'da' : 'kauf');
-    z.an = !z.an; hak.setAttribute('aria-checked', String(z.an)); if (imWagen) merkeKorb(z, { an: z.an }); zaehleKorb();
+    z.an = !z.an; hak.setAttribute('aria-checked', String(z.an)); merkeHaus(z); zaehleKorb();
   } }, el('i', {}, ikon('ok')));
   const was = el('button', { class: 'was', 'aria-expanded': String(z.offen), klick: () => { z.offen = !z.offen; felder.hidden = !z.offen; was.setAttribute('aria-expanded', String(z.offen)); } }, el('span', {}, el('b', { text: z.name }), unter), ikon('vor'));
   const wohin = el('div', { class: 'seg', role: 'group', 'aria-label': 'Einordnen' });
