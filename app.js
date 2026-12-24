@@ -310,9 +310,20 @@ const favoriten = new Set(listeVon(erinnere('favoriten', [])));
 const istFavorit = r => favoriten.has(r.k.datei);
 function setzeFavorit(r, an) { an ? favoriten.add(r.k.datei) : favoriten.delete(r.k.datei); merke('favoriten', [...favoriten]); }
 function zeigeHerz(k) {
+  const an = istFavorit(k.rezept); k.classList.toggle('herzan', an);
   $$('.fav', k)[0]?.remove();
-  if (!istFavorit(k.rezept)) return;
-  const h = ikon('herz'); h.classList.add('fav'); h.setAttribute('role', 'img'); h.setAttribute('aria-label', 'Favorit'); h.removeAttribute('aria-hidden'); k.append(h);
+  if (!an && !Z.balken) return;
+  const h = ikon('herz'); h.classList.add('fav'); k.append(h);
+  if (an) { h.setAttribute('role', 'img'); h.setAttribute('aria-label', 'Favorit'); h.removeAttribute('aria-hidden'); }
+}
+// Kopie des kleinen Bildes für den Übergang zum Rezept. Kreis und Herz wachsen mit
+function bildKopie(original) {
+  const n = original.cloneNode(true), { width: w, height: h } = original.getBoundingClientRect();
+  if (!original.closest('.balken .herzan')) return n;
+  const m = `radial-gradient(ellipse ${1500 / w}% ${1500 / h}% at 50% 50%,transparent 97%,#000)`;
+  for (const t of n.children) t.style.webkitMask = t.style.mask = m;
+  const herz = ikon('herz'); herz.style.cssText = `position:absolute;left:50%;top:50%;width:${2000 / w}%;height:auto;transform:translate(-50%,-48%);color:var(--kir);fill:currentColor`;
+  n.append(herz); return n;
 }
 const kachel = r => {
   const k = el('button', { class: 'kachel', klick: e => zeige(r, e.currentTarget) }, bildVon(r), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)));
@@ -1313,21 +1324,54 @@ function wischbar(zug, knopf, tu) {
   zug.addEventListener('click', e => { if (e.timeStamp < klickWeg && !knopf.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } }, true);
   knopf.addEventListener('click', () => { gewischt = null; tu(); });
 }
-// Balken in Rezepte und Favoriten. Ganz nach rechts: Favorit an oder aus. Ganz nach links: „Einkaufen“ zu diesem Rezept
+// Balken in Rezepte und Favoriten. Nach rechts: Der Balken bleibt stehen, das Herz kommt von links und landet im kleinen Bild.
+// Ist es schon da, geht es nach rechts hinaus. Ganz nach links: „Einkaufen“ zu diesem Rezept
 const WISCHWEG = 120; // ab hier löst das Loslassen aus
 function wischbalken(k) {
-  const r = k.rezept, voll = ikon('herz'); voll.classList.add('voll');
-  const herz = el('div', { class: 'hinter herz', 'aria-hidden': 'true' }, el('span', {}, ikon('herz'), voll)), wagenBild = el('div', { class: 'hinter korb', 'aria-hidden': 'true' }, el('span', {}, ikon('korb')));
-  const huelle = el('div', { class: 'wz' }, herz, wagenBild, k);
-  let start = null, x = 0, zieht = false, klickWeg = 0;
-  const setze = (n, weich) => {
-    x = n; const p = Math.min(1, Math.abs(n) / WISCHWEG);
-    for (const t of [k, herz, wagenBild]) t.classList.toggle('los', weich);
-    k.style.transform = n ? `translateX(${n}px)` : '';
-    herz.style.width = Math.max(0, n - 8) + 'px'; wagenBild.style.width = Math.max(0, -n - 8) + 'px';
+  const r = k.rezept, wagenBild = el('div', { class: 'hinter korb', 'aria-hidden': 'true' }, el('span', {}, ikon('korb')));
+  const huelle = el('div', { class: 'wz' }, wagenBild, k);
+  let start = null, x = 0, zieht = false, klickWeg = 0, mass = null, lauf = 0;
+  // Lage des Herzens und der Teile, aus denen es seinen Kreis ausstanzt
+  const messe = () => {
+    const q = k.getBoundingClientRect(), b = $$('.bild', k)[0].getBoundingClientRect(), mx = b.left + b.width / 2 - q.left;
+    mass = { an: istFavorit(r), mx, my: b.top + b.height / 2 - q.top, breite: q.width, teile: $$('.bild>*,b,.zt', k).map(n => { const t = n.getBoundingClientRect(); return { n, l: t.left - q.left, o: t.top - q.top }; }) };
+  };
+  // weg: Abstand des Herzens von seinem Platz im Bild
+  const setzeHerz = weg => {
+    k.classList.add('herzt'); mass.weg = weg; $$('.fav', k)[0].style.translate = weg + 'px';
+    for (const { n, l, o } of mass.teile) n.style.webkitMask = n.style.mask = `radial-gradient(circle at ${(mass.mx + weg - l).toFixed(1)}px ${(mass.my - o).toFixed(1)}px,transparent 14.5px,#000 15px)`;
+  };
+  const herzFertig = () => {
+    lauf++; if (!mass) return;
+    for (const { n } of mass.teile) n.style.webkitMask = n.style.mask = '';
+    mass = null; k.classList.remove('herzt'); zeigeHerz(k);
+  };
+  const herzLauf = (ziel, ms) => new Promise(ok => {
+    const nr = ++lauf, von = mass.weg, t0 = performance.now();
+    const schritt = jetzt => {
+      if (nr !== lauf) return ok(false);
+      const t = Math.min(1, Math.max(0, (jetzt - t0) / ms)); setzeHerz(von + (ziel - von) * (1 - (1 - t) ** 3));
+      if (t < 1) return requestAnimationFrame(schritt);
+      herzFertig(); ok(true);
+    };
+    requestAnimationFrame(schritt);
+  });
+  const draussen = () => -mass.mx - 16; // ganz links außerhalb
+  const setzeKorb = (n, weich) => {
+    const p = Math.min(1, -n / WISCHWEG);
+    for (const t of [k, wagenBild]) t.classList.toggle('los', weich);
+    k.style.transform = n ? `translateX(${n}px)` : ''; wagenBild.style.width = Math.max(0, -n - 8) + 'px';
     if (weich) return; // beim Zurückgleiten bleibt das Symbol, wie es war
-    huelle.style.setProperty('--p', p); huelle.style.setProperty('--f', istFavorit(r) ? 1 - p : p);
-    for (const t of [herz, wagenBild]) t.classList.toggle('bereit', p === 1);
+    huelle.style.setProperty('--p', p); wagenBild.classList.toggle('bereit', p === 1);
+  };
+  const setze = n => {
+    if (n < 0 || x < 0) setzeKorb(Math.min(0, n), false);
+    if (n > 0 || mass) {
+      if (!mass) messe();
+      const p = Math.min(1, Math.max(0, n) / WISCHWEG);
+      setzeHerz(mass.an ? Math.max(0, n) : draussen() * (1 - p)); $$('.fav', k)[0].classList.toggle('bereit', p === 1);
+    }
+    x = n;
   };
   k.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button) return;
@@ -1339,24 +1383,29 @@ function wischbalken(k) {
     if (!zieht) {
       if (Math.abs(e.clientY - start.y) > 10) { start = null; return; }
       if (Math.abs(dx) < 10) return;
+      herzFertig(); x = 0;
       zieht = true; start.x += Math.sign(dx) * 10; k.setPointerCapture(e.pointerId);
       wagenBild.classList.toggle('drin', wagen().includes(r));
     }
-    // ohne Zutaten gibt es nichts einzukaufen. Nach dem Auslösepunkt geht es schwerer
-    const weg = Math.max(r.zutaten.length ? -Infinity : 0, e.clientX - start.x), lang = Math.abs(weg);
-    setze(Math.sign(weg) * (lang > WISCHWEG ? WISCHWEG + (lang - WISCHWEG) * .3 : lang), false);
+    // ohne Zutaten gibt es nichts einzukaufen. Der Balken geht nach dem Auslösepunkt schwerer
+    const weg = Math.max(r.zutaten.length ? -Infinity : 0, e.clientX - start.x);
+    setze(weg < -WISCHWEG ? -WISCHWEG + (weg + WISCHWEG) * .3 : weg);
   });
-  const ende = e => {
+  const ende = async e => {
     if (!start) return;
     start = null; if (!zieht) return;
     zieht = false; klickWeg = performance.now() + 400;
     const tu = e.type === 'pointerup' && Math.abs(x) >= WISCHWEG ? Math.sign(x) : 0;
-    setze(0, true);
+    if (x < 0) setzeKorb(0, true);
+    x = 0;
     if (tu < 0) zeigeEinkauf([r], false);
-    if (tu > 0) {
-      setzeFavorit(r, !istFavorit(r)); zeigeHerz(k);
-      if (Z.tab === 'favoriten' && !istFavorit(r)) raus();
-    }
+    if (!mass) return;
+    const { an } = mass; $$('.fav', k)[0].classList.remove('bereit');
+    if (tu > 0) setzeFavorit(r, !an);
+    // hinaus nach rechts, zurück nach links oder an den Platz im Bild
+    const ziel = tu > 0 ? (an ? mass.breite - mass.mx + 16 : 0) : an ? 0 : draussen();
+    await herzLauf(ziel, tu > 0 && an ? 320 : 260);
+    if (tu > 0 && an && Z.tab === 'favoriten' && !istFavorit(r)) raus();
   };
   k.addEventListener('pointerup', ende); k.addEventListener('pointercancel', ende);
   // In „Favoriten“ schließt sich die Lücke, danach stimmt auch die Anzahl
@@ -1557,7 +1606,7 @@ function fliege(auf) {
   // karte: beim Schließen die gezeichnete Seite, sonst die Vorschau. Fehlt sie noch, blendet zeige() die Karte nach
   const seite = !auf && $$('canvas', $('seiten'))[0], vorschau = !seite && VORSCHAU.bilder.get(offen.k);
   const z = seite ? seite.getBoundingClientRect() : kartenPlatz(vorschau ? vorschau.naturalWidth / vorschau.naturalHeight : b.width / b.height);
-  const bild = original.cloneNode(true), dunkel = el('div', { class: 'dunkel' }), stuecke = [bild, ...(vorschau ? [vorschau.cloneNode()] : [])];
+  const bild = bildKopie(original), dunkel = el('div', { class: 'dunkel' }), stuecke = [bild, ...(vorschau ? [vorschau.cloneNode()] : [])];
   for (const s of stuecke) {
     s.classList.add('flug'); s.setAttribute('aria-hidden', 'true');
     for (const k of ['left', 'top', 'width', 'height']) s.style[k] = z[k] + 'px';
@@ -1652,7 +1701,7 @@ const zugGeht = () => !weit && !zug && !flug && !schliesse && !!$$('canvas', $('
 function beginneZug(x, y) {
   if (quelle.getBoundingClientRect().bottom < 0 || quelle.getBoundingClientRect().top > innerHeight) quelle.scrollIntoView({ block: 'center' });
   const vorn = $('anzeige'), original = $$('.bild', quelle)[0], z = $$('canvas', $('seiten'))[0].getBoundingClientRect();
-  const bild = original.cloneNode(true), dunkel = el('div', { class: 'dunkel' });
+  const bild = bildKopie(original), dunkel = el('div', { class: 'dunkel' });
   bild.classList.add('flug'); bild.setAttribute('aria-hidden', 'true');
   for (const k of ['left', 'top', 'width', 'height']) bild.style[k] = z[k] + 'px';
   vorn.before(dunkel); vorn.prepend(bild); vorn.classList.add('zieht');
