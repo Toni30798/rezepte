@@ -373,17 +373,18 @@ function zeichne() {
 const filterWeg = () => { F.ern.clear(); F.protein = false; F.zub.clear(); F.von = F.zeit = null; F.mit = []; F.ohne = []; geleert = {}; zeichne(); };
 // Zurücksetzen oder den letzten Tag antippen, außerhalb des Filterfensters: danach steht 6 Sekunden lang ein Pfeil zum Wiederherstellen am Filterknopf
 // phase: weg (Tags fahren ein), da (Pfeil steht), ab (Pfeil fährt ein)
-const RUECK = { stand: null, phase: '', uhr: 0 };
+// holt: Beim Wiederherstellen fährt erst der Pfeil ein, dann kommen Farbe und Tags, genauso langsam wie beim Zurücksetzen
+const RUECK = { stand: null, phase: '', uhr: 0, holt: false };
 function entferneFilter(weg) {
   if (!filterZahl()) return;
   const stand = { gang: new Set(Z.gang), f: { ...F, ern: new Set(F.ern), zub: new Set(F.zub), mit: [...F.mit], ohne: [...F.ohne] } };
-  clearTimeout(RUECK.uhr); weg(); zeichne();
+  clearTimeout(RUECK.uhr); RUECK.holt = false; weg(); zeichne();
   if (!filterZahl()) { RUECK.stand = stand; RUECK.phase = 'weg'; stupse(); }
 }
 const filterZuruecksetzen = auchGang => entferneFilter(auchGang ? allesWeg : filterWeg);
 function filterHolen() {
   const { stand } = RUECK; if (!stand) return;
-  clearTimeout(RUECK.uhr); RUECK.stand = null; Object.assign(F, stand.f); Z.gang = stand.gang; zeichne();
+  clearTimeout(RUECK.uhr); RUECK.stand = null; RUECK.holt = true; Object.assign(F, stand.f); Z.gang = stand.gang; zeichne();
 }
 const allesWeg = () => { Z.gang.clear(); filterWeg(); };
 const ZEIT_OFFEN = 100; // letzte Stufe des Reglers: ohne Grenze, auch über 1,5 Stunden
@@ -669,8 +670,8 @@ const stufen = n => n === 'einst' ? 1 : 2, hochVon = n => hoch() / 2 * stufen(n)
 const inRezepten = () => Z.tab === 'rezepte' && !fenster() && ($('anzeige').hidden || $('anzeige').classList.contains('schliesst')) && !document.body.classList.contains('suchend');
 const raupeAuf = n => menue === n || n === 'filter' && inRezepten() && (filterZahl() > 0 || !!RUECK.stand);
 const rohrOffen = () => raupeAuf('filter') && inRezepten() && (!menue || menue === 'filter') && RAUPEN.filter.kopf > hoch() * .75;
-const rohrZiel = () => !rohrOffen() ? 0 : filterZahl() ? $('gewaehlt').offsetWidth : RUECK.stand && RUECK.phase === 'da' ? $('gRueck').offsetWidth : 0;
-const wegZiel = () => rohrOffen() && filterZahl() ? $('unten').clientWidth - $('unten').clientHeight : 0; // bis über das letzte Symbol der Leiste
+const rohrZiel = () => !rohrOffen() || RUECK.holt ? 0 : filterZahl() ? $('gewaehlt').offsetWidth : RUECK.stand && RUECK.phase === 'da' ? $('gRueck').offsetWidth : 0;
+const wegZiel = () => rohrOffen() && !RUECK.holt && filterZahl() ? $('unten').clientWidth - $('unten').clientHeight : 0; // bis über das letzte Symbol der Leiste
 function stelleRaupen() {
   const H = $('unten').clientHeight || 68, klein = H / 2 - 6;
   for (const n in RAUPEN) {
@@ -698,13 +699,13 @@ function stelleRaupen() {
   const { kopf } = RAUPEN.filter, l = $('suchleiste'), y = `translateY(${(-kopf / 2).toFixed(2)}px)`;
   l.style.setProperty('--y', (H + 2 - kopf).toFixed(2) + 'px'); l.style.setProperty('--sicht', (Math.min(1, kopf / hoch()) ** 1.5).toFixed(3));
   // Im Ausläufer liegen die Tags oder der Pfeil zum Wiederherstellen. Beim Einfahren rutschen sie hinter den Filterknopf
-  const pfeil = !filterZahl() && RUECK.stand && RUECK.phase !== 'weg', knapp = ROHR.lang > H / 2;
+  const pfeil = RUECK.holt || !filterZahl() && RUECK.stand && RUECK.phase !== 'weg', knapp = ROHR.lang > H / 2;
   for (const [id, da] of [['gewaehlt', !pfeil], ['gRueck', pfeil]]) {
     const g = $(id), rest = Math.max(0, g.offsetWidth - ROHR.lang);
     g.style.visibility = da && knapp ? 'visible' : 'hidden'; g.style.transform = y; g.style.clipPath = `inset(0 ${rest}px 0 0)`;
     g.firstElementChild.style.transform = `translateX(${(-rest).toFixed(2)}px)`;
   }
-  $('mFilter').classList.toggle('an', filterZahl() > 0 || !pfeil && knapp);
+  $('mFilter').classList.toggle('an', !RUECK.holt && filterZahl() > 0 || !pfeil && knapp);
   $('gWeg').style.transform = `translate(${WEG.lang.toFixed(2)}px,${(-kopf / 2).toFixed(2)}px)`;
   // Kommt er dem Ausläufer oder dem Filterknopf ganz nah, blendet er aus statt darüber zu liegen
   const sicht = Math.min(1, Math.max(0, (WEG.lang - Math.max(ROHR.lang, H / 2) - 12) / 16)); $('gWeg').style.opacity = sicht.toFixed(3); $('gWeg').style.visibility = sicht ? 'visible' : 'hidden';
@@ -755,6 +756,7 @@ function bewegeRaupen(jetzt) {
   // Der Turm wartet beim Schließen, bis der Ausläufer eingefahren ist (nicht beim Suchen, da liegt das Suchfeld davor)
   for (const n in RAUPEN) { const auf = raupeAuf(n) || n === 'filter' && ROHR.lang > hoch() / 3 && !document.body.classList.contains('suchend'); weiter = feder(RAUPEN[n], 'kopf', auf ? hochVon(n) : 0, auf ? 16 : 19, auf && !still ? .74 : 1) || weiter; }
   weiter = feder(ROHR, 'lang', rohrZiel(), 14, 1) || weiter; weiter = feder(WEG, 'lang', wegZiel(), 14, 1) || weiter;
+  if (RUECK.holt && ROHR.lang < hoch() / 4) { RUECK.holt = false; weiter = true; }
   // Zurückgesetzt: Sind die Tags hinter dem Knopf, kommt der Pfeil, nach 6 Sekunden fährt er wieder ein
   if (RUECK.stand && RUECK.phase !== 'da' && ROHR.lang < hoch() / 4) {
     weiter = true;
