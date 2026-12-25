@@ -323,7 +323,7 @@ const kachel = r => {
 const zeitKurz = m => m <= 120 ? zeitText(m) : `${String(Math.round(m / 30) / 2).replace('.', ',')} Std.`;
 function hochkachel(r) {
   const k = el('button', { class: 'kachel', klick: e => zeige(r, e.currentTarget) }, bildVon(r, true),
-    el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), el('small', { text: ohneAngaben(r) || (r.zeit ? zeitKurz(r.zeit) : '') })), el('b', { text: r.name }));
+    el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), el('small', { text: ohneAngaben(r) || (r.zeit ? zeitKurz(r.zeit) : '') })), el('b', {}, el('em', { text: r.name })));
   k.rezept = r; auge.observe(k);
   const huelle = el('div', { class: 'kz' }, k);
   // ohne Zutaten gibt es nichts einzukaufen
@@ -343,13 +343,12 @@ function hochkachel(r) {
 const NAMEN = [1, .96, .92, .88, .84, .8, .76];
 function passeNamen() {
   let l = $$('.kz b').filter(b => b.offsetWidth); const alle = l;
-  for (const b of alle) { b.classList.remove('eng'); b.classList.add('misst'); }
+  for (const b of alle) b.classList.remove('eng');
   for (const n of NAMEN) {
     for (const b of l) b.style.setProperty('--n', n);
     // erst alles lesen, dann wieder schreiben, sonst rechnet der Browser für jede Kachel neu
     l = l.filter(b => b.scrollWidth > b.clientWidth || b.offsetHeight > parseFloat(getComputedStyle(b).lineHeight) * 2.5);
   }
-  for (const b of alle) b.classList.remove('misst');
   for (const b of l) b.classList.add('eng');
 }
 addEventListener('resize', passeNamen);
