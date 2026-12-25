@@ -319,13 +319,13 @@ const kachel = r => {
   const k = el('button', { class: 'kachel', klick: e => zeige(r, e.currentTarget) }, bildVon(r), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)));
   k.rezept = r; auge.observe(k); return wischbalken(k);
 };
-// Kachel: oben rechts Einkaufswagen und Herz zum Antippen, darunter der Name, unten Ernährung, Gesamtzeit und das Vorschaubild als flacher Streifen
+// Kachel: oben das Vorschaubild als flacher Streifen, darunter Ernährung und Gesamtzeit, ganz unten der Name und rechts daneben Einkaufswagen und Herz zum Antippen
 const zeitKurz = m => m <= 120 ? zeitText(m) : `${String(Math.round(m / 30) / 2).replace('.', ',')} Std.`;
 function hochkachel(r) {
   // Sehr lange Wörter dürfen getrennt werden, kürzere passen immer in eine Zeile
   const lang = r.name.split(/[\s-]+/).some(w => w.length > 15);
-  const k = el('button', { class: 'kachel', klick: e => zeige(r, e.currentTarget) }, el('b', { class: lang && 'lang', text: r.name }),
-    el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), el('small', { text: ohneAngaben(r) || (r.zeit ? zeitKurz(r.zeit) : '') })), bildVon(r, true));
+  const k = el('button', { class: 'kachel', klick: e => zeige(r, e.currentTarget) }, bildVon(r, true),
+    el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), el('small', { text: ohneAngaben(r) || (r.zeit ? zeitKurz(r.zeit) : '') })), el('b', { class: lang && 'lang', text: r.name }));
   k.rezept = r; auge.observe(k);
   const huelle = el('div', { class: 'kz' }, k);
   // ohne Zutaten gibt es nichts einzukaufen
@@ -347,7 +347,7 @@ function zeigeTipps(huelle) {
 }
 function keineFavoriten() {
   if (!R.length) return leer();
-  return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Favoriten' }), Z.balken ? 'Wische ein Rezept nach links, bis rechts das Herz sitzt.' : 'Tippe bei einem Rezept oben rechts auf das Herz.',
+  return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Favoriten' }), Z.balken ? 'Wische ein Rezept nach links, bis rechts das Herz sitzt.' : 'Tippe bei einem Rezept unten rechts auf das Herz.',
     el('button', { class: 'gross', text: 'Zu den Rezepten', klick: () => geheZu('rezepte') }));
 }
 function leer() {
