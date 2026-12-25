@@ -1,4 +1,4 @@
-// Rezepte – Version 2.62
+// Rezepte – Version 2.63
 // Liest PDF-Karten ein, speichert sie nur auf diesem Gerät, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -277,14 +277,15 @@ function verlauf(richtung, farben, teile) {
     return ausLab(c);
   }).join() + ')';
 }
-function mischung(r) {
+// quer: die Geräte laufen nebeneinander, wie im flachen Streifen der Kacheln. Sonst übereinander
+function mischung(r, quer) {
   const { oben, unten } = r.anteile, geraete = Object.keys(FARBEN.geraet).filter(z => r.zub.includes(z)), flaeche = hintergrund => { const f = el('i'); f.style.background = hintergrund; return f; };
   return el('div', { class: 'mix' },
     el('div', {}, flaeche(verlauf('90deg', FARBEN.oben, oben)), unten && flaeche(verlauf('90deg', FARBEN.unten, unten))),
-    geraete.length ? flaeche(verlauf('180deg', geraete.map(z => FARBEN.geraet[z]), geraete.map(() => 1 / geraete.length))) : null);
+    geraete.length ? flaeche(verlauf(quer ? '90deg' : '180deg', geraete.map(z => FARBEN.geraet[z]), geraete.map(() => 1 / geraete.length))) : null);
 }
-function bildVon(r) {
-  if (r.anteile) return el('div', { class: 'bild gemischt' }, mischung(r));
+function bildVon(r, quer = false) {
+  if (r.anteile) return el('div', { class: 'bild gemischt' }, mischung(r, quer));
   if (r.bild) return el('div', { class: 'bild foto' }, el('img', { src: r.bild, alt: '' }));
   return el('div', { class: 'bild ohne' }, ikon('buch'));
 }
@@ -304,7 +305,6 @@ const istFavorit = r => favoriten.has(r.k.datei);
 function setzeFavorit(r, an) { an ? favoriten.add(r.k.datei) : favoriten.delete(r.k.datei); merke('favoriten', [...favoriten]); }
 function zeigeHerz(k) {
   const an = istFavorit(k.rezept); k.classList.toggle('herzan', an);
-  if (!Z.balken && an) { const neu = ikon('herz'); neu.classList.add('fav'); k.append(neu); }
   const h = $$('.fav', k)[0]; if (!h) return;
   if (an) { h.setAttribute('role', 'img'); h.setAttribute('aria-label', 'Favorit'); h.removeAttribute('aria-hidden'); } else { h.removeAttribute('role'); h.removeAttribute('aria-label'); h.setAttribute('aria-hidden', 'true'); }
 }
@@ -315,13 +315,40 @@ function zeigeKorb(k) {
   if (an) { s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'Im Einkaufswagen'); s.removeAttribute('aria-hidden'); } else { s.removeAttribute('role'); s.removeAttribute('aria-label'); s.setAttribute('aria-hidden', 'true'); }
 }
 const kachel = r => {
+  if (!Z.balken) return hochkachel(r);
   const k = el('button', { class: 'kachel', klick: e => zeige(r, e.currentTarget) }, bildVon(r), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)));
-  k.rezept = r; auge.observe(k); zeigeHerz(k); return Z.balken ? wischbalken(k) : k;
+  k.rezept = r; auge.observe(k); return wischbalken(k);
 };
+// Kachel: oben rechts Einkaufswagen und Herz zum Antippen, darunter der Name, unten Ernährung, Gesamtzeit und das Vorschaubild als flacher Streifen
+const zeitKurz = m => m <= 120 ? zeitText(m) : `${String(Math.round(m / 30) / 2).replace('.', ',')} Std.`;
+function hochkachel(r) {
+  // Sehr lange Wörter dürfen getrennt werden, kürzere passen immer in eine Zeile
+  const lang = r.name.split(/[\s-]+/).some(w => w.length > 15);
+  const k = el('button', { class: 'kachel', klick: e => zeige(r, e.currentTarget) }, el('b', { class: lang && 'lang', text: r.name }),
+    el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), el('small', { text: ohneAngaben(r) || (r.zeit ? zeitKurz(r.zeit) : '') })), bildVon(r, true));
+  k.rezept = r; auge.observe(k);
+  const huelle = el('div', { class: 'kz' }, k);
+  // ohne Zutaten gibt es nichts einzukaufen
+  if (r.zutaten.length) huelle.append(el('button', { class: 'tipp wg', klick: () => imWagenIst(r) ? setzeWagen(wagen().filter(x => x !== r)) : zeigeEinkauf([r], false) }, ikon('korb')));
+  huelle.append(el('button', { class: 'tipp hz', klick: () => {
+    const an = !istFavorit(r); setzeFavorit(r, an); zeigeTipps(huelle);
+    if (an) $$('.hz .ic', huelle)[0].animate([{ scale: 1 }, { scale: 1.25 }, { scale: 1 }], { duration: 260, easing: 'ease-out' });
+    else if (Z.tab === 'favoriten') {
+      huelle.inert = true;
+      huelle.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-in-out', fill: 'forwards' }).finished.catch(() => {}).then(() => { if (Z.tab === 'favoriten' && huelle.isConnected) zeichne(); });
+    }
+  } }, ikon('herz')));
+  huelle.rezept = r; zeigeTipps(huelle); return huelle;
+}
+// Herz und Einkaufswagen einer Kachel: blass, oder farbig, wenn das Rezept Favorit ist oder im Wagen liegt
+function zeigeTipps(huelle) {
+  const r = huelle.rezept, stelle = (art, an, text) => { const b = $$(art, huelle)[0]; if (b) { b.setAttribute('aria-pressed', String(an)); b.setAttribute('aria-label', `${r.name}: ${text}`); } };
+  stelle('.hz', istFavorit(r), 'Favorit'); stelle('.wg', imWagenIst(r), 'Im Einkaufswagen');
+}
 function keineFavoriten() {
   if (!R.length) return leer();
-  return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Favoriten' }), 'Wische in der Balkenansicht ein Rezept nach links, bis rechts das Herz sitzt.',
-    el('button', { class: 'gross', text: 'Zu den Rezepten', klick: () => { Z.balken = true; merke('balken', true); geheZu('rezepte'); } }));
+  return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Favoriten' }), Z.balken ? 'Wische ein Rezept nach links, bis rechts das Herz sitzt.' : 'Tippe bei einem Rezept oben rechts auf das Herz.',
+    el('button', { class: 'gross', text: 'Zu den Rezepten', klick: () => geheZu('rezepte') }));
 }
 function leer() {
   if (!R.length) return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Rezepte' }), 'Wähle deinen Rezeptordner aus, dann erscheinen sie hier.', el('button', { class: 'gross', text: 'Rezepte einlesen', klick: () => geheZu('einst') }));
@@ -1650,6 +1677,7 @@ function setzeWagen(rezepte) {
 }
 function zeichneWagenKnopf() {
   for (const k of $$('.wz>.kachel')) zeigeKorb(k);
+  for (const k of $$('.kz')) zeigeTipps(k);
   const n = wagen().length, b = $('wagenKnopf');
   b.replaceChildren(ikon('korb'), ...(n ? [el('u', { text: n })] : [])); b.setAttribute('aria-label', n ? `Einkaufswagen, ${anzahl(n)}` : 'Einkaufswagen, leer');
 }
@@ -1780,9 +1808,11 @@ function kartenPlatz(v) {
   return { left: r.left + l + (w - breite) / 2, top: r.top + o + (h - breite / v) / 2, width: breite, height: breite / v };
 }
 // Kopie des Bildes in der Größe der Karte. Der Strich wächst mit, damit er in der Kachel genauso breit ankommt
-function fuerFlug(original, mal) {
+// malHoch: in den Kacheln ist der Streifen viel flacher als die Karte, waagerechte Striche wachsen darum stärker
+function fuerFlug(original, mal, malHoch) {
   const bild = original.cloneNode(true);
-  bild.style.setProperty('--strich', parseFloat(getComputedStyle(original).getPropertyValue('--strich')) * mal + 'px');
+  const strich = parseFloat(getComputedStyle(original).getPropertyValue('--strich'));
+  bild.style.setProperty('--strich', strich * mal + 'px'); bild.style.setProperty('--hoch', strich * malHoch + 'px');
   return bild;
 }
 function fliege(auf) {
@@ -1791,7 +1821,7 @@ function fliege(auf) {
   // karte: beim Schließen die gezeichnete Seite, sonst die Vorschau. Fehlt sie noch, blendet zeige() die Karte nach
   const seite = !auf && $$('canvas', $('seiten'))[0], vorschau = !seite && VORSCHAU.bilder.get(offen.k);
   const z = seite ? seite.getBoundingClientRect() : kartenPlatz(vorschau ? vorschau.naturalWidth / vorschau.naturalHeight : b.width / b.height);
-  const bild = fuerFlug(original, z.width / b.width), dunkel = el('div', { class: 'dunkel' }), stuecke = [bild, ...(vorschau ? [vorschau.cloneNode()] : [])];
+  const bild = fuerFlug(original, z.width / b.width, z.height / b.height), dunkel = el('div', { class: 'dunkel' }), stuecke = [bild, ...(vorschau ? [vorschau.cloneNode()] : [])];
   for (const s of stuecke) {
     s.classList.add('flug'); s.setAttribute('aria-hidden', 'true');
     for (const k of ['left', 'top', 'width', 'height']) s.style[k] = z[k] + 'px';
@@ -1893,40 +1923,41 @@ const zugGeht = () => !weit && !zug && !flug && !schliesse && !!$$('canvas', $('
 function beginneZug(x, y) {
   if (quelle.getBoundingClientRect().bottom < 0 || quelle.getBoundingClientRect().top > innerHeight) quelle.scrollIntoView({ block: 'center' });
   const vorn = $('anzeige'), original = $$('.bild', quelle)[0], z = $$('canvas', $('seiten'))[0].getBoundingClientRect();
-  const bild = fuerFlug(original, z.width / original.getBoundingClientRect().width), dunkel = el('div', { class: 'dunkel' });
+  const m = original.getBoundingClientRect(), bild = fuerFlug(original, z.width / m.width, z.height / m.height), dunkel = el('div', { class: 'dunkel' });
   bild.classList.add('flug'); bild.setAttribute('aria-hidden', 'true');
   for (const k of ['left', 'top', 'width', 'height']) bild.style[k] = z[k] + 'px';
   vorn.before(dunkel); vorn.prepend(bild); vorn.classList.add('zieht');
   zug = { z, q: quelle.getBoundingClientRect(), b: original.getBoundingClientRect(), radius: parseFloat(getComputedStyle(quelle).borderTopLeftRadius) || 0, bild, dunkel, quelle,
     u: begrenzt((x - z.left) / z.width), v: begrenzt((y - z.top) / z.height), weg: 0, links: z.left, oben: z.top };
 }
+// Mit Herz und Einkaufswagen, die neben der Kachel in derselben Hülle liegen
+const ganzeKachel = k => k.closest('.kz') || k;
 function raeumeZug() {
   if (!zug) return;
   const { bild, dunkel, quelle: q } = zug; zug = null;
-  bild.remove(); dunkel.remove(); q.style.opacity = '';
+  bild.remove(); dunkel.remove(); ganzeKachel(q).style.opacity = '';
   $('anzeige').classList.remove('zieht');
   for (const n of [$('anzeige'), $('seiten'), $$('.leiste', $('anzeige'))[0]]) n.style.clipPath = n.style.opacity = n.style.transform = '';
 }
 function stelleZug(weg, links, oben) {
-  const { z, q, b, radius, bild, dunkel, quelle: kachel } = zug, vorn = $('anzeige');
+  const { z, q, b, radius, bild, dunkel, quelle } = zug, vorn = $('anzeige');
   Object.assign(zug, { weg, links, oben });
-  const breite = mische(z.width, b.width, weg), k = breite / b.width, form = 1 - (1 - weg) ** 2;
-  bild.style.transform = $('seiten').style.transform = `translate(${links - z.left}px,${oben - z.top}px) scale(${breite / z.width})`;
+  const breite = mische(z.width, b.width, weg), hoehe = mische(z.height, b.height, weg), k = breite / b.width, form = 1 - (1 - weg) ** 2;
+  bild.style.transform = $('seiten').style.transform = `translate(${links - z.left}px,${oben - z.top}px) scale(${breite / z.width},${hoehe / z.height})`;
   // Die Fläche zieht sich vom ganzen Bildschirm zu einer Kachel um die Karte zusammen
   const l = mische(0, links - (b.left - q.left) * k, form), o = mische(0, oben - (b.top - q.top) * k, form);
-  const re = mische(vorn.clientWidth, links - (b.left - q.left) * k + q.width * k, form), u = mische(vorn.clientHeight, oben - (b.top - q.top) * k + q.height * k, form);
+  const re = mische(vorn.clientWidth, links - (b.left - q.left) * k + q.width * k, form), u = mische(vorn.clientHeight, oben + hoehe + (q.bottom - b.bottom) * k, form);
   vorn.style.clipPath = `inset(${o}px ${vorn.clientWidth - re}px ${vorn.clientHeight - u}px ${l}px round ${radius * k * Math.min(1, weg * 6)}px)`;
   $('seiten').style.opacity = 1 - begrenzt((weg - .06) / .7);
   $$('.leiste', vorn)[0].style.opacity = 1 - begrenzt(weg * 2.5);
   dunkel.style.opacity = 1 - weg;
   // Ganz am Ende übernimmt wieder die echte Kachel
   const da = begrenzt((weg - .86) / .14);
-  vorn.style.opacity = 1 - da; kachel.style.opacity = da;
+  vorn.style.opacity = 1 - da; ganzeKachel(quelle).style.opacity = da;
 }
 function zieheZug(dx, dy) {
   const { z, b, u, v } = zug, weg = Math.min(ZUG.hoechstens, Math.hypot(dx, dy) / (Math.min(innerWidth, innerHeight) * .75));
-  const kleiner = 1 - mische(z.width, b.width, weg) / z.width;
-  stelleZug(weg, z.left + dx + z.width * kleiner * u, z.top + dy + z.height * kleiner * v);
+  stelleZug(weg, z.left + dx + (z.width - mische(z.width, b.width, weg)) * u, z.top + dy + (z.height - mische(z.height, b.height, weg)) * v);
 }
 function beendeZug(fertig) {
   const lauft = zug, { weg, links, oben } = zug, ziel = fertig ? [1, zug.b.left, zug.b.top] : [0, zug.z.left, zug.z.top], start = performance.now();
