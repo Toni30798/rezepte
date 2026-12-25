@@ -357,7 +357,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 .tipp .ic{width:calc(22px*var(--ks));height:calc(22px*var(--ks));stroke-width:1.9}.tipp[aria-pressed=true] .ic{fill:currentColor}.hz[aria-pressed=true]{color:var(--kir)}.wg[aria-pressed=true]{color:var(--ja)}.wg[aria-pressed=true] .ic{stroke-width:2.3;fill:color-mix(in srgb,currentColor 24%,transparent)}
 @media (max-width:350px){.raster:not(.balken){--ks:.88}}
 @media (orientation:landscape) and (min-width:900px) and (min-height:600px){.raster:not(.balken){--ks:1.25;grid-template-columns:repeat(4,1fr)}}
-/* Lange auf ein Rezept drücken: Es hebt sich ab, der Rest verschwimmt, daneben stehen Heute, Gestern und Morgen (oeffneTage in app.js). Die Leiste bleibt sichtbar */
+/* Lange auf ein Rezept drücken: Es hebt sich ab, der Rest verschwimmt, daneben stehen Gestern, Heute und Morgen (oeffneTage in app.js). Die Leiste bleibt sichtbar */
 #tage{position:fixed;inset:0;z-index:28;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#tage:not(.da){pointer-events:none}
 #tageGrund{position:absolute;inset:0;background:var(--nebel);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);opacity:0;transition:opacity .25s}.da>#tageGrund{opacity:1}
 #tageBild{position:absolute;pointer-events:none;transition:transform .3s cubic-bezier(.2,.9,.3,1.1)}#tageBild.raster{grid-template-columns:100%}#tageBild .kachel{box-shadow:0 0 0 var(--schatten);transition:box-shadow .3s}.da>#tageBild .kachel{box-shadow:0 14px 40px var(--schatten)}
@@ -532,7 +532,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.65</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.66</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
