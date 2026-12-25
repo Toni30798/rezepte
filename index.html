@@ -254,7 +254,7 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .vorschlaege button{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;font-size:15px;color:var(--le)}.vorschlaege .ic{width:13px;height:13px;stroke-width:2.6;color:var(--ak)}
 }
 /* Favoriten: kirschrotes Herz */
-#mFav{color:var(--kir)}#mFav[aria-current=page] .ic{fill:currentColor}
+#mFav{color:var(--kir)}#mFav[aria-current=page]{color:#fff}#mFav[aria-current=page] .ic{fill:currentColor}#mFav[aria-current=page]::before{background:var(--kir);opacity:1}
 /* Favoriten gehören zu „Rezepte“: Der Knopf ist dann kirschrot und trägt ein kleines Herz */
 #rFilter:has(#mFav[aria-current=page]) #rezepteKnopf{color:var(--kir);background:color-mix(in srgb,var(--kir) 20%,var(--knopf));border-color:color-mix(in srgb,var(--kir) 38%,transparent)}
 .eck.herz{background:var(--kir)}.eck.herz .ic{fill:currentColor}#rFilter:has(#mFav[aria-current=page]) .eck.herz{transform:none}
@@ -533,7 +533,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.67</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.68</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>

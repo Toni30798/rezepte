@@ -390,6 +390,7 @@ function zeichne() {
     b.setAttribute('aria-label', n ? `Filter, ${n} aktiv` : 'Filter');
     b.replaceChildren(ikon('filter'));
   }
+  $('mFav').setAttribute('aria-label', Z.tab === 'favoriten' ? 'Favoriten ausschalten, alle Rezepte zeigen' : 'Favoriten');
   zeichneWagenKnopf(); zeichneFrei();
   if (RUECK.stand && (n || Z.tab !== 'rezepte')) RUECK.stand = null;
   // Ohne Filter bleiben die letzten Tags stehen, bis sie hinter dem Filterknopf verschwunden sind
@@ -998,6 +999,13 @@ function zuRezepten() {
   if (inRezepten()) return;
   geheZu('rezepte'); schliesse?.(); $('suchleiste').inert = false; // sonst nimmt das Suchfeld keine Eingabe an
 }
+// Filter und Favoriten gehören zu „Rezepte“: Der Knopf öffnet dort nur die Raupe, Filterfenster oder Favoriten bleiben darunter stehen.
+// Aus den Favoriten führt das Herz in der Raupe zurück zu allen Rezepten. Ist ein Rezept offen, schließt der Knopf es zuerst
+function tippRezepte() {
+  const daheim = ['rezepte', 'favoriten'].includes(Z.tab), frei = $('anzeige').hidden && !suchtGerade() && (!fenster() || $('dFilter').open);
+  if (!daheim || !frei) return geheZu(daheim ? Z.tab : 'rezepte');
+  menue ? menueOffen(null) : oeffneRaupe('filter');
+}
 function oeffneRaupe(welche) {
   if (suchtGerade()) sucheZu();
   if (welche !== 'filter' || !inRezepten() || !filterZahl()) menueOffen(welche); // mit Filtern steht sie schon
@@ -1028,7 +1036,7 @@ for (const [id, welche] of [['rezepteKnopf', 'filter'], ['wagenKnopf', 'wagen'],
   });
   // Safari öffnet Tastatur und Dateien nur direkt beim Abheben des Fingers
   knopf.addEventListener('touchend', e => { const tu = nachTouch; if (tu) { nachTouch = null; e.preventDefault(); tu(); } }, { passive: false });
-  knopf.addEventListener('click', () => { if (performance.now() > klickAus) geheZu(knopf.dataset.tab); });
+  knopf.addEventListener('click', () => { if (performance.now() > klickAus) welche === 'filter' ? tippRezepte() : geheZu(knopf.dataset.tab); });
   knopf.addEventListener('keydown', e => { if (e.key === 'ArrowUp') { e.preventDefault(); oeffneRaupe(welche); } });
 }
 for (const x of $$('.raupe')) x.addEventListener('contextmenu', e => e.preventDefault());
@@ -1147,10 +1155,9 @@ const STAND = {}; // so weit war jeder Bereich gerollt
 function geheZu(neu) {
   schliesseTage();
   // Offene Fenster zuerst schließen
-  const war = !!fenster(); for (let d; (d = fenster());) d.close();
-  // Nochmal auf „Rezepte“, den Einkaufswagen oder die Einstellungen: die Raupe zeigen oder wieder einklappen
+  for (let d; (d = fenster());) d.close();
+  // Nochmal auf den Einkaufswagen oder die Einstellungen (für „Rezepte“ siehe tippRezepte): die Raupe zeigen oder wieder einklappen
   if (['wagen', 'einst'].includes(neu) && (menue === neu || Z.tab === neu && $('anzeige').hidden)) return menueOffen(menue ? null : neu);
-  if (neu === 'rezepte' && !war && inRezepten()) return menueOffen(menue || filterZahl() ? null : 'filter');
   menueOffen(null); sucheZu();
   if (!$('anzeige').hidden) {
     schliesse?.();
@@ -1166,9 +1173,12 @@ function geheZu(neu) {
   if (neu === 'einst') { melde(''); zaehle(0, 0); $('dEinlesen').show(); }
   scrollTo(0, STAND[neu] || 0);
 }
-for (const b of $$('[data-tab]:not(#rezepteKnopf,#wagenKnopf,#einstKnopf)')) b.addEventListener('click', () => geheZu(b.dataset.tab));
+for (const b of $$('[data-tab]:not(#rezepteKnopf,#wagenKnopf,#einstKnopf)')) b.addEventListener('click', () => geheZu(b === $('mFav') && Z.tab === 'favoriten' ? 'rezepte' : b.dataset.tab)); // das Herz schaltet die Favoriten an und wieder aus
 stelleRaupen();
-for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => { zuRezepten(); menueOffen(null); oeffneFenster($('dFilter')); zeichneFilter(); });
+for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => {
+  if ($('dFilter').open) { if ($('dZutat').open) $('dZutat').close(); return menueOffen(null); } // steht schon darunter
+  zuRezepten(); menueOffen(null); oeffneFenster($('dFilter')); zeichneFilter();
+});
 for (const b of $$('[data-ansicht]')) b.addEventListener('click', () => { Z.balken = !Z.balken; merke('balken', Z.balken); zeichne(); });
 for (const b of $$('[data-sort]')) b.addEventListener('click', () => { const l = sortArten(); Z.sort = l[(l.indexOf(Z.sort) + 1) % l.length]; zeichne(); });
 for (const b of $$('[data-zu]')) b.addEventListener('click', () => b.closest('dialog').close());
