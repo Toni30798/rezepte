@@ -343,10 +343,12 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 .raster:not(.balken){--ks:1;grid-template-columns:repeat(auto-fill,minmax(min(150px,calc(50% - 7px)),1fr));grid-auto-rows:1fr}
 .kz{position:relative;min-width:0;display:flex}
 .kz .kachel{width:100%;background:var(--kachel);padding:calc(12px*var(--ks)) calc(13px*var(--ks)) calc(13px*var(--ks))}
-.kz b{margin:auto 0 0;padding:0;width:calc(100% - 25px*var(--ks));font-weight:700;font-size:calc(16.500px*var(--ks));line-height:1.21;letter-spacing:-.022em;max-height:3.63em;overflow:hidden;text-wrap:balance;overflow-wrap:break-word}.kz b.lang{-webkit-hyphens:auto;hyphens:auto}
+.kz b{margin:auto 0 0;padding:0;width:calc(100% - 25px*var(--ks));font-weight:700;font-size:calc(16.500px*var(--ks)*var(--n,1));line-height:1.21;letter-spacing:-.022em;overflow-wrap:break-word;text-wrap:balance}
+.kz b.misst{overflow-wrap:normal;min-height:0}.kz b.eng{-webkit-hyphens:auto;hyphens:auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .kz .kachel .zt{margin:0;padding:calc(10px*var(--ks)) 0 calc(11px*var(--ks));gap:calc(5px*var(--ks))}.kz small{margin-left:auto;font-size:calc(13px*var(--ks));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kz .zt .ern{width:calc(27px*var(--ks));height:calc(27px*var(--ks));padding:calc(5px*var(--ks))}.kz .zt .ern.highprotein{width:calc(39px*var(--ks))!important;border-radius:calc(14px*var(--ks));padding:calc(5px*var(--ks))!important}
 .kz .kachel .bild{--strich:2px;height:calc(28px*var(--ks));flex:none;border-radius:calc(9px*var(--ks));aspect-ratio:auto;grid-template-rows:100%}.kz .bild :is(.mix,img){height:100%;aspect-ratio:auto;object-fit:cover}.kz .bild.ohne svg{width:18px;height:18px}
+.kz .kachel{min-height:calc(152px*var(--ks))}
 /* Antippfläche größer als das Symbol */
 .tipp{position:absolute;right:calc(3px*var(--ks));width:calc(40px*var(--ks));display:grid;justify-items:center;color:var(--blass)}.tipp.hz{bottom:0;height:calc(37px*var(--ks));padding-top:calc(3px*var(--ks))}.tipp.wg{bottom:calc(37px*var(--ks));height:calc(36px*var(--ks));padding-top:calc(11px*var(--ks))}
 .tipp .ic{width:calc(22px*var(--ks));height:calc(22px*var(--ks));stroke-width:1.9}.tipp[aria-pressed=true] .ic{fill:currentColor}.hz[aria-pressed=true]{color:var(--kir)}.wg[aria-pressed=true]{color:var(--ja)}.wg[aria-pressed=true] .ic{stroke-width:2.3;fill:color-mix(in srgb,currentColor 24%,transparent)}

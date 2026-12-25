@@ -322,10 +322,8 @@ const kachel = r => {
 // Kachel: oben das Vorschaubild als flacher Streifen, darunter Ernährung und Gesamtzeit, ganz unten der Name und rechts daneben Einkaufswagen und Herz zum Antippen
 const zeitKurz = m => m <= 120 ? zeitText(m) : `${String(Math.round(m / 30) / 2).replace('.', ',')} Std.`;
 function hochkachel(r) {
-  // Sehr lange Wörter dürfen getrennt werden, kürzere passen immer in eine Zeile
-  const lang = r.name.split(/[\s-]+/).some(w => w.length > 15);
   const k = el('button', { class: 'kachel', klick: e => zeige(r, e.currentTarget) }, bildVon(r, true),
-    el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), el('small', { text: ohneAngaben(r) || (r.zeit ? zeitKurz(r.zeit) : '') })), el('b', { class: lang && 'lang', text: r.name }));
+    el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), el('small', { text: ohneAngaben(r) || (r.zeit ? zeitKurz(r.zeit) : '') })), el('b', { text: r.name }));
   k.rezept = r; auge.observe(k);
   const huelle = el('div', { class: 'kz' }, k);
   // ohne Zutaten gibt es nichts einzukaufen
@@ -340,6 +338,21 @@ function hochkachel(r) {
   } }, ikon('herz')));
   huelle.rezept = r; zeigeTipps(huelle); return huelle;
 }
+// Namen in den Kacheln brauchen höchstens zwei Zeilen: Lange werden Stufe für Stufe kleiner, bis sie ohne Trennung passen.
+// Reicht auch die kleinste Stufe nicht, wird getrennt und notfalls mit … gekürzt
+const NAMEN = [1, .96, .92, .88, .84, .8, .76];
+function passeNamen() {
+  let l = $$('.kz b').filter(b => b.offsetWidth); const alle = l;
+  for (const b of alle) { b.classList.remove('eng'); b.classList.add('misst'); }
+  for (const n of NAMEN) {
+    for (const b of l) b.style.setProperty('--n', n);
+    // erst alles lesen, dann wieder schreiben, sonst rechnet der Browser für jede Kachel neu
+    l = l.filter(b => b.scrollWidth > b.clientWidth || b.offsetHeight > parseFloat(getComputedStyle(b).lineHeight) * 2.5);
+  }
+  for (const b of alle) b.classList.remove('misst');
+  for (const b of l) b.classList.add('eng');
+}
+addEventListener('resize', passeNamen);
 // Herz und Einkaufswagen einer Kachel: blass, oder farbig, wenn das Rezept Favorit ist oder im Wagen liegt
 function zeigeTipps(huelle) {
   const r = huelle.rezept, stelle = (art, an, text) => { const b = $$(art, huelle)[0]; if (b) { b.setAttribute('aria-pressed', String(an)); b.setAttribute('aria-label', `${r.name}: ${text}`); } };
@@ -357,7 +370,7 @@ function leer() {
 }
 
 /* ---------- Ansichten zeichnen ---------- */
-function zeigeKacheln(id, l, sonst = leer) { auge.disconnect(); $(id).className = l.length ? 'raster' + (Z.balken ? ' balken' : '') : ''; $(id).replaceChildren(...(l.length ? l.map(kachel) : [sonst()])); }
+function zeigeKacheln(id, l, sonst = leer) { auge.disconnect(); $(id).className = l.length ? 'raster' + (Z.balken ? ' balken' : '') : ''; $(id).replaceChildren(...(l.length ? l.map(kachel) : [sonst()])); if (!Z.balken) passeNamen(); }
 // Gewählte Filter: Antippen wählt ab
 function filterMarken() {
   const marke = (t, weg) => el('button', { class: 'marke', 'aria-label': `${t} entfernen`, klick: () => entferneFilter(weg) }, el('span', { text: t }));
