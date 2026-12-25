@@ -1035,7 +1035,7 @@ for (const x of $$('.raupe')) x.addEventListener('contextmenu', e => e.preventDe
 $('schleier').addEventListener('click', () => { if (performance.now() > klickAus) menueOffen(null); });
 addEventListener('resize', () => { stelleRaupen(); stupse(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('unten').classList.contains('offen')) menueOffen(null); });
-// Lange auf ein Rezept drücken (Kacheln und Balken): Es hebt sich ab, daneben steht die Auswahl Heute, Gestern, Morgen.
+// Lange auf ein Rezept drücken (Kacheln und Balken): Es hebt sich ab, daneben steht die Auswahl Gestern, Heute, Morgen.
 // Loslassen lässt sie offen, auf einen Tag gleiten und loslassen wählt ihn. Die Tage haben noch keine Funktion, sie kommen später in den Kalender
 const TAGE = { rezept: null, huelle: null, druck: null, uhr: 0, gerollt: 0, klickAus: 0 };
 const tagUnter = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('#tageMenue button');
@@ -1050,7 +1050,7 @@ function oeffneTage(huelle, x) {
   raeumeTage(); TAGE.huelle = huelle; TAGE.rezept = huelle.querySelector('.kachel').rezept;
   const tage = $('tage'), bild = $('tageBild'), menu = $('tageMenue'), p = huelle.getBoundingClientRect();
   tage.setAttribute('aria-label', `${TAGE.rezept.name}: Tag wählen`);
-  menu.replaceChildren(...[['Heute', 0], ['Gestern', -1], ['Morgen', 1]].map(([name, plus]) => {
+  menu.replaceChildren(...[['Gestern', -1], ['Heute', 0], ['Morgen', 1]].map(([name, plus]) => {
     const d = new Date(); d.setDate(d.getDate() + plus);
     return el('button', { klick: () => { if (performance.now() > TAGE.klickAus) schliesseTage(); } }, name, el('small', { text: d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }) }));
   }));
