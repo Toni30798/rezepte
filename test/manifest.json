@@ -1,0 +1,11 @@
+{
+  "name": "Rezepte Test",
+  "short_name": "Rezepte Test",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f1e8",
+  "theme_color": "#f8f1e8",
+  "icons": [{ "src": "icon.png?v=t1", "sizes": "512x512", "type": "image/png" }]
+}

@@ -1,0 +1,21 @@
+// Macht das Tool offline nutzbar. Bei jeder neuen Version die Nummer erhöhen.
+const VERSION = 'rezeptetest-tool-2-69-1';
+const DATEIEN = ['./', './index.html', './app.js', './naehrwerte.js', './dropbox.js', './pdf.js', './pdf.worker.js', './manifest.json', './icon.png'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION)
+    .then(c => c.addAll(DATEIEN.map(d => new Request(d, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(n => Promise.all(n.filter(x => x.startsWith('rezeptetest-tool-') && x !== VERSION).map(x => caches.delete(x))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(caches.open(VERSION).then(async c =>
+    await c.match(e.request, { ignoreSearch: true })
+    || (e.request.mode === 'navigate' && await c.match('./index.html'))
+    || fetch(e.request)));
+});
