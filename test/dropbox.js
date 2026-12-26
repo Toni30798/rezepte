@@ -49,7 +49,8 @@ const gueltig = (k, e) => {
 
 // name: Vorsilbe im Speicher. karten: { alle, namen, sichern, loeschen }. lies: PDF auswerten.
 // geaendert(listen, karten): Neues von einem anderen Gerät. zeige(stand): Anzeige in den Einstellungen
-export function dropbox({ name, karten, lies, geaendert, zeige }) {
+// heim: Die App ist nach dem Umweg über Dropbox wieder da, ohne neu geladen zu werden
+export function dropbox({ name, karten, lies, geaendert, zeige, heim }) {
   const hole = (k, sonst) => { try { return JSON.parse(localStorage.getItem(`${name}.${k}`)) ?? sonst; } catch { return sonst; } };
   const lege = (k, v) => localStorage.setItem(`${name}.${k}`, JSON.stringify(v));
   const weg = k => localStorage.removeItem(`${name}.${k}`);
@@ -269,10 +270,12 @@ export function dropbox({ name, karten, lies, geaendert, zeige }) {
   /* ---------- Verbinden ---------- */
   const hierher = location.origin + location.pathname.replace(/index\.html$/, '');
   async function verbinde() {
-    const geheim = zufall(48), start = { geheim, zustand: zufall(12), zeit: Date.now() };
+    const geheim = zufall(48), start = { geheim, zustand: zufall(12), zeit: Date.now(), laenge: 0 };
     const probe = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(geheim)));
+    // Ein Hilfseintrag im Verlauf, den Dropbox gleich ersetzt: So ist bekannt, wie weit es nachher zurückgeht
+    history.pushState({ dropbox: 1 }, ''); start.laenge = history.length;
     lege('dropboxStart', start); zeige(stand());
-    location.href = 'https://www.dropbox.com/oauth2/authorize?' + new URLSearchParams({ client_id: APP, response_type: 'code', code_challenge: probe, code_challenge_method: 'S256', token_access_type: 'offline', redirect_uri: hierher, state: start.zustand, locale: 'de' });
+    location.replace('https://www.dropbox.com/oauth2/authorize?' + new URLSearchParams({ client_id: APP, response_type: 'code', code_challenge: probe, code_challenge_method: 'S256', token_access_type: 'offline', redirect_uri: hierher, state: start.zustand, locale: 'de' }));
   }
   async function loeseEin(code) {
     const start = hole('dropboxStart', null); if (!start || !code) return false;
@@ -285,13 +288,35 @@ export function dropbox({ name, karten, lies, geaendert, zeige }) {
       gleicheAb(); return true;
     } catch (e) { console.error(e); if (e.art !== 'netz') weg('dropboxStart'); sage('fehler', e.art === 'netz' ? 'Kein Internet. Bitte nochmal verbinden.' : 'Das Verbinden hat nicht geklappt. Bitte nochmal versuchen.'); return false; }
   }
-  // Rückweg von Dropbox. Antwort: '' nichts, 'da' eingelöst, 'nein' abgelehnt, sonst der Code für die App auf dem Home-Bildschirm
+  /* Dropbox darf nicht im Verlauf bleiben, sonst führt Wischen vom Rand dorthin zurück. Darum merkt sich die Seite, auf der
+     Dropbox ankommt, nur die Antwort und geht zurück an den Anfang. Dort wird eingelöst und alles dahinter abgeschnitten */
+  let unterwegs = null;
+  {
+    const p = new URLSearchParams(location.search), start = hole('dropboxStart', null);
+    if (start && p.get('state') === start.zustand && (p.has('code') || p.has('error'))) {
+      history.replaceState(null, '', location.pathname);
+      lege('dropboxAntwort', { code: p.get('code') || '' });
+      const weit = history.length - start.laenge + 1;
+      if (start.laenge && weit > 0 && weit < 45) { unterwegs = new Promise(ok => setTimeout(ok, 2500)); history.go(-weit); } // klappt es nicht, geht es nach der Pause hier weiter
+    }
+  }
+  // Ein neuer Eintrag löscht alles, was im Verlauf danach kam. Er zeigt selbst nur auf dieselbe Seite
+  const schneideAb = () => { if (history.length > 1) { history.pushState({ dropbox: 1 }, ''); history.back(); } };
+  addEventListener('popstate', e => { if (e.state?.dropbox) history.back(); });
+  addEventListener('pageshow', e => { if (e.persisted && hole('dropboxStart', null)) heim(); });
+  // Antwort: '' nichts, 'da' eingelöst, 'nein' abgelehnt, sonst der Code für die App auf dem Home-Bildschirm
   async function rueckweg() {
-    const p = new URLSearchParams(location.search), code = p.get('code'), start = hole('dropboxStart', null);
-    if (!code && !p.has('error')) { if (start && Date.now() - start.zeit > 36e5) { weg('dropboxStart'); } return ''; }
-    history.replaceState(null, '', location.pathname);
-    if (start && p.get('state') === start.zustand) { if (code) await loeseEin(code); else { weg('dropboxStart'); sage('', 'Nicht verbunden.'); } return code ? 'da' : 'nein'; }
-    return code || '';
+    if (unterwegs) { await unterwegs; unterwegs = null; }
+    const antwort = hole('dropboxAntwort', null), start = hole('dropboxStart', null); weg('dropboxAntwort');
+    if (start && antwort) {
+      schneideAb();
+      if (antwort.code) { await loeseEin(antwort.code); return 'da'; }
+      weg('dropboxStart'); sage('', 'Nicht verbunden.'); return 'nein';
+    }
+    const p = new URLSearchParams(location.search), code = p.get('code');
+    if (code || p.has('error')) { history.replaceState(null, '', location.pathname); return code || ''; }
+    if (start) { schneideAb(); if (Date.now() - start.zeit > 36e5) weg('dropboxStart'); }
+    return '';
   }
   async function trenne() {
     const alt = V; V = null; weg('dropbox'); weg('dropboxStart'); clearTimeout(uhr); sage('', '');
