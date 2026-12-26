@@ -116,7 +116,7 @@ h2{font-size:27px;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere
 body:not(.suchend) .haupt.glas{background:none;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 #kFrei{opacity:var(--da,1);transition:opacity .2s,visibility 0s}body:has(#anzeige:not([hidden],.schliesst),#dZutat[open],#dEinkauf[open]) #kFrei{opacity:0;visibility:hidden}
 /* Die Knöpfe des Einkaufswagens (#kWagen) stehen an derselben Stelle wie #kFrei, im Rezept liegen sie im Fenster „Einkaufen“ */
-#unten>#kWagen{padding:0;gap:0;transition:opacity .2s,visibility 0s}#unten>#kWagen .rund{width:var(--k);height:var(--k);background:var(--leiste)}#unten>#kWagen [data-zu],body:not(:has(#dEinkauf.seite[open])) #unten>#kWagen{display:none}body:has(#anzeige:not([hidden],.schliesst)) #unten>#kWagen{opacity:0;visibility:hidden}
+#unten>#kWagen{padding:0;gap:0;transition:opacity .2s,visibility 0s}#unten>#kWagen [data-zu],body:not(:has(#dEinkauf.seite[open])) #unten>#kWagen{display:none}body:has(#anzeige:not([hidden],.schliesst)) #unten>#kWagen{opacity:0;visibility:hidden}
 body:has(:is(#rWagen,#rEinst).aktiv) #suchleiste>*{opacity:.45;pointer-events:none}
 /* Gewählte Filter: Die innere Raupenpille geht am Filterknopf nach rechts über und schließt die Tags ein. Länge, Höhe und Verschiebung setzt app.js */
 .rohr{position:absolute;left:calc(var(--k)/2);bottom:calc(var(--k)/2 - 22px);height:44px;padding:0 0 0 calc(var(--k)/2 + 2px);display:flex;visibility:hidden}
@@ -549,13 +549,13 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Testversion 2.74</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Testversion 2.75</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
   <div class="bk"><span></span><b id="tEinkauf">Einkaufen</b><span></span></div>
   <div class="rollt" id="einkaufRolle"><div id="wagenRezepte" role="group" aria-label="Rezepte im Einkaufswagen"></div><div id="einkaufListe"></div></div>
-  <div class="fuss" id="kWagen"><button class="rund" id="inWagen"></button><button class="gross" id="anPon"></button><button class="rund" id="wagenLeer" aria-label="Einkaufswagen leeren"><svg class="ic"><use href="#i-bombe"/></svg></button><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="fuss" id="kWagen"><button class="rund" id="inWagen"></button><button class="gross" id="anPon"></button><button class="kreis glas" id="wagenLeer" aria-label="Einkaufswagen leeren"><svg class="ic"><use href="#i-bombe"/></svg></button><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
