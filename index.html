@@ -255,10 +255,10 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .vorschlaege button{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;font-size:15px;color:var(--le)}.vorschlaege .ic{width:13px;height:13px;stroke-width:2.6;color:var(--ak)}
 }
 /* Favoriten: kirschrotes Herz */
-#mFav{color:var(--kir)}#mFav[aria-current=page]{color:#fff}#mFav[aria-current=page] .ic{fill:currentColor}#mFav[aria-current=page]::before{background:var(--kir);opacity:1}
+#mFav{color:var(--kir)}#rFilter[data-ort=favoriten] #mFav{color:#fff}#rFilter[data-ort=favoriten] #mFav .ic{fill:currentColor}#rFilter[data-ort=favoriten] #mFav::before{background:var(--kir);opacity:1}
 /* Favoriten gehören zu „Rezepte“: Der Knopf ist dann kirschrot und trägt ein kleines Herz */
 #rFilter:has(#mFav[aria-current=page]) #rezepteKnopf{color:var(--kir);background:color-mix(in srgb,var(--kir) 20%,var(--knopf));border-color:color-mix(in srgb,var(--kir) 38%,transparent)}
-.eck.herz{background:var(--kir)}.eck.herz .ic{fill:currentColor}#rFilter:has(#mFav[aria-current=page]) .eck.herz{transform:none}
+.eck.herz{background:var(--kir)}.eck.herz .ic{fill:currentColor}#rFilter[data-ort=favoriten] .eck.herz{transform:none}
 .kachel{position:relative}.kachel .fav{color:var(--kir);fill:currentColor;width:20px;height:20px}
 #l-favoriten .leer .gross{margin-top:16px}
 /* Balken statt Kacheln (Knopf oben rechts) */
@@ -308,8 +308,8 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 /* Hinter dem Filter verschwimmt die Liste wie bei der Suche */
 body:has(#dFilter[open]) #fensterGrund{background:var(--nebel);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);animation:grund .25s}@keyframes grund{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#fensterGrund{animation:none!important}}
-/* Offener Filter: kleines Filterzeichen am Symbol „Rezepte“ */
-.eck{position:absolute;right:calc(50% - 21px);bottom:calc(50% - 20px);width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:var(--akf);color:#fff;transform:scale(0);transition:transform .25s cubic-bezier(.3,1.5,.5,1),opacity .2s!important}.eck .ic{width:13px;height:13px;stroke-width:2.8}body:has(#dFilter[open]) .eck:not(.herz){transform:none}
+/* Gemerkter Filter oder Favoriten: kleines Zeichen am Symbol „Rezepte“, auch in den anderen Bereichen */
+.eck{position:absolute;right:calc(50% - 21px);bottom:calc(50% - 20px);width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:var(--akf);color:#fff;transform:scale(0);transition:transform .25s cubic-bezier(.3,1.5,.5,1),opacity .2s!important}.eck .ic{width:13px;height:13px;stroke-width:2.8}#rFilter[data-ort=filter] .eck:not(.herz){transform:none}
 #dEinkauf .innen{padding-bottom:14px}
 dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:100%;max-width:760px;max-height:none;border-radius:0;background:none;box-shadow:none!important}
 .seite .innen{padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) 12px max(18px,env(safe-area-inset-left))!important}
@@ -547,7 +547,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.72</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.73</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
