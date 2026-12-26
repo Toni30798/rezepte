@@ -1,4 +1,4 @@
-// Rezepte – Version 2.76
+// Rezepte – Version 2.77
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -1092,12 +1092,12 @@ for (const x of $$('.raupe')) x.addEventListener('contextmenu', e => e.preventDe
 $('schleier').addEventListener('click', () => { if (performance.now() > klickAus) menueOffen(null); });
 addEventListener('resize', () => { stelleRaupen(); stupse(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('unten').classList.contains('offen')) menueOffen(null); });
-// Lange auf ein Rezept drücken (Kacheln und Balken): Es hebt sich ab, daneben steht die Auswahl Gestern, Heute, Morgen.
+// Lange auf ein Rezept drücken (Kacheln und Balken): Es hebt sich ab, daneben steht die Auswahl Gestern, Heute, Morgen und ein Kalender für andere Tage.
 // Loslassen lässt sie offen, auf einen Tag gleiten und loslassen wählt ihn. Der Tag kommt in den Kalender, nochmal gewählt wieder heraus
 const TAGE = { rezept: null, huelle: null, druck: null, uhr: 0, gerollt: 0, klickAus: 0 };
 const tagUnter = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('#tageMenue button');
 const markiereTag = b => { for (const x of $$('#tageMenue button')) x.classList.toggle('drauf', x === b); };
-function raeumeTage() { clearTimeout(TAGE.uhr); TAGE.huelle?.classList.remove('gehoben'); TAGE.huelle = null; $('tage').hidden = true; $('tageBild').replaceChildren(); }
+function raeumeTage() { clearTimeout(TAGE.uhr); TAGE.huelle?.classList.remove('gehoben'); TAGE.huelle = null; $('tage').hidden = true; $('tage').classList.remove('fenster'); $('tageBild').replaceChildren(); }
 function schliesseTage() {
   if (!TAGE.rezept) return;
   TAGE.rezept = TAGE.druck = null; $('tage').classList.remove('da'); $('tageBild').style.transform = '';
@@ -1122,16 +1122,36 @@ function nachKalender() {
 function fuelleTage(r) {
   $('geleertToast').hidden = true;
   $('tage').setAttribute('aria-label', `${r.name}: Tag wählen`);
-  $('tageMenue').replaceChildren(...[['Gestern', -1], ['Heute', 0], ['Morgen', 1]].map(([name, plus]) => {
+  $('tageMenue').replaceChildren(...[-1, 0, 1].map(plus => {
     const d = tagPlus(plus), an = r.k.datei in gerichteAm(tagName(d));
-    return el('button', { 'aria-pressed': String(an), klick: () => { if (performance.now() > TAGE.klickAus) waehleTag(name, d, r); } }, el('span', {}, name, an && ikon('ok')), el('small', { text: d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }) }));
-  }));
+    return el('button', { 'aria-pressed': String(an), klick: () => { if (performance.now() > TAGE.klickAus) waehleTag(d, r); } }, el('span', {}, gross(tagWort(d)), an && ikon('ok')), el('small', { text: d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }) }));
+  }), el('button', { class: 'mehr', 'aria-label': 'Anderen Tag wählen', klick: () => { if (performance.now() > TAGE.klickAus) oeffneTagFenster(r); } }, ikon('kalender')));
 }
-function waehleTag(name, d, r) {
+const tagWort = d => ['gestern', 'heute', 'morgen'][[-1, 0, 1].findIndex(p => tagName(tagPlus(p)) === tagName(d))] || d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
+function waehleTag(d, r) {
   if (!TAGE.rezept) return;
-  schliesseTage(); const wann = name.toLowerCase();
-  r.k.datei in gerichteAm(tagName(d)) ? nehmeHeraus(tagName(d), r.k.datei) : koche(d, wann, [r]);
+  schliesseTage();
+  r.k.datei in gerichteAm(tagName(d)) ? nehmeHeraus(tagName(d), r.k.datei) : koche(d, tagWort(d), [r]);
 }
+// Schwebendes Fenster in der Mitte: der aktuelle Monat, davor und danach mindestens eine Woche, auf ganze Wochen aufgefüllt
+function oeffneTagFenster(r) {
+  const h = new Date(), k = kalender(), heute = tagName(h), jahr = h.getFullYear(), monat = h.getMonth(), letzter = new Date(jahr, monat + 1, 0).getDate();
+  const von = new Date(jahr, monat, -6), bis = new Date(jahr, monat, letzter + 7), tage = [];
+  von.setDate(von.getDate() - (von.getDay() + 6) % 7); bis.setDate(bis.getDate() + (7 - bis.getDay()) % 7);
+  for (const d = von; d <= bis; d.setDate(d.getDate() + 1)) {
+    const tag = new Date(d), n = tagName(tag), da = gerichteAm(n, k), an = r.k.datei in da, fremd = tag.getMonth() !== monat, andere = Object.keys(da).length > (an ? 1 : 0);
+    tage.push(el('button', { class: (fremd ? 'fremd' : '') + (n === heute ? ' heute' : '') + (andere ? ' belegt' : ''), 'aria-pressed': String(an), 'aria-label': tag.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) + (andere ? ', schon etwas eingetragen' : ''),
+      klick: () => { if (performance.now() > TAGE.klickAus) waehleTag(tag, r); } }, el('i', { text: tag.getDate() }), fremd && (tag.getDate() === 1 || !tage.length) && el('small', { text: tag.toLocaleDateString('de-DE', { month: 'short' }) })));
+  }
+  $('tfMonat').textContent = h.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }); $('tfName').textContent = r.name; $('tfTage').replaceChildren(...tage);
+  const oben = $('oben').offsetHeight + 8, unten = $('unten').getBoundingClientRect().top - 10, f = $('tagFenster');
+  f.style.top = (oben + unten) / 2 + 'px'; f.style.maxHeight = unten - oben + 'px';
+  f.style.setProperty('--zeile', Math.max(34, Math.min(innerWidth > 700 ? 50 : 44, (unten - oben - 112) / (tage.length / 7))) + 'px');
+  f.offsetWidth; $('tage').classList.add('fenster');
+  const jetzt = $$('.heute', $('tfTage'))[0]; $('tfTage').scrollTop = jetzt.offsetTop - $('tfTage').clientHeight / 2;
+  if (document.documentElement.classList.contains('tasten')) jetzt.focus({ preventScroll: true });
+}
+$('tfZu').addEventListener('click', () => { if (performance.now() > TAGE.klickAus) schliesseTage(); });
 // Im offenen Rezept steht das Menü unter dem Kalender-Knopf
 function tageImRezept() {
   const r = offen, p = $('koche').getBoundingClientRect(), menu = $('tageMenue'); if (!r) return;
@@ -1157,7 +1177,8 @@ function oeffneTage(huelle, x) {
   if (neben) m = Math.max(oben, Math.min(y, unten - h));
   else if (m + h > unten) { if (y - luft - h >= oben) m = y - luft - h; else { y = unten - h - luft - p.height; m = unten - h; } }
   const l = neben ? (p.right + luft + w < innerWidth ? p.right + luft : p.left - luft - w) : p.width >= w ? Math.max(p.left, Math.min(x - w / 2, p.right - w)) : p.left + p.width / 2 < innerWidth / 2 ? p.left : p.right - w;
-  Object.assign(menu.style, { left: l + 'px', top: m + 'px', transformOrigin: `${Math.max(20, Math.min(w - 20, x - l))}px ${m >= y ? 0 : h}px` });
+  const links = Math.max(10, Math.min(innerWidth - w - 10, l));
+  Object.assign(menu.style, { left: links + 'px', top: m + 'px', transformOrigin: `${Math.max(20, Math.min(w - 20, x - links))}px ${m >= y ? 0 : h}px` });
   tage.offsetWidth; // erst so zeichnen, dann bewegen
   tage.classList.add('da'); bild.style.transform = `translateY(${y - p.top}px) scale(${p.width > 300 ? 1.02 : 1.04})`;
   sperreSeite(); stupse();
