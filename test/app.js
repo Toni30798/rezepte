@@ -1,4 +1,4 @@
-// Rezepte – Version 2.69
+// Rezepte – Version 2.71
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -53,7 +53,7 @@ const loeschen = n => speicher('readwrite', s => s.delete(n));
 const merke = (k, v) => { try { localStorage.setItem(`${NAME}.${k}`, JSON.stringify(v)); DB.liste(k, v); } catch { /* nur Komfort */ } };
 const erinnere = (k, sonst) => { try { return JSON.parse(localStorage.getItem(`${NAME}.${k}`)) ?? sonst; } catch { return sonst; } };
 const DB = dropbox({
-  name: NAME, karten: { alle, sichern, loeschen, namen: () => speicher('readonly', s => s.getAllKeys()), eine: n => speicher('readonly', s => s.get(n)) },
+  name: NAME, ordner: TEST ? '/Test' : '/Rezepte', karten: { alle, sichern, loeschen, namen: () => speicher('readonly', s => s.getAllKeys()), eine: n => speicher('readonly', s => s.get(n)) },
   lies: inhalt => lesePdf(inhalt), geaendert: (listen, karten) => uebernimm(listen, karten), zeige: () => zeichneDropbox(), heim: () => starteDropbox(),
 });
 
