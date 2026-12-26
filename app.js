@@ -1,4 +1,4 @@
-// Rezepte – Version 2.75
+// Rezepte – Version 2.76
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -239,15 +239,39 @@ function istZutat(m) {
   return zutatenSatz.has(zutatSchluessel(m));
 }
 const wortPasst = (r, text) => worte(text).every(w => glatt([r.name, r.unter, r.ern, proteinName(r.protein), ...r.gang].join(' ')).includes(w) || r.zutaten.some(z => enthaelt(w, z)));
-const SORT = { name: (a, b) => a.name.localeCompare(b.name, 'de'), zeit: (a, b) => (a.zeit ?? 1e9) - (b.zeit ?? 1e9) || a.name.localeCompare(b.name, 'de') };
+const SORT = { name: (a, b) => a.name.localeCompare(b.name, 'de'), zurueck: (a, b) => SORT.name(b, a), zeit: (a, b) => (a.zeit ?? 1e9) - (b.zeit ?? 1e9) || a.name.localeCompare(b.name, 'de') };
 // "Hab ich" ist kein Filter, sondern eine Reihenfolge: am wenigsten fehlt zuerst, wie bei den Vorschlägen
 const nachVorrat = (a, b) => a.fehlt.length - b.fehlt.length || b.da.length - a.da.length;
-const sortiert = l => Z.sort === 'vorrat' ? l.map(vergleiche).sort((a, b) => nachVorrat(a, b) || SORT.name(a.r, b.r)).map(v => v.r) : l.sort(SORT[Z.sort]);
-const SORTNAME = { name: 'A bis Z', zeit: 'Schnellste zuerst', vorrat: 'Vorhandenes zuerst' };
-// „Vorhandenes zuerst“ gibt es, solange bei „Hab ich“ etwas steht
-const sortArten = () => ['name', 'zeit', ...(K.vorrat.length ? ['vorrat'] : [])];
+// Am häufigsten: bei gleich oft das zuletzt gekochte zuerst. Am seltensten: nie gekocht zuerst, dann das am längsten zurückliegende
+function nachKochen(l, oft) {
+  const wie = gekocht(), von = r => wie.get(r.k.datei) || { zahl: 0, zuletzt: '' }, vor = (a, b) => von(a).zahl - von(b).zahl || von(a).zuletzt.localeCompare(von(b).zuletzt);
+  return l.sort((a, b) => (oft ? vor(b, a) : vor(a, b)) || SORT.name(a, b));
+}
+const sortiert = l => Z.sort === 'vorrat' ? l.map(vergleiche).sort((a, b) => nachVorrat(a, b) || SORT.name(a.r, b.r)).map(v => v.r) : ['oft', 'selten'].includes(Z.sort) ? nachKochen(l, Z.sort === 'oft') : l.sort(SORT[Z.sort]);
+const SORTNAME = { name: 'A bis Z', zurueck: 'Z bis A', zeit: 'Schnellste zuerst', oft: 'Am häufigsten gekocht', selten: 'Am seltensten gekocht', vorrat: 'Vorhandenes zuerst' };
 const auswahl = () => sortiert(R.filter(r => filterPasst(r) && gangPasst(r, Z.gang)));
 const anzahl = (n, e = 'Rezept', m = 'Rezepte') => `${n} ${n === 1 ? e : m}`;
+
+/* ---------- Kochkalender ---------- */
+// Gemerkt wird je Tag, welche Rezepte gekocht wurden: { '2026-12-26': { Dateiname: Rezeptname } }. Der Name bleibt lesbar, auch wenn es die Karte nicht mehr gibt
+const tagName = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-');
+const tagPlus = plus => { const d = new Date(); d.setDate(d.getDate() + plus); return d; };
+const istTafel = x => !!x && typeof x === 'object' && !Array.isArray(x);
+const kalender = () => { const k = erinnere('kalender', {}); return istTafel(k) ? k : {}; };
+const gerichteAm = (tag, k = kalender()) => istTafel(k[tag]) ? k[tag] : {};
+function trageEin(tag, rezepte, an) {
+  const k = kalender(), t = { ...gerichteAm(tag, k) };
+  for (const [datei, name] of rezepte) if (an) t[datei] = name; else delete t[datei];
+  if (Object.keys(t).length) k[tag] = t; else delete k[tag];
+  merke('kalender', k);
+}
+const eintrag = r => [r.k.datei, r.name];
+// Wie oft und wann zuletzt. Geplantes zählt erst, wenn der Tag da ist
+function gekocht() {
+  const m = new Map(), heute = tagName(new Date()), k = kalender();
+  for (const tag of Object.keys(k).sort()) if (tag <= heute) for (const datei of Object.keys(gerichteAm(tag, k))) m.set(datei, { zahl: (m.get(datei)?.zahl || 0) + 1, zuletzt: tag });
+  return m;
+}
 
 /* ---------- Bilder ---------- */
 // Links das Essen: oben Eiweiß, Kohlenhydrate, Fett, unten Pflanzliches, Beilage, Milch und Ei, Fleisch und Fisch. Rechts das Gerät
@@ -390,7 +414,7 @@ function filterMarken() {
   ];
 }
 function zeichne() {
-  for (const t of ['rezepte', 'favoriten', 'kochen']) $('s-' + t).hidden = Z.tab !== t;
+  for (const t of ['rezepte', 'favoriten', 'kochen', 'kalender']) $('s-' + t).hidden = Z.tab !== t;
   for (const b of $$('[data-tab]')) b.dataset.tab === Z.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   const n = filterZahl();
   for (const b of [$('mFilter')]) {
@@ -402,8 +426,8 @@ function zeichne() {
   // Ohne Filter bleiben die letzten Tags stehen, bis sie hinter dem Filterknopf verschwunden sind
   if (n) { const rolle = $('gMarken').scrollLeft; $('gMarken').replaceChildren(...filterMarken()); $('gMarken').scrollLeft = rolle; }
   stupse();
-  if (!sortArten().includes(Z.sort)) Z.sort = 'name';
-  for (const b of $$('[data-sort]')) b.textContent = SORTNAME[Z.sort];
+  if (Z.sort === 'vorrat' && !K.vorrat.length) Z.sort = 'name';
+  for (const b of $$('[data-sort]')) { b.replaceChildren(SORTNAME[Z.sort], ikon('ab')); b.setAttribute('aria-label', `Sortierung: ${SORTNAME[Z.sort]}`); }
   for (const b of $$('[data-ansicht]')) { b.replaceChildren(ikon(Z.balken ? 'kacheln' : 'balken')); b.setAttribute('aria-label', Z.balken ? 'Als Kacheln zeigen' : 'Als Balken zeigen'); }
   if (Z.tab === 'rezepte') {
     segment($('segGang'), [['Alle', ''], ...GAENGE.map(g => [g, g])], Z.gang.size ? Z.gang : '', g => { Z.gang = new Set(g ? [g] : []); zeichne(); });
@@ -413,7 +437,7 @@ function zeichne() {
     const l = sortiert(R.filter(istFavorit));
     $('z-favoriten').textContent = l.length ? anzahl(l.length) : ''; zeigeKacheln('l-favoriten', l, keineFavoriten);
     for (const b of $$('#s-favoriten [data-sort],#s-favoriten [data-ansicht]')) b.hidden = !l.length;
-  } else if (Z.tab === 'kochen') { zeichneFragen(); vorschlagHoehe(); }
+  } else if (Z.tab === 'kochen') { zeichneFragen(); vorschlagHoehe(); } else if (Z.tab === 'kalender') zeichneKalender();
   if ($('dFilter').open) zeichneFilter();
 }
 const filterWeg = () => { F.ern.clear(); F.protein.clear(); F.zub.clear(); F.von = F.zeit = null; F.mit = []; F.ohne = []; F.art = 'mit'; if (Z.sort === 'vorrat') Z.sort = 'name'; geleert = {}; zeichne(); };
@@ -829,7 +853,7 @@ function zeichneKombi() {
     el('div', { class: 'teile' }, ...kombi.map((r, i) => kombiKachel(r, i, true))),
     ganz ? zusammen() : '');
   zeigeVorschlag(zuFragen, {
-    text: 'Das koche ich', tu: ganz && zeichneFertig, kauf: kaufbar.length > 0 && (() => zeigeEinkauf(kaufbar, false)), wurfText: 'Andere Kombi',
+    text: 'Das koche ich', tu: ganz && (() => { const l = kombi; zeichneFertig(); koche(new Date(), 'heute', l); }), kauf: kaufbar.length > 0 && (() => zeigeEinkauf(kaufbar, false)), wurfText: 'Andere Kombi',
     wurf: TEILE.some(t => teilPasst(t).length > 1) && (() => { const vorher = kombi; kombi = TEILE.map((t, i) => zieheTeil(t, kombi[i])); zeichneKombi(); rolleKombi(vorher); }),
   }, true);
 }
@@ -1069,7 +1093,7 @@ $('schleier').addEventListener('click', () => { if (performance.now() > klickAus
 addEventListener('resize', () => { stelleRaupen(); stupse(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('unten').classList.contains('offen')) menueOffen(null); });
 // Lange auf ein Rezept drücken (Kacheln und Balken): Es hebt sich ab, daneben steht die Auswahl Gestern, Heute, Morgen.
-// Loslassen lässt sie offen, auf einen Tag gleiten und loslassen wählt ihn. Die Tage haben noch keine Funktion, sie kommen später in den Kalender
+// Loslassen lässt sie offen, auf einen Tag gleiten und loslassen wählt ihn. Der Tag kommt in den Kalender, nochmal gewählt wieder heraus
 const TAGE = { rezept: null, huelle: null, druck: null, uhr: 0, gerollt: 0, klickAus: 0 };
 const tagUnter = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('#tageMenue button');
 const markiereTag = b => { for (const x of $$('#tageMenue button')) x.classList.toggle('drauf', x === b); };
@@ -1079,14 +1103,48 @@ function schliesseTage() {
   TAGE.rezept = TAGE.druck = null; $('tage').classList.remove('da'); $('tageBild').style.transform = '';
   sperreSeite(); stupse(); TAGE.uhr = setTimeout(raeumeTage, 300);
 }
+function koche(tag, wann, rezepte) {
+  const t = tagName(tag), neu = rezepte.filter(r => !(r.k.datei in gerichteAm(t))).map(eintrag);
+  if (neu.length) trageEin(t, neu, true);
+  zeigeRueckgaengig(neu.length ? `Für ${wann} eingetragen.` : `Steht schon für ${wann} im Kalender.`, neu.length ? () => { trageEin(t, neu, false); nachKalender(); } : null);
+  nachKalender();
+}
+function nehmeHeraus(tag, datei) {
+  const alt = gerichteAm(tag)[datei];
+  trageEin(tag, [[datei]], false); nachKalender();
+  zeigeRueckgaengig('Aus dem Kalender genommen.', () => { trageEin(tag, [[datei, alt]], true); nachKalender(); });
+}
+// Nur neu zeichnen, was vom Kalender abhängt. Hinter einem offenen Rezept bleibt die Liste stehen, sonst fände es nicht zu seiner Kachel zurück
+function nachKalender() {
+  if ($('anzeige').hidden) { if (Z.tab === 'kalender') zeichneKalender(); else if (['oft', 'selten'].includes(Z.sort) && ['rezepte', 'favoriten'].includes(Z.tab)) setTimeout(() => { frisch ||= 'listen'; frische(); }, 320); }
+  else { frisch ||= 'listen'; frische(); }
+}
+function fuelleTage(r) {
+  $('geleertToast').hidden = true;
+  $('tage').setAttribute('aria-label', `${r.name}: Tag wählen`);
+  $('tageMenue').replaceChildren(...[['Gestern', -1], ['Heute', 0], ['Morgen', 1]].map(([name, plus]) => {
+    const d = tagPlus(plus), an = r.k.datei in gerichteAm(tagName(d));
+    return el('button', { 'aria-pressed': String(an), klick: () => { if (performance.now() > TAGE.klickAus) waehleTag(name, d, r); } }, el('span', {}, name, an && ikon('ok')), el('small', { text: d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }) }));
+  }));
+}
+function waehleTag(name, d, r) {
+  if (!TAGE.rezept) return;
+  schliesseTage(); const wann = name.toLowerCase();
+  r.k.datei in gerichteAm(tagName(d)) ? nehmeHeraus(tagName(d), r.k.datei) : koche(d, wann, [r]);
+}
+// Im offenen Rezept steht das Menü unter dem Kalender-Knopf
+function tageImRezept() {
+  const r = offen, p = $('koche').getBoundingClientRect(), menu = $('tageMenue'); if (!r) return;
+  raeumeTage(); TAGE.rezept = r; fuelleTage(r); $('tage').hidden = false;
+  Object.assign(menu.style, { left: Math.max(10, Math.min(innerWidth - menu.offsetWidth - 10, p.left + p.width / 2 - menu.offsetWidth / 2)) + 'px', top: p.bottom + 8 + 'px', transformOrigin: '50% 0' });
+  $('tage').offsetWidth; $('tage').classList.add('da'); sperreSeite(); stupse();
+  if (document.documentElement.classList.contains('tasten')) menu.firstChild.focus({ preventScroll: true });
+}
+$('koche').addEventListener('click', tageImRezept);
 function oeffneTage(huelle, x) {
   raeumeTage(); TAGE.huelle = huelle; TAGE.rezept = huelle.querySelector('.kachel').rezept;
   const tage = $('tage'), bild = $('tageBild'), menu = $('tageMenue'), p = huelle.getBoundingClientRect();
-  tage.setAttribute('aria-label', `${TAGE.rezept.name}: Tag wählen`);
-  menu.replaceChildren(...[['Gestern', -1], ['Heute', 0], ['Morgen', 1]].map(([name, plus]) => {
-    const d = new Date(); d.setDate(d.getDate() + plus);
-    return el('button', { klick: () => { if (performance.now() > TAGE.klickAus) schliesseTage(); } }, name, el('small', { text: d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }) }));
-  }));
+  fuelleTage(TAGE.rezept);
   // Kopie über dem verschwommenen Hintergrund. Sie kennt ihr Rezept, damit Herz und Einkaufswagen auch an ihr stimmen
   const kopie = huelle.cloneNode(true); kopie.rezept = kopie.querySelector('.kachel').rezept = TAGE.rezept;
   bild.className = huelle.parentElement.className; bild.replaceChildren(kopie);
@@ -1130,7 +1188,8 @@ for (const art of ['pointerup', 'pointercancel']) document.addEventListener(art,
   const d = TAGE.druck; if (!d || d.id !== e.pointerId) return;
   clearTimeout(d.uhr); TAGE.druck = null; if (!TAGE.rezept) return;
   TAGE.klickAus = performance.now() + 300; markiereTag(null); // das Loslassen ist kein Antippen
-  if (art === 'pointerup' && d.bewegt && tagUnter(e)) schliesseTage(); else sperreSeite();
+  const tag = art === 'pointerup' && d.bewegt && tagUnter(e);
+  if (tag) { TAGE.klickAus = 0; tag.click(); TAGE.klickAus = performance.now() + 300; } else sperreSeite();
 });
 $('tageGrund').addEventListener('click', () => { if (performance.now() > TAGE.klickAus) schliesseTage(); });
 $('unten').addEventListener('pointerdown', schliesseTage, true);
@@ -1206,7 +1265,32 @@ for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => {
   zuRezepten(); menueOffen(null); oeffneFilter();
 });
 for (const b of $$('[data-ansicht]')) b.addEventListener('click', () => { Z.balken = !Z.balken; merke('balken', Z.balken); zeichne(); });
-for (const b of $$('[data-sort]')) b.addEventListener('click', () => { const l = sortArten(); Z.sort = l[(l.indexOf(Z.sort) + 1) % l.length]; zeichne(); });
+// Sortierung: Auswahlmenü unter dem Knopf, gewählt wird durch Antippen
+function schliesseSort() {
+  if (!$('sort').classList.contains('da')) return;
+  $('sort').classList.remove('da'); setTimeout(() => { if (!$('sort').classList.contains('da')) $('sort').hidden = true; }, 200);
+}
+function oeffneSort(knopf) {
+  const menu = $('sortMenue'); $('geleertToast').hidden = true;
+  menu.replaceChildren(...Object.keys(SORTNAME).map(art => {
+    // „Vorhandenes zuerst“ geht nur, solange bei „Hab ich“ etwas steht
+    const geht = art !== 'vorrat' || K.vorrat.length > 0;
+    return el('button', { role: 'menuitemradio', 'aria-checked': String(Z.sort === art), disabled: !geht, klick: () => { schliesseSort(); if (Z.sort !== art) { Z.sort = art; zeichne(); scrollTo(0, 0); } } },
+      el('span', { text: SORTNAME[art] }), geht ? Z.sort === art && ikon('ok') : el('small', { text: '„Hab ich“ leer' }));
+  }));
+  $('sort').hidden = false;
+  const p = knopf.getBoundingClientRect(), oben = $('oben').offsetHeight + 6, unten = $('unten').getBoundingClientRect().top - 10;
+  menu.style.maxHeight = unten - oben + 'px';
+  const y = Math.max(oben, Math.min(p.bottom + 4, unten - menu.offsetHeight));
+  Object.assign(menu.style, { right: innerWidth - p.right - 8 + 'px', top: y + 'px', transformOrigin: `calc(100% - 40px) ${Math.max(0, p.top - y)}px` });
+  menu.offsetWidth; $('sort').classList.add('da');
+  if (document.documentElement.classList.contains('tasten')) menu.querySelector('[aria-checked=true]').focus({ preventScroll: true });
+}
+for (const b of $$('[data-sort]')) b.addEventListener('click', () => oeffneSort(b));
+$('sortGrund').addEventListener('click', schliesseSort);
+$('unten').addEventListener('pointerdown', schliesseSort, true);
+addEventListener('resize', schliesseSort);
+addEventListener('keydown', e => { if (e.key === 'Escape') schliesseSort(); });
 for (const b of $$('[data-zu]')) b.addEventListener('click', () => b.closest('dialog').close());
 for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d && d.matches(':modal')) d.close(); });
 for (const [id, W, art, titel, neu] of [['fOhnePlus', F, 'ohne', 'Ohne diese Zutat', zeichne], ['kMitPlus', K, 'vorrat', 'Was hast du da?', kNeu], ['kOhnePlus', K, 'ohne', 'Ohne diese Zutat', kNeu]])
@@ -1833,16 +1917,21 @@ function leereWagen() {
   setzeWagen([]); menueOffen(null); frischeEinkauf();
   zeigeRueckgaengig('Einkaufswagen geleert.');
 }
-function zeigeRueckgaengig(text) {
-  const t = $('geleertToast'); $$('span', t)[0].textContent = text;
+// tu macht es rückgängig, ohne tu steht nur der Text da
+let ruecktu = null;
+function zeigeRueckgaengig(text, tu = holeWagen) {
+  const t = $('geleertToast'); $$('span', t)[0].textContent = text; ruecktu = tu; $('wagenZurueck').hidden = !tu;
+  // Steht unten nichts im Weg, sitzt der Hinweis direkt über der Leiste
+  t.classList.toggle('tief', tu !== holeWagen && !menue && !raupeAuf('filter') && $('kFrei').hidden);
   t.hidden = false; clearTimeout(geleertUhr); geleertUhr = setTimeout(() => { t.hidden = true; }, 6000);
 }
 for (const id of ['mLeer', 'wagenLeer']) $(id).addEventListener('click', leereWagen);
-$('wagenZurueck').addEventListener('click', () => {
+$('wagenZurueck').addEventListener('click', () => { $('geleertToast').hidden = true; ruecktu?.(); });
+function holeWagen() {
   // Was inzwischen dazukam oder geändert wurde, bleibt
   merke('wagen', [...new Set([...erinnere('wagen', []), ...geleerteWagen.wagen])]); if (geleerteWagen.korb && !erinnere('korb', {})[WAGEN]) merke('korb', { ...erinnere('korb', {}), [WAGEN]: geleerteWagen.korb });
-  $('geleertToast').hidden = true; zeichneWagenKnopf(); frischeEinkauf();
-});
+  zeichneWagenKnopf(); frischeEinkauf();
+}
 $('mPon').addEventListener('click', () => {
   menueOffen(null);
   const vorher = imWagen; imWagen = true; const l = korbVon(wagen()); imWagen = vorher;
@@ -2039,7 +2128,7 @@ $('seiten').addEventListener('click', e => {
   weit = !weit; passeAn((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
 });
 addEventListener('resize', () => { if ($('anzeige').hidden) return; if (schliesse) return schliesse(); raeumeFlug(); raeumeZug(); passeAn(); });
-addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (fenster()) fenster().close(); else if (!$('anzeige').hidden) zurueck(); });
+addEventListener('keydown', e => { if (e.key !== 'Escape' || !$('tage').hidden) return; if (fenster()) fenster().close(); else if (!$('anzeige').hidden) zurueck(); });
 
 /* ---------- Karte mit dem Finger wegwischen ---------- */
 // Die Karte hängt am Finger. Je weiter sie gezogen wird (weg: 0 bis 1), desto mehr schrumpft sie zur Kachel, wird zum schematischen Bild
@@ -2105,7 +2194,7 @@ function beendeZug(fertig) {
 const RAND = 28; // so nah am Rand muss der Finger starten (px)
 let wisch = null;
 function wischZiel() {
-  if (document.querySelector('dialog[open]:not(.seite), .offen')) return null;
+  if (document.querySelector('dialog[open]:not(.seite), .offen, #tage.da')) return null;
   if (schliesse || zug) return null;
   if (!$('anzeige').hidden && zugGeht()) return { frei: true };
   if (!$('anzeige').hidden) return { was: $('anzeige'), tu: () => zurueck(false) };
@@ -2312,6 +2401,55 @@ addEventListener('resize', () => { if ($('dEinkauf').open && imWagen) ordnePille
 // Zurück aus „Einkaufen“ in einem Rezept, das aus dem Wagen geöffnet wurde: der Wagen liegt wieder darunter
 $('dEinkauf').addEventListener('close', () => { if (Z.tab === 'wagen' && !$('dEinkauf').open) zeigeEinkauf(wagen(), true); });
 
+/* ---------- Kalender: Monatsansicht ---------- */
+// An Tagen mit Gerichten steht deren Vorschaubild, bei mehreren übereinander, sonst nur die Zahl. Darunter die Gerichte des gewählten Tages
+const KAL = { jahr: 0, monat: 0, tag: '' };
+function kalenderHeute() { const d = new Date(); KAL.jahr = d.getFullYear(); KAL.monat = d.getMonth(); KAL.tag = tagName(d); }
+function blaettere(um) {
+  const d = new Date(KAL.jahr, KAL.monat + um, 1), h = new Date(); KAL.jahr = d.getFullYear(); KAL.monat = d.getMonth();
+  KAL.tag = tagName(d).slice(0, 7) === tagName(h).slice(0, 7) ? tagName(h) : ''; zeichneKalender();
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) $('kalTage').animate([{ opacity: 0, transform: `translateX(${um * 28}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+}
+function zeichneKalender() {
+  if (!KAL.jahr) kalenderHeute();
+  const k = kalender(), heute = tagName(new Date()), erster = new Date(KAL.jahr, KAL.monat, 1), von = new Map(R.map(r => [r.k.datei, r]));
+  const name = (datei, n) => von.get(datei)?.name || (typeof n === 'string' && n) || datei.replace(/\.pdf$/i, ''), bild = datei => von.has(datei) ? bildVon(von.get(datei)) : el('div', { class: 'bild ohne' }, ikon('buch'));
+  $('kalMonat').textContent = erster.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+  $('kalHeute').hidden = heute.startsWith(tagName(erster).slice(0, 7)) && KAL.tag === heute;
+  const fokus = $('kalTage').contains(document.activeElement) && document.activeElement.dataset.tag, tage = [];
+  for (let n = 1; n <= new Date(KAL.jahr, KAL.monat + 1, 0).getDate(); n++) {
+    const d = new Date(KAL.jahr, KAL.monat, n), tag = tagName(d), l = Object.entries(gerichteAm(tag, k)), b = el('button', {
+      class: 'kt' + (l.length ? ' voll' : '') + (tag === heute ? ' heute' : '') + (tag > heute ? ' plan' : ''), 'data-tag': tag, 'aria-pressed': String(tag === KAL.tag),
+      'aria-label': [d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), ...l.map(([x, y]) => name(x, y))].join(', '), klick: () => { KAL.tag = tag; zeichneKalender(); },
+    }, l.length > 0 && el('div', { class: 'kb' }, ...l.slice(0, 3).map(([x]) => bild(x))), el('i', { text: n }));
+    if (n === 1) b.style.gridColumnStart = (d.getDay() + 6) % 7 + 1;
+    tage.push(b);
+  }
+  $('kalTage').replaceChildren(...tage);
+  if (fokus) $$('.kt', $('kalTage')).find(b => b.dataset.tag === fokus)?.focus({ preventScroll: true });
+  if (!KAL.tag) return $('kalTag').replaceChildren();
+  const [j, m, t] = KAL.tag.split('-').map(Number), d = new Date(j, m - 1, t), tag = KAL.tag, l = Object.entries(gerichteAm(tag, k));
+  $('kalTag').replaceChildren(el('div', { class: 'unter' }, el('b', { text: d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) })),
+    ...(l.length ? l.map(([datei, n]) => {
+      const r = von.get(datei); if (r) merkeVor(r, true);
+      return el('div', { class: 'teil' }, el('button', { class: 'auf', disabled: !r, klick: e => zeige(r, e.currentTarget.closest('.teil')) }, bild(datei), el('div', {}, el('b', { text: name(datei, n) }), el('span', { class: 'zt' }, ...(r ? [ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)].filter(Boolean) : ['Karte nicht mehr da'])))),
+        el('button', { class: 'tausch', 'aria-label': `${name(datei, n)} aus dem Kalender nehmen`, klick: () => nehmeHeraus(tag, datei) }, ikon('x')));
+    }) : [el('p', { class: 'kalLeer', text: Object.keys(k).length ? 'Nichts eingetragen.' : 'Drücke lange auf ein Rezept oder tippe im offenen Rezept auf den Kalender. Dann erscheint es hier.' })]));
+}
+$('kalVor').addEventListener('click', () => blaettere(-1)); $('kalNach').addEventListener('click', () => blaettere(1));
+$('kalHeute').addEventListener('click', () => { kalenderHeute(); zeichneKalender(); });
+// Seitlich wischen blättert
+{
+  let start = null;
+  $('kalBox').addEventListener('touchstart', e => { start = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+  $('kalBox').addEventListener('touchend', e => {
+    if (!start) return; const x = e.changedTouches[0].clientX - start[0], y = e.changedTouches[0].clientY - start[1]; start = null;
+    if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.5) { if (e.cancelable) e.preventDefault(); blaettere(x < 0 ? 1 : -1); }
+  }, { passive: false });
+}
+// Am nächsten Tag zurück in der App: „heute“ stimmt wieder
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Z.tab === 'kalender' && $('anzeige').hidden) zeichneKalender(); });
+
 /* ---------- Dropbox: Anzeige, Neues übernehmen, Herunterziehen ---------- */
 // Listen gelten sofort. Neu gezeichnet wird erst, wenn gerade kein Rezept, Fenster oder Vorschlag offen ist. Filter und Darstellung bleiben
 let frisch = '', frischUhr = 0;
@@ -2340,7 +2478,7 @@ function zeichneDropbox() {
   if (!s.verbunden) {
     const ein = s.wartet && s.art !== 'laeuft' ? el('form', { class: 'such dbein' }, el('input', { id: 'dbCode', type: 'text', placeholder: 'Code von Dropbox', 'aria-label': 'Code von Dropbox', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }), el('button', { 'aria-label': 'Code einlösen' }, ikon('ok'))) : null;
     ein?.addEventListener('submit', e => { e.preventDefault(); DB.loeseEin($('dbCode').value); });
-    k.replaceChildren(...[el('div', { class: 'box dbtext' }, 'Sichert Rezepte, Favoriten und Einkaufswagen in deiner eigenen Dropbox und hält alle deine Geräte auf demselben Stand.'),
+    k.replaceChildren(...[el('div', { class: 'box dbtext' }, 'Sichert Rezepte, Favoriten, Kalender und Einkaufswagen in deiner eigenen Dropbox und hält alle deine Geräte auf demselben Stand.'),
       knopf('Mit Dropbox verbinden', () => DB.verbinde().catch(e => { console.error(e); melde('Dropbox lässt sich hier nicht öffnen.', true); }), 'gross'),
       ein && el('p', { class: 'meldung', text: 'Zeigt Dropbox dir einen Code? Dann füge ihn hier ein.' }), ein, meldung].filter(Boolean));
     if (feld && $('dbCode')) $('dbCode').value = feld;
@@ -2370,7 +2508,7 @@ const zugWeg = () => { const z = $('dbZug'); z.classList.add('geht'); z.style.se
 document.addEventListener('touchstart', e => {
   if (ziehe?.laeuft) return;
   ziehe = null;
-  if (e.touches.length !== 1 || !DB.verbunden() || scrollY > 0 || !['rezepte', 'favoriten', 'kochen'].includes(Z.tab) || !$('anzeige').hidden || fenster() || suchtGerade() || TAGE.rezept || !$('neu').hidden || !e.target.closest?.('main')) return;
+  if (e.touches.length !== 1 || !DB.verbunden() || scrollY > 0 || !['rezepte', 'favoriten', 'kochen', 'kalender'].includes(Z.tab) || !$('anzeige').hidden || fenster() || suchtGerade() || TAGE.rezept || !$('neu').hidden || !e.target.closest?.('main')) return;
   for (let n = e.target; n && n.id !== 'main'; n = n.parentElement) if (n.scrollTop > 0) return; // eigene Rollfläche
   ziehe = { x: e.touches[0].clientX, y: e.touches[0].clientY, weit: 0, zieht: false };
 }, { passive: true });

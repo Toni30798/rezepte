@@ -1,6 +1,6 @@
 // Abgleich mit der eigenen Dropbox. Die App sieht dort nur ihren eigenen Ordner und nutzt darin „Rezepte“, die Testversion „Test“:
 //   *.pdf                       die Rezeptkarten, auch in Unterordnern
-//   Sicherung/stand.json        Favoriten, Einkaufswagen und Zutaten, jeder Eintrag mit Zeitpunkt der letzten Änderung
+//   Sicherung/stand.json        Favoriten, Einkaufswagen, Zutaten und Kochkalender, jeder Eintrag mit Zeitpunkt der letzten Änderung
 //   Sicherung/Ältere Stände     ein Stand je Tag
 //   Sicherung/Gelöscht          entfernte Karten
 //   Sicherung/Doppelt           Karten, die auf zwei Geräten verschieden geändert wurden
@@ -8,7 +8,7 @@ const APP = 'sejwc4kq1y33qao'; // öffentliche Kennung der App, kein Passwort
 const API = 'https://api.dropboxapi.com', DATEN = 'https://content.dropboxapi.com';
 const TAG = 864e5, STAENDE = 30, VERGESSEN = 180 * TAG;
 // So sind die Listen aufgebaut: reine Menge, Name zu Wert oder Name zu Name zu Wert
-const ARTEN = { favoriten: 0, wagen: 0, haus: 1, packung: 1, bausteine: 1, kochen: 1, korb: 2 };
+const ARTEN = { favoriten: 0, wagen: 0, haus: 1, packung: 1, bausteine: 1, kochen: 1, korb: 2, kalender: 2 };
 
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const zufall = n => b64(crypto.getRandomValues(new Uint8Array(n)));
@@ -72,7 +72,12 @@ export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, h
     return anders;
   }
   // Was schon da war, bevor es den Abgleich gab, gilt als sehr alt: Neueres aus der Dropbox geht vor
-  { const erst = localStorage.getItem(`${name}.abgleich`) === null; for (const l of Object.keys(ARTEN)) { const w = hole(l, null); if (w !== null) stempel(l, w, erst ? 1 : Date.now()); } if (erst) lege('abgleich', hole('abgleich', {})); }
+  { const erst = localStorage.getItem(`${name}.abgleich`) === null; for (const l of Object.keys(ARTEN)) {
+    const w = hole(l, null); if (w !== null) { stempel(l, w, erst ? 1 : Date.now()); continue; }
+    // Kam die Liste schon von einem anderen Gerät, als diese App sie noch nicht kannte, liegt sie nur im Abgleich. Ohne das gälte sie als gelöscht
+    const da = baue(l, hole('abgleich', {})); if (Object.keys(da).length) lege(l, da);
+  }
+  if (erst) lege('abgleich', hole('abgleich', {})); }
 
   /* ---------- Anfragen ---------- */
   async function anfrage(url, wahl) {
