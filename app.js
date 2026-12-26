@@ -771,7 +771,7 @@ function zeichneVorschlag() {
   const { r, da, fehlt } = v, mit = K.vorrat.length > 0;
   const punkt = (ja, t, u) => el('div', { class: 'hab' + (ja ? ' ja' : '') }, ikon(ja ? 'ok' : 'plus'), el('div', {}, t, el('span', { text: u })));
   $('vorschlag').replaceChildren(
-    el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück zu den Fragen', klick: zuFragen }, ikon('zurueck')), el('b', { text: `Vorschlag ${stelle + 1} von ${reihe.length}`, role: 'status' }), el('span', { style: 'width:44px' })),
+    el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück zu den Fragen', klick: zuFragen }, ikon('zurueck')), el('b', { text: `Vorschlag ${stelle + 1} von ${reihe.length}`, role: 'status' }), birne('vorschlag')),
     el('div', { class: 'vor' }, vorKopf(r),
       mit && da.length ? punkt(true, da.join(', '), 'hast du da') : null,
       mit && fehlt.length ? punkt(false, fehlt.join(', '), 'fehlt noch') : null,
@@ -838,7 +838,8 @@ function fehltKachel(i) {
 const kombiKachel = (r, i, tausch) => !r ? fehltKachel(i) : el('div', { class: 'teil' },
   el('button', { class: 'auf', klick: e => zeige(r, e.currentTarget.closest('.teil')) }, bildVon(r), el('div', {}, el('small', { text: TEILE[i] }), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)))),
   tausch ? el('button', { class: 'tausch', 'aria-label': `${TEILE[i]} tauschen`, klick: () => tausche(i) }, ikon('tausch'), el('span', { text: 'Tauschen' })) : null);
-const kombiKopf = (titel, nach) => el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück', klick: nach }, ikon('zurueck')), el('b', { text: titel, role: 'status' }), el('span', { style: 'width:44px' }));
+const birne = seite => el('button', { class: 'rund birne', 'data-birne': seite, 'aria-label': 'Diese Seite erklären' }, ikon('birne'));
+const kombiKopf = (titel, nach) => el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück', klick: nach }, ikon('zurueck')), el('b', { text: titel, role: 'status' }), birne('vorschlag'));
 // Alle drei zusammen, von jedem eine Portion: ein gemeinsames Bild und die Summe der Nährwerte
 function zusammen() {
   const teile = kombi.map(r => ({ r, w: proPortion(r.k.daten) })), da = teile.filter(t => t.w).map(t => t.w), ohne = teile.filter(t => !t.w).map(t => t.r.name);
@@ -1727,42 +1728,48 @@ function gleiteZeilen(vorher, neueEin = false) {
     return Math.abs(weg) > 1 && n.animate([{ transform: `translateY(${weg}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,.75,.2,1)' }).finished;
   }));
 }
-// Nach links wischen: rechts erscheint das Haus. Antippen oder weit wischen ordnet die Zutat ein
-const HAUS = 92;
-let gewischt = null; // schließt die offene Zeile
-function wischbar(zug, knopf, tu) {
-  let start = null, x = 0, basis = 0, zieht = false, klickWeg = 0;
-  const setze = (n, weich) => { x = n; zug.classList.toggle('los', weich); zug.style.transform = n ? `translateX(${n}px)` : ''; knopf.inert = n === 0; };
-  const zu = () => { setze(0, true); if (gewischt === zu) gewischt = null; };
-  knopf.inert = true;
-  zug.addEventListener('pointerdown', e => {
-    if (knopf.contains(e.target) || !e.isPrimary) return;
-    if (gewischt && gewischt !== zu) gewischt();
-    start = { x: e.clientX, y: e.clientY, t: e.timeStamp }; basis = x; zieht = false;
+// Nach links wischen: Die Zeile bleibt stehen, von rechts kommt ein kleines Haus herein, wie das Herz in der Balkenansicht.
+// Ist es schon da, geht es nach links hinaus. Danach wandert die Zutat in die andere Gruppe
+const HAUS = { herein: 62, hinaus: -84 }; // Abstand des Hauses von seinem Platz: ganz rechts draußen und links verschwunden
+let gewischt = false; // solange der Finger wischt, wird nichts neu gezeichnet
+function hauswischen(zug, bild, da, tu) {
+  let start = null, x = 0, weg = da ? 0 : HAUS.herein, zieht = false, klickWeg = 0, lauf = 0;
+  const setze = n => { weg = n; bild.style.translate = n + 'px'; };
+  const gleite = ziel => new Promise(ok => {
+    const nr = ++lauf, von = weg, t0 = performance.now();
+    const schritt = jetzt => {
+      if (nr !== lauf) return ok(false);
+      const t = Math.min(1, Math.max(0, (jetzt - t0) / 260)); setze(von + (ziel - von) * (1 - (1 - t) ** 3));
+      t < 1 ? requestAnimationFrame(schritt) : ok(true);
+    };
+    requestAnimationFrame(schritt);
   });
+  setze(weg);
+  zug.addEventListener('pointerdown', e => { if (e.isPrimary && !e.button) { start = { x: e.clientX, y: e.clientY }; zieht = false; } });
   zug.addEventListener('pointermove', e => {
     if (!start) return;
     const dx = e.clientX - start.x;
     if (!zieht) {
       if (Math.abs(e.clientY - start.y) > 10) { start = null; return; }
-      if (Math.abs(dx) < 10) return;
-      zieht = true; zug.setPointerCapture(e.pointerId);
+      if (dx > 10) { start = null; return; } // nach rechts gibt es nichts
+      if (dx > -10) return;
+      lauf++; zieht = gewischt = true; start.x -= 10; zug.setPointerCapture(e.pointerId); zug.classList.add('zieht');
     }
-    setze(Math.min(0, basis + dx), false);
+    x = Math.min(0, e.clientX - start.x);
+    const p = Math.min(1, -x / WISCHWEG); setze(da ? HAUS.hinaus * p : HAUS.herein * (1 - p)); bild.classList.toggle('bereit', p === 1 && !da);
   });
-  const ende = e => {
+  const ende = async e => {
     if (!start) return;
-    const schnell = (e.clientX - start.x) / Math.max(1, e.timeStamp - start.t) < -.5; start = null;
-    if (!zieht) { if (x) { zu(); klickWeg = e.timeStamp + 400; } return; }
-    zieht = false; klickWeg = e.timeStamp + 400;
-    if (e.type === 'pointerup' && x < -zug.clientWidth * .55) { gewischt = null; tu(); }
-    else if (e.type === 'pointerup' && (x < -HAUS / 2 || (schnell && x < 0))) { setze(-HAUS, true); gewischt = zu; }
-    else zu();
+    start = null; if (!zieht) return;
+    zieht = false; klickWeg = performance.now() + 400;
+    const los = e.type === 'pointerup' && x <= -WISCHWEG; x = 0; bild.classList.remove('bereit');
+    const fertig = await gleite(los === da ? (los ? HAUS.hinaus : HAUS.herein) : 0);
+    gewischt = false; zug.classList.remove('zieht');
+    if (los && fertig && zug.isConnected) tu();
   };
   zug.addEventListener('pointerup', ende); zug.addEventListener('pointercancel', ende);
   // der Finger hat gewischt, nicht getippt
-  zug.addEventListener('click', e => { if (e.timeStamp < klickWeg && !knopf.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } }, true);
-  knopf.addEventListener('click', () => { gewischt = null; tu(); });
+  zug.addEventListener('click', e => { if (performance.now() < klickWeg) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 // Balken in Rezepte und Favoriten. Der Balken bleibt beim Wischen stehen, nur das Symbol wandert:
 // nach links kommt das Herz von rechts, nach rechts der Einkaufswagen von links. Beide sitzen rechts im Balken nebeneinander.
@@ -1909,9 +1916,8 @@ function korbZeile(z) {
     el('p', { text: `Größe und Eigenschaften gelten nur für ${imWagen ? 'diesen Einkauf' : korbFuer.length > 1 ? 'diese Rezepte' : 'dieses Rezept'}, der Rest für alle.` }));
   male();
   const imHaus = z.teil === 'haus';
-  const knopf = el('button', { class: imHaus ? 'haus zurueck' : 'haus', 'aria-label': `${z.name}: ${imHaus ? 'Fehlt noch' : 'Meist im Haus'}` }, el('span', {}, ikon(imHaus ? 'korb' : 'haus'), imHaus ? 'Fehlt noch' : 'Meist da'));
-  const zug = el('div', { class: 'zug' }, hak, was, knopf);
-  wischbar(zug, knopf, () => ordneEin(z, imHaus ? 'kauf' : 'haus'));
+  const haus = ikon('haus'), zug = el('div', { class: 'zug' }, hak, was, el('span', { class: 'hausfeld' }, haus));
+  hauswischen(zug, haus, imHaus, () => ordneEin(z, imHaus ? 'kauf' : 'haus'));
   return el('div', { class: 'art', 'data-id': z.id }, zug, felder);
 }
 function zaehleKorb() {
@@ -1919,7 +1925,7 @@ function zaehleKorb() {
   $('anPon').textContent = n ? `${n} an Pon senden` : 'Nichts ausgewählt'; $('anPon').disabled = !n;
 }
 function zeichneKorb() {
-  gewischt = null; $('einkaufListe').classList.remove('wandert');
+  gewischt = false; $('einkaufListe').classList.remove('wandert');
   const teil = (titel, l) => l.length ? [el('h3', { text: titel }), el('div', { class: 'box' }, ...l.map(korbZeile))] : [];
   $('einkaufListe').replaceChildren(...teil('Fehlt noch', korb.filter(z => z.teil === 'kauf')), ...teil('Hast du schon', korb.filter(z => z.teil === 'da')), ...teil('Meist im Haus', korb.filter(z => z.teil === 'haus')));
   zaehleKorb();
@@ -2025,7 +2031,7 @@ function passeAn(px = .5, py = .5) {
     const v = c.width / c.height, ganz = Math.min(w, h * v), breite = weit ? Math.max(ganz * 2, 900) : ganz;
     c.style.width = breite + 'px'; c.style.height = breite / v + 'px';
   }
-  $('zoom').textContent = weit ? 'Ganze Karte' : 'Größer';
+  $('zoom').setAttribute('aria-label', weit ? 'Ganze Karte' : 'Größer'); $('zoom').classList.toggle('klein', weit);
   // ganze Karte: ein Finger zieht die Karte weg, statt zu rollen
   b.classList.toggle('ganz', !weit && b.scrollHeight <= b.clientHeight + 1);
   b.scrollLeft = b.scrollWidth * px - b.clientWidth / 2;
