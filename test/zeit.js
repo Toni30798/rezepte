@@ -7,7 +7,8 @@ const uhr = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600
 const leerS = () => ({ start: 0, summe: 0 }), leerT = () => ({ ende: 0, dauer: 0 });
 
 // merke, erinnere: Speicher der App. wach: der Bildschirm soll neu entscheiden, ob er an bleibt
-export function uhren({ merke: lege, erinnere, wach }) {
+// gekocht(datei): das Rezept ist gekocht. Gibt zurück, wie sich das rückgängig machen lässt, oder null
+export function uhren({ merke: lege, erinnere, wach, gekocht }) {
 const alle = erinnere('stoppuhr', {}), anzeige = document.getElementById('anzeige'), zu = () => anzeige.hidden;
 for (const [d, x] of Object.entries(alle)) if (!x?.S || !x?.T) delete alle[d];
 let datei = '', name = '', karte = null, S = leerS(), T = leerT(), davor = null, neueste = '', rueckUhr = 0;
@@ -86,7 +87,8 @@ $('sNeu').addEventListener('click', () => { $('sNeu').firstElementChild.firstEle
 $('sOk').addEventListener('click', () => {
   const min = Math.max(1, Math.round(gestoppt() / 60)), alt = S, wann = String(Date.now()), wo = datei;
   S = leerS(); nullung++; merke(); neueste = wann; setzeZeit(wo, wann, min);
-  rueckgaengig(() => { setzeZeit(wo, wann, null); if (!S.start && !S.summe) { S = alt; nullung++; merke(); } });
+  const zurueck = gekocht(wo); // gekocht: ab in den Kalender
+  rueckgaengig(() => { zurueck?.(); setzeZeit(wo, wann, null); if (!S.start && !S.summe) { S = alt; nullung++; merke(); } });
 });
 // zeiten: Rezept zu { Zeitpunkt: Minuten }. Jeder Eintrag steht für sich, damit beim Abgleich zweier Geräte keiner verloren geht
 const zeitenVon = d => Object.entries(erinnere('zeiten', {})[d] || {}).filter(([k, m]) => Number(k) > 0 && Number.isFinite(m)).sort((a, b) => b[0] - a[0]);
