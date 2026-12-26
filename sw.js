@@ -1,5 +1,5 @@
 // Macht das Tool offline nutzbar. Bei jeder neuen Version die Nummer erhöhen.
-const VERSION = 'rezepte-tool-2-68';
+const VERSION = 'rezepte-tool-2-69';
 const DATEIEN = ['./', './index.html', './app.js', './naehrwerte.js', './pdf.js', './pdf.worker.js', './manifest.json', './icon.png'];
 
 self.addEventListener('install', e => {
@@ -14,6 +14,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  if (new URL(e.request.url).pathname.startsWith(new URL('./test/', self.registration.scope).pathname)) return; // die Testversion hat ihren eigenen Speicher
   e.respondWith(caches.open(VERSION).then(async c =>
     await c.match(e.request, { ignoreSearch: true })
     || (e.request.mode === 'navigate' && await c.match('./index.html'))
