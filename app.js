@@ -370,7 +370,7 @@ function keineFavoriten() {
     el('button', { class: 'gross', text: 'Zu den Rezepten', klick: () => geheZu('rezepte') }));
 }
 function leer() {
-  if (!R.length) return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Rezepte' }), 'Wähle deinen Rezeptordner aus, dann erscheinen sie hier.', el('button', { class: 'gross', text: 'Rezepte einlesen', klick: () => geheZu('einst') }));
+  if (!R.length) return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Rezepte' }), 'Verbinde deine Dropbox oder lies Rezeptkarten ein, dann erscheinen sie hier.', el('button', { class: 'gross', text: 'Zu den Einstellungen', klick: () => geheZu('einst') }));
   if (filterZahl()) return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), 'Mit diesen Filtern passt kein Rezept.', el('button', { class: 'gross hell', text: 'Filter zurücksetzen', klick: () => filterZuruecksetzen(true) }));
   return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), Z.gang.size ? `Für „${[...Z.gang].join(' oder ')}“ gibt es noch kein Rezept.` : 'Versuche einen anderen Namen oder eine Zutat.');
 }
@@ -1353,6 +1353,8 @@ let liest = false; // solange wartet der Hinweis auf eine neue Version
 async function einlesen(dateien, ordner) {
   const pdfs = dateien.filter(f => /\.pdf$/i.test(f.name) && !f.name.startsWith('.'));
   if (!pdfs.length) return melde(dateien.length ? 'In der Auswahl war kein PDF.' : 'Es wurde nichts ausgewählt.', true);
+  // Mit Dropbox fügt Einlesen nur hinzu. Entfernt wird dann im Dropbox-Ordner
+  if (DB.verbunden()) ordner = false;
   const vorher = new Map((await alle()).map(k => [k.datei, k])), gesehen = new Set(), schlecht = [];
   let gut = 0, neu = 0, akt = 0; const fort = [];
   zaehle(0, 0);
@@ -1367,7 +1369,7 @@ async function einlesen(dateien, ordner) {
       zaehle(neu, akt);
     } catch (e) { console.error(f.name, e); schlecht.push(f.name); }
   }
-  // Ordner einlesen gleicht ab: Was dort nicht mehr liegt, verschwindet auch hier
+  // Ohne Dropbox gleicht der Ordner ab: Was dort nicht mehr liegt, verschwindet auch hier
   if (ordner && gut) for (const k of vorher.values()) if (!gesehen.has(k.datei) && k.ordner !== false) { await loeschen(k.datei); fort.push(k.datei); }
   navigator.storage?.persist?.().catch(() => {});
   await lade();

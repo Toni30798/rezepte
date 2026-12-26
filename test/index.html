@@ -496,7 +496,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   </div>
   <div class="raupe" id="rEinst">
     <div class="haut" aria-hidden="true"><div class="hg"></div><svg class="hr"><path/></svg></div>
-    <div class="menue" role="group" aria-label="Einstellungen" inert><button class="perle" id="mOrdner" aria-label="Rezeptordner neu einlesen"><svg class="ic"><use href="#i-ordnerneu"/></svg></button></div>
+    <div class="menue" role="group" aria-label="Einstellungen" inert><button class="perle" id="mOrdner" aria-label="Ganzen Ordner einlesen"><svg class="ic"><use href="#i-ordnerneu"/></svg></button></div>
     <button class="kreis" id="einstKnopf" data-tab="einst" aria-label="Einstellungen" aria-expanded="false" aria-keyshortcuts="ArrowUp"><svg class="ic"><use href="#i-rad"/></svg></button>
   </div>
 </div>
@@ -538,16 +538,16 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 <dialog id="dEinlesen" class="seite" aria-labelledby="tEin"><div class="innen">
   <div class="bk"><span></span><b id="tEin" role="heading" aria-level="1">Einstellungen</b><span></span></div>
   <div class="rollt">
-  <h3>Rezepte</h3>
-  <div class="hinweis" data-installieren hidden><b>Erst auf den Home-Bildschirm legen</b>Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Lies die Rezepte danach in der neuen App ein.</div>
-  <label class="gross">Rezeptordner einlesen<input type="file" id="ordner" webkitdirectory multiple></label>
+  <div class="hinweis" data-installieren hidden><b>Erst auf den Home-Bildschirm legen</b>Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Verbinde Dropbox danach in der neuen App.</div>
+  <h3>Dropbox</h3>
+  <div id="dbInhalt"></div>
+  <h3 class="dbtitel">Rezepte hinzufügen</h3>
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
+  <label class="gross hell">Ganzen Ordner einlesen<input type="file" id="ordner" webkitdirectory multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
-  <h3 class="dbtitel">Dropbox</h3>
-  <div id="dbInhalt"></div>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Testversion 2.71</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Testversion 2.72</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
