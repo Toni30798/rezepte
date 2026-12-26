@@ -1,4 +1,4 @@
-// Rezepte – Version 2.79
+// Rezepte – Version 2.80
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -904,6 +904,8 @@ const RAUPEN = { filter: { huelle: $('rFilter'), perlen: ['mFilter', 'mFav'], ko
 const ROHR = { lang: 0, tempo: 0 }, WEG = { lang: 0, tempo: 0 }, LAUF = { an: false, zeit: 0 };
 let menue = null; // welche Raupe gerade zur Auswahl offen ist
 let ort = ''; // wo man bei „Rezepte“ zuletzt war: 'favoriten', 'filter' (das Fenster) oder '' für die Liste. Bleibt beim Wechsel in andere Bereiche
+const NEBEN = { kalender: 'auswertung' }; // zweite Ansicht eines Bereichs, erreichbar über seine Raupe
+const zuletzt = { kalender: 'kalender' }; // welche der beiden zuletzt offen war. Bleibt wie ort beim Wechsel in andere Bereiche
 const KEHLE = 14;
 const hoch = () => 2 * ($('unten').clientHeight - 2); // Höhe des zweiten Kreises über dem Knopf, wenn offen
 // Fenster, die über der Leiste enden: die Leiste bleibt sichtbar und bedienbar. fenster() ist das vorderste
@@ -1020,6 +1022,7 @@ function stupse() {
   // Kleines Herz oder Filterzeichen am Knopf „Rezepte“. In der gefilterten Liste steht die Raupe offen, dort braucht es keins
   const zeichen = ort || (filterZahl() && !inRezepten() ? 'filter' : '');
   $('rFilter').dataset.ort = zeichen; $('rezepteKnopf').setAttribute('aria-label', { favoriten: 'Rezepte, Favoriten', filter: 'Rezepte, Filter' }[zeichen] || 'Rezepte');
+  const aus = zuletzt.kalender === 'auswertung'; $('rKalender').dataset.ort = aus ? 'auswertung' : ''; $('kalenderKnopf').setAttribute('aria-label', aus ? 'Kalender, Auswertung' : 'Kalender');
   $('suchleiste').inert = !raupeAuf('filter') && !document.body.classList.contains('suchend');
   if (!LAUF.an) { LAUF.an = true; LAUF.zeit = performance.now(); requestAnimationFrame(bewegeRaupen); }
 }
@@ -1053,6 +1056,11 @@ function tippRezepte() {
   if (menue === 'filter' || inRezepten() && filterZahl()) return alleRezepte();
   if (da) return oeffneRaupe('filter');
   const war = ort; geheZu(war === 'favoriten' ? war : 'rezepte'); if (war === 'filter') oeffneFilter(true);
+}
+// Genauso der Kalender: Der Knopf führt zur zuletzt offenen Ansicht zurück. Ist man schon da, öffnet er die Raupe. Nochmal antippen führt zur ersten Ansicht
+function tippBereich(welche) {
+  if (menue === welche) return Z.tab === welche && $('anzeige').hidden ? menueOffen(null) : geheZu(welche);
+  Z.tab === zuletzt[welche] && $('anzeige').hidden && !fenster() && !suchtGerade() ? oeffneRaupe(welche) : geheZu(zuletzt[welche]);
 }
 // Gewählte Filter lassen sich danach wie beim Zurücksetzen ein paar Sekunden lang zurückholen. Wer schon bei allen ist, klappt nur die Raupe ein
 function alleRezepte() {
@@ -1092,7 +1100,7 @@ for (const [id, welche] of [['rezepteKnopf', 'filter'], ['kalenderKnopf', 'kalen
   });
   // Safari öffnet Tastatur und Dateien nur direkt beim Abheben des Fingers
   knopf.addEventListener('touchend', e => { const tu = nachTouch; if (tu) { nachTouch = null; e.preventDefault(); tu(); } }, { passive: false });
-  knopf.addEventListener('click', () => { if (performance.now() > klickAus) welche === 'filter' ? tippRezepte() : geheZu(knopf.dataset.tab); });
+  knopf.addEventListener('click', () => { if (performance.now() > klickAus) welche === 'filter' ? tippRezepte() : welche in NEBEN ? tippBereich(welche) : geheZu(knopf.dataset.tab); });
   knopf.addEventListener('keydown', e => { if (e.key === 'ArrowUp') { e.preventDefault(); oeffneRaupe(welche); } });
 }
 for (const x of $$('.raupe')) x.addEventListener('contextmenu', e => e.preventDefault());
@@ -1267,10 +1275,11 @@ const STAND = {}; // so weit war jeder Bereich gerollt
 function geheZu(neu) {
   schliesseTage();
   if (neu === 'favoriten') ort = neu; else if (neu === 'rezepte') ort = '';
+  for (const b in NEBEN) if (neu === b || neu === NEBEN[b]) zuletzt[b] = neu;
   // Offene Fenster zuerst schließen
   for (let d; (d = fenster());) d.close();
-  // Nochmal auf den Kalender, den Einkaufswagen oder die Einstellungen (für „Rezepte“ siehe tippRezepte): die Raupe zeigen oder wieder einklappen
-  if (['kalender', 'wagen', 'einst'].includes(neu) && (menue === neu || Z.tab === neu && $('anzeige').hidden)) return menueOffen(menue ? null : neu);
+  // Nochmal auf den Einkaufswagen oder die Einstellungen (für „Rezepte“ und den Kalender siehe tippRezepte und tippBereich): die Raupe zeigen oder wieder einklappen
+  if (['wagen', 'einst'].includes(neu) && (menue === neu || Z.tab === neu && $('anzeige').hidden)) return menueOffen(menue ? null : neu);
   menueOffen(null); sucheZu(); $('dbToast').hidden = true;
   if (!$('anzeige').hidden) {
     schliesse?.();

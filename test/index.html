@@ -446,8 +446,8 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 /* ---------- Auswertung, Inhalt in auswertung.js ---------- */
 :root{--bar:#d9603a;--grau:#c9c4bd;--metall:#80868b}@media (prefers-color-scheme:dark){:root{--bar:#f0805f;--grau:#56565f;--metall:#9297a0}}
 /* Knopf „Kalender“: in der Auswertung trägt er ein kleines Zeichen, die Raupe zeigt sie als gewählt */
-#mAus:is([aria-current=page]){color:#fff}#mAus[aria-current=page]::before{background:var(--akf);opacity:1}
-#rKalender:has(#mAus[aria-current=page]) #kalenderKnopf{color:var(--ak);background:color-mix(in srgb,var(--ak) 20%,var(--knopf));border-color:color-mix(in srgb,var(--ak) 38%,transparent)}#rKalender:has(#mAus[aria-current=page]) .eck{transform:none}
+#rKalender[data-ort=auswertung] #mAus{color:#fff}#rKalender[data-ort=auswertung] #mAus::before{background:var(--akf);opacity:1}
+#rKalender:has(#mAus[aria-current=page]) #kalenderKnopf{color:var(--ak);background:color-mix(in srgb,var(--ak) 20%,var(--knopf));border-color:color-mix(in srgb,var(--ak) 38%,transparent)}#rKalender[data-ort=auswertung] .eck{transform:none}
 /* Eine Seite ohne Scrollen: die Kacheln teilen sich die Höhe zwischen Kopf und Leiste. --u ist ein Hundertstel davon */
 main:has(#s-auswertung:not([hidden])){padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));padding-bottom:calc(var(--unten) + var(--h) + 10px)}
 #s-auswertung:not([hidden]){--frei:calc(100dvh - env(safe-area-inset-top) - var(--unten) - var(--h));--u:calc(var(--frei)/100);height:calc(var(--frei) - 24px);display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
@@ -686,7 +686,7 @@ main:has(#s-auswertung:not([hidden])){padding-inline:max(12px,env(safe-area-inse
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Testversion 2.79</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Testversion 2.80</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
