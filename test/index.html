@@ -395,7 +395,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 #tageMenue [aria-pressed=true]{font-weight:600}
 /* Sortierung: Auswahlmenü unter dem Knopf */
 [data-sort]{display:flex;align-items:center;gap:4px;white-space:nowrap}[data-sort] .ic{width:16px;height:16px;stroke-width:2.6}
-.toast.tief{bottom:calc(var(--unten) + var(--h) + 10px)}
+.toast.tief{bottom:calc(var(--unten) + var(--h) + 10px)}.toast.hoch{bottom:auto;top:calc(var(--oben) + 52px);width:max-content;max-width:calc(100% - 36px);padding-right:18px;min-height:44px;transition:opacity .25s}body:has(#anzeige:is([hidden],.schliesst)) .toast.hoch{opacity:0;pointer-events:none}
 #sort{position:fixed;inset:0;z-index:28}#sort:not(.da){pointer-events:none}#sortGrund{position:absolute;inset:0;touch-action:none}
 #sortMenue{width:300px;overflow-y:auto;overscroll-behavior:contain}#sortMenue button{height:47px;gap:6px}#sortMenue [aria-checked=true]{font-weight:600}#sortMenue [disabled]{color:var(--le);cursor:default;background:none}#sortMenue small{font-size:13px}#sortMenue button>*{white-space:nowrap}#sortMenue [disabled] span{opacity:.6}
 /* Kalender: Tage mit Gerichten zeigen deren Vorschaubilder, die Zahl steht dann klein in der Ecke */
@@ -443,6 +443,50 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
  .u-kn{height:46px}.u-uhr{padding:9px 10px 10px}}
 @media (orientation:portrait) and (max-height:700px){.u-kn{height:46px}.u-uhr{padding:9px 10px 10px}.u-male>p{line-height:1.2}}
 @media (orientation:portrait) and (max-height:600px){#anzeige{--rad:clamp(90px,var(--frei),300px)}.u-male{display:none}}
+/* ---------- Auswertung, Inhalt in auswertung.js ---------- */
+:root{--bar:#d9603a;--grau:#c9c4bd;--metall:#80868b}@media (prefers-color-scheme:dark){:root{--bar:#f0805f;--grau:#56565f;--metall:#9297a0}}
+/* Knopf „Kalender“: in der Auswertung trägt er ein kleines Zeichen, die Raupe zeigt sie als gewählt */
+#mAus:is([aria-current=page]){color:#fff}#mAus[aria-current=page]::before{background:var(--akf);opacity:1}
+#rKalender:has(#mAus[aria-current=page]) #kalenderKnopf{color:var(--ak);background:color-mix(in srgb,var(--ak) 20%,var(--knopf));border-color:color-mix(in srgb,var(--ak) 38%,transparent)}#rKalender:has(#mAus[aria-current=page]) .eck{transform:none}
+/* Eine Seite ohne Scrollen: die Kacheln teilen sich die Höhe zwischen Kopf und Leiste. --u ist ein Hundertstel davon */
+main:has(#s-auswertung:not([hidden])){padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));padding-bottom:calc(var(--unten) + var(--h) + 10px)}
+#s-auswertung:not([hidden]){--frei:calc(100dvh - env(safe-area-inset-top) - var(--unten) - var(--h));--u:calc(var(--frei)/100);height:calc(var(--frei) - 24px);display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
+#s-auswertung .kopf{padding:0 6px;margin-bottom:8px;flex:none;min-height:min(48px,calc(7*var(--u)))}#s-auswertung .kopf small{color:var(--le);font-size:14px;white-space:nowrap}
+#a-kacheln{flex:1;min-height:0;display:grid;gap:clamp(6px,calc(1.1*var(--u)),10px);grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,1.8fr) minmax(0,1.13fr) minmax(0,1.72fr) minmax(0,1.12fr) minmax(0,1fr);grid-template-areas:"topf topf topf topf zahl zahl" "ern ern ern ger ger ger" "top top top nie nie nie" "lange lange lange lange lange lange" "tage tage tage jahr jahr jahr"}
+#a-kacheln.leer-a{display:block}#a-kacheln .leer .a-pot{height:min(26dvh,190px);margin-bottom:18px}
+.a-k{background:var(--fl);border:1px solid var(--rand);border-radius:20px;padding:clamp(6px,calc(1.1*var(--u)),13px) 11px;display:flex;flex-direction:column;gap:clamp(3px,calc(.7*var(--u)),9px);overflow:hidden;font-size:clamp(11.500px,calc(1.85*var(--u)),14px);line-height:1.22;transition:opacity .2s;-webkit-user-select:none;user-select:none}.a-k:active{opacity:.65}
+.a-k h2{font-size:1em;letter-spacing:0;line-height:inherit;font-weight:600;color:var(--le);display:flex;justify-content:space-between;align-items:center;gap:4px;flex:none;white-space:nowrap}.a-k h2 span{display:flex;align-items:center;gap:2px;font-weight:400}.a-k h2 .ic{width:1em;height:1em;stroke-width:2.6;opacity:.65}
+.a-in{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly}.a-topfin{margin-top:-1.35em}
+.a-gr{font-size:clamp(26px,calc(5.4*var(--u)),46px);font-weight:700;letter-spacing:-.035em;line-height:1}.a-mi{font-size:clamp(17px,calc(2.9*var(--u)),26px);font-weight:700;letter-spacing:-.02em;line-height:1.05}
+.a-k small,.a-le{color:var(--le);font-size:1em}.a-eng{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.a-zl{display:flex;align-items:center;gap:6px}.a-zl>span{flex:1}.a-zl b{font-weight:600}
+.a-i{width:1.35em;height:1.35em;flex:none;fill:currentColor}.e-vegan{--e:var(--e1)}.e-vegetarisch{--e:var(--e2)}.e-fleisch{--e:var(--e3)}.e-fisch{--e:var(--e4)}.a-i[class*=e-]{color:var(--e)}
+.a-bi{display:block;width:44px;height:30px;flex:none}.a-bi .bild{--strich:1.500px;width:100%;height:100%;border-radius:7px;aspect-ratio:auto;grid-template-rows:100%}.a-bi .bild :is(.mix,img){height:100%;aspect-ratio:auto;object-fit:cover}.a-bi .bild.ohne svg{width:18px;height:18px}
+.a-stapel{display:flex;gap:2px;height:clamp(9px,calc(1.7*var(--u,9px)),16px)}.a-stapel i{border-radius:4px;background:var(--e);min-width:3px}.a-leg{letter-spacing:-.02em;display:flex;justify-content:space-between}.a-leg span{display:flex;align-items:center;gap:3px}
+.a-punkte{flex:1;min-height:0;position:relative}.a-punkte.gross-p{height:min(27dvh,190px);width:min(100%,250px);margin:auto}.a-punkte svg{overflow:visible;position:absolute;inset:0;width:100%;height:100%}.a-punkte .p{fill:var(--grau)}.a-punkte .p.an{fill:var(--bar);stroke:none}.a-punkte :is(path,.voll){fill:none;stroke-linecap:round;stroke:var(--grau)}.a-punkte :is(path,.voll).an{stroke:var(--bar)}.a-punkte text{fill:var(--tx);text-anchor:middle;font-weight:700;letter-spacing:-.03em}.a-punkte .u{fill:var(--le);font-weight:400;letter-spacing:0}
+.a-lz{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 9px;align-items:center}.a-lz .a-bi{width:34px;height:clamp(13px,calc(2.35*var(--u)),24px)}.a-lz .bild{border-radius:5px}
+.a-wt{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;flex:1;min-height:0;text-align:center}.a-wt>div{display:flex;flex-direction:column;justify-content:flex-end;min-height:0;gap:2px}.a-wt .f{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center}.a-wt i{width:min(100%,24px);border-radius:4px 4px 0 0;background:var(--bar)}.a-wt span{font-size:11px;line-height:1;color:var(--le)}.a-breit{display:none}
+.a-zb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 7px;align-items:center}.a-zb i{height:6px;border-radius:0 4px 4px 0;background:var(--bar)}
+.niedrig [data-k=lange] .a-lz:nth-child(3),.niedrig [data-k=top] .a-zl:nth-child(n+6){display:none}.niedrig .a-zb{row-gap:0}.niedrig .a-zb .a-i{width:1.1em;height:1.1em}
+.a-topf{display:block;width:100%;height:100%;min-height:0}.a-metall{fill:var(--metall)}.a-pot{height:min(20dvh,190px)}.a-pot.klein{height:min(16dvh,140px)}
+/* Fenster mit Einzelheiten: endet über der Leiste und ist so hoch wie sein Inhalt */
+#dAus{height:fit-content;margin:auto auto 0;max-height:calc(100dvh - env(safe-area-inset-top) - 22px - var(--unten) - var(--h));font-variant-numeric:tabular-nums}#dAus[open]{animation:ausauf .28s cubic-bezier(.2,.8,.2,1)}@keyframes ausauf{from{transform:translateY(46px);opacity:0}}body:has(#dAus[open]) #fensterGrund{animation:blendet .28s}
+#dAus .innen{padding:10px 18px 14px}#dAus h2{font-size:23px;letter-spacing:-.02em}#dAus .seg{margin-top:10px}#dAus .seg[hidden]{display:none}#a-in{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;padding:10px 0 2px}#dAus .fuss{padding-top:8px}#dAus .fuss p{flex:1;margin:0;color:var(--le);font-size:13px;line-height:1.3}#dAus .fuss .rund{width:50px;height:50px}
+#a-holen{height:50px;border-radius:25px;padding:0 18px;background:var(--fu);color:var(--ak);font-weight:600}#a-in h3{font-size:15px;font-weight:600;margin:0 0 4px}#a-in p{margin:0}
+.a-drei{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.a-drei.zwei{grid-template-columns:repeat(2,minmax(0,1fr))}.a-w{background:var(--fu);border-radius:16px;padding:9px 11px}.a-w b{display:block;font-size:20px;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere}.a-w.kl b{font-size:16px}.a-w span{color:var(--le);font-size:13px}
+.a-li{display:grid}.a-li>*{display:grid;width:100%;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;min-height:36px;padding:3px 0;border-top:1px solid var(--li);transition:opacity .2s}.a-li>:first-child{border-top:0}.a-li.hoch>*{min-height:44px}.a-li>button:active,.a-marken button:active{opacity:.55}
+.a-li .nr{width:1.4em;color:var(--le);font-weight:600;text-align:right}.a-li .n{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.a-li .n small{color:var(--le);font-weight:400;font-size:12.500px}.a-li .z{font-weight:600}.a-li .z small{font-weight:400;color:var(--le)}.a-li small{font-size:13px}
+.a-sl{grid-column:2/4;height:5px;border-radius:0 4px 4px 0;background:var(--fu)}.a-sl i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--bar)}.a-raus{width:44px;height:40px;display:grid;place-items:center;color:var(--le)}
+.a-teile{display:grid;grid-template-columns:repeat(3,auto);gap:4px 12px;letter-spacing:-.01em;font-size:13px}.a-teile.vier{grid-template-columns:repeat(2,minmax(0,1fr))}.a-teile span{display:flex;align-items:center;gap:5px;white-space:nowrap}.a-teile i{width:11px;height:11px;border-radius:4px;box-shadow:0 0 0 .7px #8888;flex:none}.a-teile b{margin-left:auto}
+.a-saeulen{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;height:min(20dvh,170px);text-align:center;font-size:12px}.a-saeulen>div{display:flex;flex-direction:column;justify-content:flex-end;min-height:0}.a-saeulen .f{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;margin-top:2px}.a-saeulen i{display:block;background:var(--e,var(--bar));border-radius:4px 4px 0 0;flex:none}.a-saeulen .f i+i{border-radius:0}.a-saeulen span{color:var(--le);padding-top:4px;border-top:1px solid var(--li)}
+.a-marken{display:flex;flex-wrap:wrap;gap:6px}.a-marken button{background:var(--fu);border-radius:17px;min-height:34px;max-width:100%;padding:0 12px;font-size:14px;display:flex;align-items:center;gap:5px;transition:opacity .2s}.a-marken span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:350px){.a-k{padding-inline:8px}.a-saeulen{gap:3px;font-size:11px;letter-spacing:-.03em}.a-teile{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-height:700px){#dAus .innen{padding-block:8px}#dAus h2{font-size:20px}#a-in{gap:9px;padding-top:6px}.a-li>*{min-height:32px}.a-li.hoch>*{min-height:36px}#dAus .fuss :is(.rund,#a-holen){height:44px}#dAus .fuss .rund{width:44px}.a-w{padding:6px 10px}.a-pot{height:12.500dvh}.a-saeulen{height:16dvh}}
+@media (orientation:portrait) and (max-height:600px){#s-auswertung h1{font-size:26px}#s-auswertung .kopf{min-height:28px!important;margin-bottom:6px}#a-kacheln{grid-template-rows:minmax(0,1.62fr) minmax(0,1.3fr) minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,1.12fr)}.a-k{padding-block:5px;gap:2px;line-height:1.15}.a-zb{line-height:1}.a-gr{font-size:23px}.niedrig [data-k=top] .a-zl:nth-child(n+5){display:none}}
+/* iPhone quer: zu niedrig für alles auf einmal, dort rollt die Seite */
+@media (orientation:landscape) and (max-height:500px){#s-auswertung:not([hidden]){--u:6px;height:600px}.a-pot,.a-pot.klein{height:110px}.a-saeulen{height:100px}}
+@media (min-width:700px) and (min-height:600px){#dAus{margin:auto}}
+@media (orientation:landscape) and (min-width:900px) and (min-height:600px){main:has(#s-auswertung:not([hidden])){padding-inline:max(32px,env(safe-area-inset-left)) max(32px,env(safe-area-inset-right))}#s-auswertung .kopf{padding:0;margin-bottom:12px;min-height:48px}#a-kacheln{gap:12px;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));grid-template-areas:"topf topf ern ger" "topf topf top nie" "lange lange top nie" "tage zahl jahr jahr"}.a-k{padding-inline:15px}
+ [data-k=jahr] .a-in{flex-direction:row;gap:24px;align-items:stretch}[data-k=jahr] .a-in>div:first-child{align-self:center;display:grid;gap:8px}.a-breit{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));flex:1.6}}
 </style>
 </head>
 <body>
@@ -473,6 +517,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 <symbol id="i-kalender" viewBox="0 0 24 24"><rect x="3.800" y="5" width="16.400" height="15.200" rx="3.400"/><path d="M3.800 10h16.400M8.200 3v3.800M15.800 3v3.800"/><circle cx="15.600" cy="15.500" r="1.500" fill="currentColor" stroke="none"/></symbol>
 <symbol id="i-stern" viewBox="0 0 24 24"><path d="M11 4l1.900 5.600L18.500 11.500l-5.600 1.900L11 19l-1.900-5.600L3.500 11.500l5.600-1.900L11 4ZM18.500 3.500v4M16.500 5.500h4"/></symbol>
 <symbol id="i-karte" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.600"/><path d="M3 9.800h18M10.200 9.800V19M10.200 14.400H21"/></symbol>
+<symbol id="i-auswertung" viewBox="0 0 24 24"><path d="M5.500 19v-5M12 19V5M18.500 19V9.500" stroke-width="3.200"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
 <symbol id="i-vor" viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></symbol>
 <symbol id="i-ab" viewBox="0 0 24 24"><path d="M6 9.500l6 6 6-6"/></symbol>
@@ -520,6 +565,10 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   </div>
   <div id="kalTag"></div>
 </section>
+<section id="s-auswertung" hidden>
+  <div class="kopf"><h1>Auswertung</h1><small id="a-seit"></small></div>
+  <div id="a-kacheln"></div>
+</section>
 <section id="s-kochen" hidden>
   <div id="fragen" class="auswahl">
     <div class="kopf"><h1>Was koche ich?</h1></div>
@@ -564,7 +613,11 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
     <div class="menue" role="group" aria-label="Filter, Favoriten und Suche" inert><button class="perle" id="mFilter" data-tu="filter"></button><button class="perle" id="mFav" data-tab="favoriten" aria-label="Favoriten"><svg class="ic"><use href="#i-herz"/></svg></button></div>
     <button class="kreis" id="rezepteKnopf" data-tab="rezepte" aria-label="Rezepte" aria-expanded="false" aria-keyshortcuts="ArrowUp"><svg class="ic"><use href="#i-buch"/></svg><i class="eck" aria-hidden="true"><svg class="ic"><use href="#i-filter"/></svg></i><i class="eck herz" aria-hidden="true"><svg class="ic"><use href="#i-herz"/></svg></i></button>
   </div>
-  <button class="kreis" id="kalenderKnopf" data-tab="kalender" aria-label="Kalender"><svg class="ic"><use href="#i-kalender"/></svg></button>
+  <div class="raupe" id="rKalender">
+    <div class="haut" aria-hidden="true"><div class="hg"></div><svg class="hr"><path/></svg></div>
+    <div class="menue" role="group" aria-label="Kalender" inert><button class="perle" id="mAus" data-tab="auswertung" aria-label="Auswertung"><svg class="ic"><use href="#i-auswertung"/></svg></button></div>
+    <button class="kreis" id="kalenderKnopf" data-tab="kalender" aria-label="Kalender" aria-expanded="false" aria-keyshortcuts="ArrowUp"><svg class="ic"><use href="#i-kalender"/></svg><i class="eck" aria-hidden="true"><svg class="ic"><use href="#i-auswertung"/></svg></i></button>
+  </div>
   <button class="kreis" data-tab="kochen" aria-label="Was koche ich?"><svg class="ic"><use href="#i-stern"/></svg></button>
   <div class="raupe" id="rWagen">
     <div class="haut" aria-hidden="true"><div class="hg"></div><svg class="hr"><path/></svg></div>
@@ -609,6 +662,11 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <div class="chips" id="zWahl"></div>
 </div></dialog>
 
+<dialog id="dAus" class="kurz" aria-labelledby="a-titel"><div class="innen"><div class="griff"></div>
+  <h2 id="a-titel"></h2><div class="seg" id="a-seg" role="group" aria-label="Zeitraum" hidden></div><div class="rollt" id="a-in"></div>
+  <div class="fuss"><p id="a-text"></p><button id="a-holen" hidden>Rückgängig</button><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+</div></dialog>
+
 <dialog id="dTeil" aria-labelledby="tTeil"><div class="innen"><div class="griff"></div>
   <div class="bk"><span></span><b id="tTeil"></b><span></span></div>
   <p class="dazu" id="teilHinweis"></p>
@@ -628,7 +686,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Testversion 2.78</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Testversion 2.79</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
