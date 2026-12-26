@@ -1,4 +1,4 @@
-// Rezepte – Version 2.73
+// Rezepte – Version 2.74
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -446,7 +446,7 @@ function verteile(wo, passt, hoechstens) {
 }
 function filterHoehe() {
   const d = $('dFilter'); if (!d.open) return;
-  d.classList.remove('lang'); d.classList.toggle('lang', !verteile(d, () => d.scrollHeight <= d.clientHeight + 1, innerWidth >= 700 ? 2.4 : 1));
+  d.classList.remove('lang'); d.classList.toggle('lang', !verteile(d, () => d.firstElementChild.offsetHeight <= d.clientHeight, innerWidth >= 700 ? 2.4 : 1.6));
 }
 function fragenHoehe() {
   const f = $('fragen'); if (!f.offsetHeight) return;
@@ -504,12 +504,18 @@ function zeichneWahl(v, W, gang, mit, neu) {
     $(id + 'Vor').replaceChildren(...bekannt.filter(z => !W[art].some(x => glatt(x) === glatt(z))).map(z => el('button', { 'aria-label': `${art === 'vorrat' ? 'Hab ich' : art} ${z}`, disabled: gesperrt(W, art, z), klick: () => { W[art] = [...W[art], z]; neu(); } }, ikon('plus'), z)));
   }
 }
+// Was gerade gewählt ist, als Zeile unter der Überschrift
+function filterText() {
+  const l = [...Z.gang, ...filterMarken().map(m => m.textContent)];
+  return l.length ? l.join(' · ') : 'Alle Rezepte';
+}
 function zeichneFilter() {
   const hab = F.art === 'hab';
   zeichneWahl('f', F, Z.gang, hab ? 'vorrat' : 'mit', zeichne);
   $('fMit').setAttribute('aria-label', hab ? 'Diese Zutaten hast du da' : 'Mit diesen Zutaten');
   for (const [id, was] of [['fMitPlus', 'Zutat hinzufügen'], ['fMitLeer', 'alle Zutaten löschen'], ['fMitVor', 'Zutat auswählen']]) $(id).setAttribute('aria-label', `${hab ? 'Hab ich' : 'Mit'}: ${was}`);
   const n = auswahl().length;
+  $('fStand').firstChild.textContent = filterText();
   $('fWeg').disabled = !Z.gang.size && !filterZahl() && !hab;
   $('fLos').textContent = n ? `${anzahl(n)} anzeigen` : 'Kein Rezept passt';
   filterHoehe(); stelleWalze();
@@ -748,12 +754,12 @@ function zeichneVorschlag() {
   });
 }
 let vorschlagZurueck = null; // wohin Pfeil und Wischen führen
-// Die Knöpfe unten: bei den Fragen Los und Zurücksetzen, beim Vorschlag Alle anzeigen (bei 3 in 1 Einkaufen), Öffnen und Würfeln
+// Die Knöpfe unten: im Filter Anzeigen und Zurücksetzen, bei den Fragen Los und Zurücksetzen, beim Vorschlag Alle anzeigen (bei 3 in 1 Einkaufen), Öffnen und Würfeln
 let knoepfe = null;
 function zeichneFrei() {
-  const fragen = $('vorschlag').hidden, k = fragen ? null : knoepfe;
-  $('kFrei').hidden = Z.tab !== 'kochen' || !fragen && !k;
-  $('kLos').hidden = $('kWeg').hidden = !fragen; $('kAuf').hidden = $('kWurf').hidden = !k; $('kAlle').hidden = !k?.alle && !k?.kauf;
+  const filter = $('dFilter').open, fragen = !filter && $('vorschlag').hidden, k = filter || fragen ? null : knoepfe;
+  $('kFrei').hidden = !filter && (Z.tab !== 'kochen' || !fragen && !k);
+  $('fLos').hidden = $('fWeg').hidden = !filter; $('kLos').hidden = $('kWeg').hidden = !fragen; $('kAuf').hidden = $('kWurf').hidden = !k; $('kAlle').hidden = !k?.alle && !k?.kauf;
   if (!k) return;
   $('kAuf').textContent = k.text; $('kAuf').disabled = !k.tu;
   $('kWurf').disabled = !k.wurf; $('kWurf').setAttribute('aria-label', k.wurfText);
@@ -874,8 +880,8 @@ const hoch = () => 2 * ($('unten').clientHeight - 2); // Höhe des zweiten Kreis
 // Fenster, die über der Leiste enden: die Leiste bleibt sichtbar und bedienbar. fenster() ist das vorderste
 const FENSTER = ['dZutat', 'dFilter', 'dEinkauf'];
 const fenster = () => FENSTER.map($).find(d => d.open && !d.classList.contains('seite'));
-function oeffneFenster(d) { if (!d.open) d.show(); sperreSeite(); stupse(); }
-for (const id of FENSTER) $(id).addEventListener('close', () => { sperreSeite(); stupse(); });
+function oeffneFenster(d) { if (!d.open) d.show(); zeichneFrei(); sperreSeite(); stupse(); }
+for (const id of FENSTER) $(id).addEventListener('close', () => { zeichneFrei(); sperreSeite(); stupse(); });
 $('fensterGrund').addEventListener('click', () => { if (performance.now() > klickAus) fenster()?.close(); });
 const stufen = n => ({ filter: 3, wagen: 2, einst: 1 })[n], hochVon = n => hoch() / 2 * stufen(n); // Kreise über dem Knopf
 const inRezepten = () => Z.tab === 'rezepte' && !fenster() && ($('anzeige').hidden || $('anzeige').classList.contains('schliesst')) && !document.body.classList.contains('suchend') && !TAGE.rezept;
@@ -1015,7 +1021,7 @@ function tippRezepte() {
   const da = ['rezepte', 'favoriten'].includes(Z.tab) && $('anzeige').hidden && !suchtGerade() && (!fenster() || $('dFilter').open);
   if (menue === 'filter' || inRezepten() && filterZahl()) return alleRezepte();
   if (da) return oeffneRaupe('filter');
-  const war = ort; geheZu(war === 'favoriten' ? war : 'rezepte'); if (war === 'filter') oeffneFilter();
+  const war = ort; geheZu(war === 'favoriten' ? war : 'rezepte'); if (war === 'filter') oeffneFilter(true);
 }
 // Gewählte Filter lassen sich danach wie beim Zurücksetzen ein paar Sekunden lang zurückholen. Wer schon bei allen ist, klappt nur die Raupe ein
 function alleRezepte() {
@@ -1023,7 +1029,8 @@ function alleRezepte() {
   const gefiltert = filterZahl(); geheZu('rezepte'); schliesse?.();
   if (gefiltert) filterZuruecksetzen(true); else if (Z.gang.size) { Z.gang.clear(); zeichne(); }
 }
-function oeffneFilter() { ort = 'filter'; oeffneFenster($('dFilter')); zeichneFilter(); }
+// sofort: beim Wechsel aus einem anderen Bereich ohne Einblenden, sonst blitzt die Liste auf
+function oeffneFilter(sofort = false) { document.body.classList.toggle('sofort', sofort); ort = 'filter'; oeffneFenster($('dFilter')); zeichneFilter(); }
 function oeffneRaupe(welche) {
   if (suchtGerade()) sucheZu();
   if (welche !== 'filter' || !inRezepten() || !filterZahl()) menueOffen(welche); // mit Filtern steht sie schon
@@ -1235,7 +1242,7 @@ $('gWeg').addEventListener('click', () => filterZuruecksetzen(false));
 // Jedes Fenster lässt sich nach unten wegwischen. In einer Liste erst, wenn sie ganz oben steht
 for (const d of $$('dialog')) {
   let z = null;
-  const setze = y => { d.style.transform = y ? `translateY(${y}px)` : ''; const da = y ? Math.max(0, 1 - y / d.offsetHeight).toFixed(3) : 1; d.style.setProperty('--da', da); $('fensterGrund').style.setProperty('--da', d.id === 'dZutat' && $('dFilter').open ? 1 : da); };
+  const setze = y => { d.style.transform = y ? `translateY(${y}px)` : ''; const da = y ? Math.max(0, 1 - y / d.offsetHeight).toFixed(3) : 1; d.style.setProperty('--da', da); for (const x of d.id === 'dFilter' ? [$('filterGrund'), $('kFrei')] : [$('fensterGrund')]) x.style.setProperty('--da', da); };
   d.addEventListener('touchstart', e => {
     if (z?.endet || d.classList.contains('seite')) return;
     if (z?.zieht) setze(0);
@@ -1275,6 +1282,7 @@ $('dFilter').addEventListener('close', () => {
   if (ort === 'filter' && Z.tab === 'rezepte' && !$('dFilter').open) { ort = ''; stupse(); }
 });
 $('fWeg').addEventListener('click', allesWeg);
+$('fLos').addEventListener('click', () => $('dFilter').close());
 // Suche: Zutaten antippen oder Wörter mit der Eingabetaste sammeln, die Lupe übernimmt alles in den Filter (F.mit)
 // Ernährung und Gang werden mit erkannt und landen dort im Filter. Rechts andere Schreibweisen, die dasselbe meinen
 const SUCHARTEN = [
@@ -1805,6 +1813,8 @@ function zeigeEinkauf(rezepte, alsWagen) {
   korbFuer = rezepte; imWagen = alsWagen; korb = korbVon(rezepte); zeichneKorb(); $('einkaufRolle').scrollTop = hoehe;
   const leer = !rezepte.length, drin = !alsWagen && !leer && rezepte.every(imWagenIst);
   $('dEinkauf').classList.toggle('seite', alsWagen);
+  // Als Wagen stehen die Knöpfe an derselben Stelle wie bei „Was koche ich?“, sonst unten im Fenster
+  if (alsWagen !== ($('kWagen').parentNode === $('unten'))) alsWagen ? $('kFrei').after($('kWagen')) : $$('.innen', $('dEinkauf'))[0].append($('kWagen'));
   $('tEinkauf').textContent = alsWagen ? 'Einkaufswagen' : 'Einkaufen';
   $('wagenLeer').hidden = !alsWagen || leer; $('inWagen').hidden = alsWagen; $('anPon').hidden = leer;
   $('inWagen').setAttribute('aria-pressed', String(drin)); $('inWagen').setAttribute('aria-label', drin ? 'Aus dem Einkaufswagen nehmen' : 'In den Einkaufswagen'); $('inWagen').replaceChildren(ikon(drin ? 'korbok' : 'korbplus'));
