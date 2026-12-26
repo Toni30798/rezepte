@@ -54,7 +54,7 @@ const merke = (k, v) => { try { localStorage.setItem(`${NAME}.${k}`, JSON.string
 const erinnere = (k, sonst) => { try { return JSON.parse(localStorage.getItem(`${NAME}.${k}`)) ?? sonst; } catch { return sonst; } };
 const DB = dropbox({
   name: NAME, karten: { alle, sichern, loeschen, namen: () => speicher('readonly', s => s.getAllKeys()), eine: n => speicher('readonly', s => s.get(n)) },
-  lies: inhalt => lesePdf(inhalt), geaendert: (listen, karten) => uebernimm(listen, karten), zeige: () => zeichneDropbox(),
+  lies: inhalt => lesePdf(inhalt), geaendert: (listen, karten) => uebernimm(listen, karten), zeige: () => zeichneDropbox(), heim: () => starteDropbox(),
 });
 
 /* ---------- PDF lesen ---------- */
