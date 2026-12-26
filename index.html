@@ -375,10 +375,26 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 #tageBild{position:absolute;pointer-events:none;transition:transform .3s cubic-bezier(.2,.9,.3,1.1)}#tageBild.raster{grid-template-columns:100%}#tageBild .kachel{box-shadow:0 0 0 var(--schatten);transition:box-shadow .3s}.da>#tageBild .kachel{box-shadow:0 14px 40px var(--schatten)}
 #tageBild :is(.kz,.wz)::before{content:"";position:absolute;inset:0;border-radius:24px;background:var(--bg)}#tageBild .wz::before{border-radius:18px}
 .gehoben{opacity:0}
-#tageMenue{position:absolute;width:236px;padding:5px;border-radius:27px;opacity:0;transform:scale(.5);transition:opacity .16s,transform .3s cubic-bezier(.2,.9,.3,1.1)}.da>#tageMenue{opacity:1;transform:none}
-#tageMenue button{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;height:51px;padding:0 16px;border-radius:22px;font-size:17px;font-weight:500}#tageMenue small{color:var(--le);font-size:14px;font-weight:400}#tageMenue button:is(.drauf,:active){background:var(--fu)}
-#tageMenue button+button{margin-top:-1px}#tageMenue button+button::before{content:"";position:absolute;left:22px;right:22px;top:0;height:1px;background:var(--li)}
-@media (prefers-reduced-motion:reduce){#tageBild,#tageMenue{transition:opacity .16s!important}#tageMenue{transform:none}}
+:is(#tageMenue,#sortMenue){position:absolute;width:236px;padding:5px;border-radius:27px;opacity:0;transform:scale(.5);transition:opacity .16s,transform .3s cubic-bezier(.2,.9,.3,1.1)}.da>:is(#tageMenue,#sortMenue){opacity:1;transform:none}
+:is(#tageMenue,#sortMenue) button{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;height:51px;padding:0 16px;border-radius:22px;font-size:17px;font-weight:500}:is(#tageMenue,#sortMenue) small{color:var(--le);font-size:14px;font-weight:400}:is(#tageMenue,#sortMenue) button:is(.drauf,:active){background:var(--fu)}
+:is(#tageMenue,#sortMenue) button+button{margin-top:-1px}:is(#tageMenue,#sortMenue) button+button::before{content:"";position:absolute;left:22px;right:22px;top:0;height:1px;background:var(--li)}
+@media (prefers-reduced-motion:reduce){#tageBild,#tageMenue,#sortMenue{transition:opacity .16s!important}#tageMenue,#sortMenue{transform:none}}
+:is(#tageMenue,#sortMenue) .ic{width:19px;height:19px;stroke-width:2.6;color:var(--ak)}#tageMenue span{display:flex;align-items:center;gap:8px}#tageMenue [aria-pressed=true]{font-weight:600}
+/* Sortierung: Auswahlmenü unter dem Knopf */
+[data-sort]{display:flex;align-items:center;gap:4px;white-space:nowrap}[data-sort] .ic{width:16px;height:16px;stroke-width:2.6}
+.toast.tief{bottom:calc(var(--unten) + var(--h) + 10px)}
+#sort{position:fixed;inset:0;z-index:28}#sort:not(.da){pointer-events:none}#sortGrund{position:absolute;inset:0;touch-action:none}
+#sortMenue{width:300px;overflow-y:auto;overscroll-behavior:contain}#sortMenue button{height:47px;gap:6px}#sortMenue [aria-checked=true]{font-weight:600}#sortMenue [disabled]{color:var(--le);cursor:default;background:none}#sortMenue small{font-size:13px}#sortMenue button>*{white-space:nowrap}#sortMenue [disabled] span{opacity:.6}
+/* Kalender: Tage mit Gerichten zeigen deren Vorschaubilder, die Zahl steht dann klein in der Ecke */
+#kalBox{padding:12px 12px 14px;touch-action:pan-y}.kalKopf{display:flex;align-items:center;justify-content:space-between}.kalKopf b{font-size:18px;font-weight:600}
+.kalWoche,#kalTage{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:max(330px,min(100%,68vh));margin:0 auto}.kalWoche{margin:10px auto 6px;font-size:13px;color:var(--le);text-align:center}
+.kt{position:relative;aspect-ratio:1/1.08;border-radius:13px;display:grid;place-items:center;text-align:center;-webkit-user-select:none;user-select:none}.kt>i{font-style:normal;font-size:17px;font-weight:500;font-variant-numeric:tabular-nums}
+.kt.heute:not(.voll)>i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--akf);color:#fff;font-weight:600}
+.kb{position:absolute;inset:0;place-self:stretch;border-radius:13px;overflow:hidden;display:grid;grid-auto-rows:minmax(0,1fr);gap:2px}.kb .bild{--strich:1px;border-radius:0;height:100%;min-height:0;aspect-ratio:auto;grid-template-rows:100%;box-shadow:none}.kb .bild :is(.mix,img){height:100%;aspect-ratio:auto;object-fit:cover}.kb .bild.ohne svg{width:18px;height:18px}
+.kt.voll>i{position:absolute;place-self:start;left:3px;top:3px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:600;background:#ffffffd9;color:#1c1c1e}.kt.voll.heute>i{background:var(--akf);color:#fff}
+.kt.plan .kb{opacity:.5}.kt[aria-pressed=true]{box-shadow:0 0 0 2px var(--ak)}
+#kalTag{--d:0;display:grid;gap:8px}#kalTag .unter{margin-bottom:0}#kalTag .auf{display:grid;align-items:center;grid-template-columns:84px 1fr;padding:9px}#kalTag .bild{height:auto;aspect-ratio:196/138;grid-template-rows:100%}#kalTag .bild :is(.mix,img){height:100%}#kalTag .teil b{margin:0}#kalTag .zt{margin-top:4px}#kalTag .auf[disabled]{cursor:default}#kalTag .tausch{color:var(--le)}.kalLeer{color:var(--le);margin:0 4px}
+@media (orientation:landscape) and (min-width:900px) and (min-height:600px){#s-kalender:not([hidden]){display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);column-gap:24px;align-items:start}#s-kalender>.kopf{grid-column:1/-1}#kalBox{padding:18px 20px 20px}#kalTag .unter{margin-top:8px}#kalTag .tausch{position:absolute;top:50%;bottom:auto;right:9px;width:44px;margin:-22px 0 0}#kalTag .auf{padding-right:58px;gap:14px}}
 </style>
 </head>
 <body>
@@ -411,6 +427,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 <symbol id="i-karte" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.600"/><path d="M3 9.800h18M10.200 9.800V19M10.200 14.400H21"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
 <symbol id="i-vor" viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></symbol>
+<symbol id="i-ab" viewBox="0 0 24 24"><path d="M6 9.500l6 6 6-6"/></symbol>
 <symbol id="i-links" viewBox="0 0 24 24"><path d="M14.500 6l-6 6 6 6"/></symbol>
 <symbol id="i-rueck" viewBox="0 0 24 24"><path d="M9 4.500L4 9.500l5 5M4.500 9.500H14a5.250 5.250 0 0 1 0 10.500h-3.500"/></symbol>
 <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M14.500 5l-7 7 7 7"/></symbol>
@@ -443,6 +460,15 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <div class="unter"><b id="z-favoriten" role="status"></b><button data-sort></button></div>
   <div class="raster" id="l-favoriten"></div>
 </section>
+<section id="s-kalender" hidden>
+  <div class="kopf"><h1>Kalender</h1><button class="fbtn" id="kalHeute">Heute</button></div>
+  <div class="box" id="kalBox">
+    <div class="kalKopf"><button class="rund" id="kalVor" aria-label="Monat davor"><svg class="ic"><use href="#i-links"/></svg></button><b id="kalMonat" role="status"></b><button class="rund" id="kalNach" aria-label="Nächster Monat"><svg class="ic"><use href="#i-vor"/></svg></button></div>
+    <div class="kalWoche" aria-hidden="true"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+    <div id="kalTage" role="group" aria-label="Tage"></div>
+  </div>
+  <div id="kalTag"></div>
+</section>
 <section id="s-kochen" hidden>
   <div id="fragen" class="auswahl">
     <div class="kopf"><h1>Was koche ich?</h1></div>
@@ -474,6 +500,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 <div class="grund" id="filterGrund"></div>
 <div id="fensterGrund"></div>
 <div id="tage" hidden role="dialog" aria-modal="true"><div id="tageGrund"></div><div id="tageBild" aria-hidden="true" inert></div><div id="tageMenue" class="glas"></div></div>
+<div id="sort" hidden><div id="sortGrund"></div><div id="sortMenue" class="glas" role="menu" aria-label="Sortierung"></div></div>
 <div class="schleier" id="schleier"></div>
 <div class="unten" id="unten">
   <div id="sockel" aria-hidden="true"><div class="hs"><svg><path/></svg></div><div class="hg"></div><svg class="hr"><path/></svg></div>
@@ -486,7 +513,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
     <div class="menue" role="group" aria-label="Filter, Favoriten und Suche" inert><button class="perle" id="mFilter" data-tu="filter"></button><button class="perle" id="mFav" data-tab="favoriten" aria-label="Favoriten"><svg class="ic"><use href="#i-herz"/></svg></button></div>
     <button class="kreis" id="rezepteKnopf" data-tab="rezepte" aria-label="Rezepte" aria-expanded="false" aria-keyshortcuts="ArrowUp"><svg class="ic"><use href="#i-buch"/></svg><i class="eck" aria-hidden="true"><svg class="ic"><use href="#i-filter"/></svg></i><i class="eck herz" aria-hidden="true"><svg class="ic"><use href="#i-herz"/></svg></i></button>
   </div>
-  <button class="kreis" id="kalenderKnopf" aria-label="Kalender, noch ohne Funktion"><svg class="ic"><use href="#i-kalender"/></svg></button>
+  <button class="kreis" id="kalenderKnopf" data-tab="kalender" aria-label="Kalender"><svg class="ic"><use href="#i-kalender"/></svg></button>
   <button class="kreis" data-tab="kochen" aria-label="Was koche ich?"><svg class="ic"><use href="#i-stern"/></svg></button>
   <div class="raupe" id="rWagen">
     <div class="haut" aria-hidden="true"><div class="hg"></div><svg class="hr"><path/></svg></div>
@@ -549,7 +576,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.75</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.76</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
@@ -559,7 +586,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
-  <div class="leiste"><button class="rund" id="zurueck" aria-label="Zurück"><svg class="ic"><use href="#i-zurueck"/></svg></button><b id="titel"></b><span class="rechts"><button class="rund" id="korb" aria-label="Einkaufen"><svg class="ic"><use href="#i-korb"/></svg></button><button class="fbtn" id="zoom">Größer</button></span></div>
+  <div class="leiste"><button class="rund" id="zurueck" aria-label="Zurück"><svg class="ic"><use href="#i-zurueck"/></svg></button><b id="titel"></b><span class="rechts"><button class="rund" id="koche" aria-label="Das koche ich: in den Kalender eintragen"><svg class="ic"><use href="#i-kalender"/></svg></button><button class="rund" id="korb" aria-label="Einkaufen"><svg class="ic"><use href="#i-korb"/></svg></button><button class="fbtn" id="zoom">Größer</button></span></div>
   <div class="blatt" id="blatt"><div id="seiten"></div></div>
 </div>
 <noscript>Diese Seite braucht JavaScript. Öffne sie über ihre Internetadresse in Safari, nicht aus der Dateien-App.</noscript>
