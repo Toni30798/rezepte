@@ -1,10 +1,11 @@
-// Rezepte – Version 2.80
+// Rezepte – Version 2.81
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
 import { dropbox } from './dropbox.js';
 import { uhren } from './zeit.js';
 import { auswertung } from './auswertung.js';
+import { hilfe } from './hilfe.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
 
 const $ = id => document.getElementById(id);
@@ -897,15 +898,15 @@ addEventListener('pointerdown', () => document.documentElement.classList.remove(
 // filter: „Rezepte“ zeigt Filter, Favoriten und Suche. Ist etwas gefiltert, bleibt sie stehen und ihre Pille geht am Filterknopf zur Seite über und schließt die Tags ein
 // kalender: der Kalender zeigt die Auswertung
 // wagen: der Einkaufswagen zeigt Leeren und An Pon senden
-// einst: die Einstellungen zeigen „Ordner neu einlesen“
+// einst: die Einstellungen zeigen die Hilfe
 // kopf: Höhe des obersten Kreises über dem Knopf, tempo ist die Geschwindigkeit
 // ROHR: Länge dieses Ausläufers ab Mitte Filterknopf, WEG: Abstand des Knopfs „Zurücksetzen“ davon
-const RAUPEN = { filter: { huelle: $('rFilter'), perlen: ['mFilter', 'mFav'], kopf: 0, tempo: 0 }, kalender: { huelle: $('rKalender'), perlen: ['mAus'], kopf: 0, tempo: 0 }, wagen: { huelle: $('rWagen'), perlen: ['mLeer', 'mPon'], kopf: 0, tempo: 0 }, einst: { huelle: $('rEinst'), perlen: ['mOrdner'], kopf: 0, tempo: 0 } };
+const RAUPEN = { filter: { huelle: $('rFilter'), perlen: ['mFilter', 'mFav'], kopf: 0, tempo: 0 }, kalender: { huelle: $('rKalender'), perlen: ['mAus'], kopf: 0, tempo: 0 }, wagen: { huelle: $('rWagen'), perlen: ['mLeer', 'mPon'], kopf: 0, tempo: 0 }, einst: { huelle: $('rEinst'), perlen: ['mHilfe'], kopf: 0, tempo: 0 } };
 const ROHR = { lang: 0, tempo: 0 }, WEG = { lang: 0, tempo: 0 }, LAUF = { an: false, zeit: 0 };
 let menue = null; // welche Raupe gerade zur Auswahl offen ist
 let ort = ''; // wo man bei „Rezepte“ zuletzt war: 'favoriten', 'filter' (das Fenster) oder '' für die Liste. Bleibt beim Wechsel in andere Bereiche
-const NEBEN = { kalender: 'auswertung' }; // zweite Ansicht eines Bereichs, erreichbar über seine Raupe
-const zuletzt = { kalender: 'kalender' }; // welche der beiden zuletzt offen war. Bleibt wie ort beim Wechsel in andere Bereiche
+const NEBEN = { kalender: 'auswertung', einst: 'hilfe' }; // zweite Ansicht eines Bereichs, erreichbar über seine Raupe
+const zuletzt = { kalender: 'kalender', einst: 'einst' }; // welche der beiden zuletzt offen war. Bleibt wie ort beim Wechsel in andere Bereiche
 const KEHLE = 14;
 const hoch = () => 2 * ($('unten').clientHeight - 2); // Höhe des zweiten Kreises über dem Knopf, wenn offen
 // Fenster, die über der Leiste enden: die Leiste bleibt sichtbar und bedienbar. fenster() ist das vorderste
@@ -1022,7 +1023,9 @@ function stupse() {
   // Kleines Herz oder Filterzeichen am Knopf „Rezepte“. In der gefilterten Liste steht die Raupe offen, dort braucht es keins
   const zeichen = ort || (filterZahl() && !inRezepten() ? 'filter' : '');
   $('rFilter').dataset.ort = zeichen; $('rezepteKnopf').setAttribute('aria-label', { favoriten: 'Rezepte, Favoriten', filter: 'Rezepte, Filter' }[zeichen] || 'Rezepte');
-  const aus = zuletzt.kalender === 'auswertung'; $('rKalender').dataset.ort = aus ? 'auswertung' : ''; $('kalenderKnopf').setAttribute('aria-label', aus ? 'Kalender, Auswertung' : 'Kalender');
+  for (const [b, huelle, knopf, name, zusatz] of [['kalender', 'rKalender', 'kalenderKnopf', 'Kalender', 'Auswertung'], ['einst', 'rEinst', 'einstKnopf', 'Einstellungen', 'Hilfe']]) {
+    const da = zuletzt[b] !== b; $(huelle).dataset.ort = da ? NEBEN[b] : ''; $(knopf).setAttribute('aria-label', da ? `${name}, ${zusatz}` : name);
+  }
   $('suchleiste').inert = !raupeAuf('filter') && !document.body.classList.contains('suchend');
   if (!LAUF.an) { LAUF.an = true; LAUF.zeit = performance.now(); requestAnimationFrame(bewegeRaupen); }
 }
@@ -1057,7 +1060,7 @@ function tippRezepte() {
   if (da) return oeffneRaupe('filter');
   const war = ort; geheZu(war === 'favoriten' ? war : 'rezepte'); if (war === 'filter') oeffneFilter(true);
 }
-// Genauso der Kalender: Der Knopf führt zur zuletzt offenen Ansicht zurück. Ist man schon da, öffnet er die Raupe. Nochmal antippen führt zur ersten Ansicht
+// Genauso Kalender und Einstellungen: Der Knopf führt zur zuletzt offenen Ansicht zurück. Ist man schon da, öffnet er die Raupe. Nochmal antippen führt zur ersten Ansicht
 function tippBereich(welche) {
   if (menue === welche) return Z.tab === welche && $('anzeige').hidden ? menueOffen(null) : geheZu(welche);
   Z.tab === zuletzt[welche] && $('anzeige').hidden && !fenster() && !suchtGerade() ? oeffneRaupe(welche) : geheZu(zuletzt[welche]);
@@ -1278,8 +1281,8 @@ function geheZu(neu) {
   for (const b in NEBEN) if (neu === b || neu === NEBEN[b]) zuletzt[b] = neu;
   // Offene Fenster zuerst schließen
   for (let d; (d = fenster());) d.close();
-  // Nochmal auf den Einkaufswagen oder die Einstellungen (für „Rezepte“ und den Kalender siehe tippRezepte und tippBereich): die Raupe zeigen oder wieder einklappen
-  if (['wagen', 'einst'].includes(neu) && (menue === neu || Z.tab === neu && $('anzeige').hidden)) return menueOffen(menue ? null : neu);
+  // Nochmal auf den Einkaufswagen (für die anderen siehe tippRezepte und tippBereich): die Raupe zeigen oder wieder einklappen
+  if (neu === 'wagen' && (menue === neu || Z.tab === neu && $('anzeige').hidden)) return menueOffen(menue ? null : neu);
   menueOffen(null); sucheZu(); $('dbToast').hidden = true;
   if (!$('anzeige').hidden) {
     schliesse?.();
@@ -1289,10 +1292,11 @@ function geheZu(neu) {
   // Bleibt der Bereich derselbe, rührt sich im Hintergrund nichts
   if (Z.tab === neu) { if (neu === 'kochen' && !$('vorschlag').hidden) { zuFragen(); zeichne(); scrollTo(0, 0); } return; }
   STAND[Z.tab] = scrollY; Z.tab = neu; geleert = {};
-  for (const id of ['dEinkauf', 'dEinlesen']) if ($(id).open) $(id).close();
+  for (const id of ['dEinkauf', 'dEinlesen', 'dHilfe']) if ($(id).open) $(id).close();
   zeichne();
   if (neu === 'wagen') zeigeEinkauf(wagen(), true);
   if (neu === 'einst') { melde(''); zaehle(0, 0); $('dEinlesen').show(); }
+  if (neu === 'hilfe') $('dHilfe').show();
   scrollTo(0, STAND[neu] || 0);
 }
 for (const b of $$('[data-tab]:not(#rezepteKnopf,#kalenderKnopf,#wagenKnopf,#einstKnopf)')) b.addEventListener('click', () => geheZu(b.dataset.tab));
@@ -1522,8 +1526,6 @@ async function einlesen(dateien, ordner) {
   const t = (gut ? 'Fertig.' : 'Nichts eingelesen.') + (fort.length ? ` ${anzahl(fort.length)} entfernt.` : '');
   schlecht.length ? melde(`${t} Nicht lesbar: ${schlecht.join(', ')}`, true) : melde(t);
 }
-// „Ordner neu einlesen“ aus der Raupe öffnet direkt die Ordnerauswahl. Der Fortschritt steht dann in den Einstellungen
-$('mOrdner').addEventListener('click', () => { menueOffen(null); $('ordner').click(); });
 for (const id of ['ordner', 'dateien']) $(id).addEventListener('change', async e => {
   const f = [...e.target.files]; if (f.length && Z.tab !== 'einst') geheZu('einst');
   liest = true;
@@ -2581,17 +2583,22 @@ for (const art of ['touchend', 'touchcancel']) document.addEventListener(art, as
   setTimeout(() => { ziehe = null; zugWeg(); }, 700);
 }, { passive: true });
 
+/* ---------- Rundgang und Hilfe ---------- */
+const RUNDGANG = hilfe({ el, ikon, geheZu, menueOffen, merke, erinnere, balken: () => Z.balken, zeige: r => zeige(r), schliesseRezept: () => { schliesse?.(); if (!$('anzeige').hidden) zurueck(false); },
+  // am liebsten das erste, das gerade in der Liste steht
+  rezept: () => auswahl()[0] || R[0] });
+
 /* ---------- Start ---------- */
 const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const alsApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 for (const h of $$('[data-installieren]')) h.hidden = !iPhone || alsApp;
 
-lade().then(ergaenze).then(starteDropbox).catch(e => { console.error(e); zeichne(); melde('Der Speicher auf diesem Gerät ist nicht verfügbar.', true); });
+lade().then(ergaenze).then(starteDropbox).then(() => { if (!iPhone || alsApp) RUNDGANG.erstesMal(); }).catch(e => { console.error(e); zeichne(); melde('Der Speicher auf diesem Gerät ist nicht verfügbar.', true); });
 
 if ('serviceWorker' in navigator && isSecureContext) {
   const hatteAlte = !!navigator.serviceWorker.controller;
   // Die neue Version meldet sich über die ganze Seite. Nicht beim Kochen, Suchen, Filtern oder Einlesen: dann wartet sie, bis das vorbei ist
-  const stoert = () => liest || DB.laeuft() || UHREN.timer() || !$('anzeige').hidden || suchtGerade() || !!menue || !!TAGE.rezept || !!$$('dialog[open]:not(.seite)').length;
+  const stoert = () => liest || DB.laeuft() || RUNDGANG.laeuft() || UHREN.timer() || !$('anzeige').hidden || suchtGerade() || !!menue || !!TAGE.rezept || !!$$('dialog[open]:not(.seite)').length;
   let uhr = 0;
   const zeigeNeu = async () => {
     if (document.hidden || stoert() || !$('neu').hidden) return;
