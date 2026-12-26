@@ -1,4 +1,4 @@
-// Rezepte – Version 2.71
+// Rezepte – Version 2.73
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -397,7 +397,6 @@ function zeichne() {
     b.setAttribute('aria-label', n ? `Filter, ${n} aktiv` : 'Filter');
     b.replaceChildren(ikon('filter'));
   }
-  $('mFav').setAttribute('aria-label', Z.tab === 'favoriten' ? 'Favoriten ausschalten, alle Rezepte zeigen' : 'Favoriten');
   zeichneWagenKnopf(); zeichneFrei();
   if (RUECK.stand && (n || Z.tab !== 'rezepte')) RUECK.stand = null;
   // Ohne Filter bleiben die letzten Tags stehen, bis sie hinter dem Filterknopf verschwunden sind
@@ -424,7 +423,7 @@ const filterWeg = () => { F.ern.clear(); F.protein.clear(); F.zub.clear(); F.von
 const RUECK = { stand: null, phase: '', uhr: 0, holt: false };
 function entferneFilter(weg) {
   if (!filterZahl()) return;
-  const stand = { gang: new Set(Z.gang), f: { ...F, ern: new Set(F.ern), zub: new Set(F.zub), mit: [...F.mit], ohne: [...F.ohne] } };
+  const stand = { gang: new Set(Z.gang), f: { ...F, ern: new Set(F.ern), protein: new Set(F.protein), zub: new Set(F.zub), mit: [...F.mit], ohne: [...F.ohne] } };
   clearTimeout(RUECK.uhr); RUECK.holt = false; weg(); zeichne();
   if (!filterZahl()) { RUECK.stand = stand; RUECK.phase = 'weg'; stupse(); }
 }
@@ -869,6 +868,7 @@ addEventListener('pointerdown', () => document.documentElement.classList.remove(
 const RAUPEN = { filter: { huelle: $('rFilter'), perlen: ['mFilter', 'mFav'], kopf: 0, tempo: 0 }, wagen: { huelle: $('rWagen'), perlen: ['mLeer', 'mPon'], kopf: 0, tempo: 0 }, einst: { huelle: $('rEinst'), perlen: ['mOrdner'], kopf: 0, tempo: 0 } };
 const ROHR = { lang: 0, tempo: 0 }, WEG = { lang: 0, tempo: 0 }, LAUF = { an: false, zeit: 0 };
 let menue = null; // welche Raupe gerade zur Auswahl offen ist
+let ort = ''; // wo man bei „Rezepte“ zuletzt war: 'favoriten', 'filter' (das Fenster) oder '' für die Liste. Bleibt beim Wechsel in andere Bereiche
 const KEHLE = 14;
 const hoch = () => 2 * ($('unten').clientHeight - 2); // Höhe des zweiten Kreises über dem Knopf, wenn offen
 // Fenster, die über der Leiste enden: die Leiste bleibt sichtbar und bedienbar. fenster() ist das vorderste
@@ -916,7 +916,7 @@ function stelleRaupen() {
     g.style.visibility = da && knapp ? 'visible' : 'hidden'; g.style.transform = y; g.style.clipPath = `inset(0 ${rest}px 0 0)`;
     g.firstElementChild.style.transform = `translateX(${(-rest).toFixed(2)}px)`;
   }
-  $('mFilter').classList.toggle('an', !RUECK.holt && filterZahl() > 0 || !pfeil && knapp);
+  $('mFilter').classList.toggle('an', ort === 'filter' || !RUECK.holt && filterZahl() > 0 || !pfeil && knapp);
   $('gWeg').style.transform = `translate(${WEG.lang.toFixed(2)}px,${beimFilter}px)`;
   // Kommt er dem Ausläufer oder dem Filterknopf ganz nah, blendet er aus statt darüber zu liegen
   const sicht = Math.min(1, Math.max(0, (WEG.lang - Math.max(ROHR.lang, H / 2) - 12) / 16)); $('gWeg').style.opacity = sicht.toFixed(3); $('gWeg').style.visibility = sicht ? 'visible' : 'hidden';
@@ -980,6 +980,9 @@ function bewegeRaupen(jetzt) {
 // Nach jeder Änderung: prüfen, was offen sein soll, und die Bewegung anstoßen
 function stupse() {
   for (const n in RAUPEN) { const { huelle } = RAUPEN[n], auf = raupeAuf(n); huelle.classList.toggle('auf', auf); huelle.classList.toggle('aktiv', menue === n); $$('.menue', huelle)[0].inert = !auf; $$('.kreis', huelle)[0].setAttribute('aria-expanded', String(auf)); }
+  // Kleines Herz oder Filterzeichen am Knopf „Rezepte“. In der gefilterten Liste steht die Raupe offen, dort braucht es keins
+  const zeichen = ort || (filterZahl() && !inRezepten() ? 'filter' : '');
+  $('rFilter').dataset.ort = zeichen; $('rezepteKnopf').setAttribute('aria-label', { favoriten: 'Rezepte, Favoriten', filter: 'Rezepte, Filter' }[zeichen] || 'Rezepte');
   $('suchleiste').inert = !raupeAuf('filter') && !document.body.classList.contains('suchend');
   if (!LAUF.an) { LAUF.an = true; LAUF.zeit = performance.now(); requestAnimationFrame(bewegeRaupen); }
 }
@@ -1006,13 +1009,21 @@ function zuRezepten() {
   if (inRezepten()) return;
   geheZu('rezepte'); schliesse?.(); $('suchleiste').inert = false; // sonst nimmt das Suchfeld keine Eingabe an
 }
-// Filter und Favoriten gehören zu „Rezepte“: Der Knopf öffnet dort nur die Raupe, Filterfenster oder Favoriten bleiben darunter stehen.
-// Aus den Favoriten führt das Herz in der Raupe zurück zu allen Rezepten. Ist ein Rezept offen, schließt der Knopf es zuerst
+// Filter und Favoriten gehören zu „Rezepte“ (ort merkt sich, wo man dort war). Der Knopf führt aus den anderen Bereichen dorthin zurück.
+// Ist man schon da, öffnet er die Raupe. Nochmal antippen führt zu allen Rezepten
 function tippRezepte() {
-  const daheim = ['rezepte', 'favoriten'].includes(Z.tab), frei = $('anzeige').hidden && !suchtGerade() && (!fenster() || $('dFilter').open);
-  if (!daheim || !frei) return geheZu(daheim ? Z.tab : 'rezepte');
-  menue ? menueOffen(null) : oeffneRaupe('filter');
+  const da = ['rezepte', 'favoriten'].includes(Z.tab) && $('anzeige').hidden && !suchtGerade() && (!fenster() || $('dFilter').open);
+  if (menue === 'filter' || inRezepten() && filterZahl()) return alleRezepte();
+  if (da) return oeffneRaupe('filter');
+  const war = ort; geheZu(war === 'favoriten' ? war : 'rezepte'); if (war === 'filter') oeffneFilter();
 }
+// Gewählte Filter lassen sich danach wie beim Zurücksetzen ein paar Sekunden lang zurückholen. Wer schon bei allen ist, klappt nur die Raupe ein
+function alleRezepte() {
+  if (inRezepten() && !filterZahl()) return menueOffen(null);
+  const gefiltert = filterZahl(); geheZu('rezepte'); schliesse?.();
+  if (gefiltert) filterZuruecksetzen(true); else if (Z.gang.size) { Z.gang.clear(); zeichne(); }
+}
+function oeffneFilter() { ort = 'filter'; oeffneFenster($('dFilter')); zeichneFilter(); }
 function oeffneRaupe(welche) {
   if (suchtGerade()) sucheZu();
   if (welche !== 'filter' || !inRezepten() || !filterZahl()) menueOffen(welche); // mit Filtern steht sie schon
@@ -1161,6 +1172,7 @@ const STAND = {}; // so weit war jeder Bereich gerollt
 // Die Leiste ist immer da: sie führt aus dem Rezept, der Suche und jeder Seite direkt in den gewählten Bereich
 function geheZu(neu) {
   schliesseTage();
+  if (neu === 'favoriten') ort = neu; else if (neu === 'rezepte') ort = '';
   // Offene Fenster zuerst schließen
   for (let d; (d = fenster());) d.close();
   // Nochmal auf den Einkaufswagen oder die Einstellungen (für „Rezepte“ siehe tippRezepte): die Raupe zeigen oder wieder einklappen
@@ -1180,11 +1192,11 @@ function geheZu(neu) {
   if (neu === 'einst') { melde(''); zaehle(0, 0); $('dEinlesen').show(); }
   scrollTo(0, STAND[neu] || 0);
 }
-for (const b of $$('[data-tab]:not(#rezepteKnopf,#wagenKnopf,#einstKnopf)')) b.addEventListener('click', () => geheZu(b === $('mFav') && Z.tab === 'favoriten' ? 'rezepte' : b.dataset.tab)); // das Herz schaltet die Favoriten an und wieder aus
+for (const b of $$('[data-tab]:not(#rezepteKnopf,#wagenKnopf,#einstKnopf)')) b.addEventListener('click', () => geheZu(b.dataset.tab));
 stelleRaupen();
 for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => {
   if ($('dFilter').open) { if ($('dZutat').open) $('dZutat').close(); return menueOffen(null); } // steht schon darunter
-  zuRezepten(); menueOffen(null); oeffneFenster($('dFilter')); zeichneFilter();
+  zuRezepten(); menueOffen(null); oeffneFilter();
 });
 for (const b of $$('[data-ansicht]')) b.addEventListener('click', () => { Z.balken = !Z.balken; merke('balken', Z.balken); zeichne(); });
 for (const b of $$('[data-sort]')) b.addEventListener('click', () => { const l = sortArten(); Z.sort = l[(l.indexOf(Z.sort) + 1) % l.length]; zeichne(); });
@@ -1257,7 +1269,11 @@ for (const d of $$('dialog')) {
   };
   d.addEventListener('touchend', ende); d.addEventListener('touchcancel', ende);
 }
-$('dFilter').addEventListener('close', () => { geleert = {}; });
+$('dFilter').addEventListener('close', () => {
+  geleert = {};
+  // von Hand geschlossen: die Liste ist jetzt der Ort. Beim Wechsel in einen anderen Bereich bleibt der Filter gemerkt
+  if (ort === 'filter' && Z.tab === 'rezepte' && !$('dFilter').open) { ort = ''; stupse(); }
+});
 $('fWeg').addEventListener('click', allesWeg);
 // Suche: Zutaten antippen oder Wörter mit der Eingabetaste sammeln, die Lupe übernimmt alles in den Filter (F.mit)
 // Ernährung und Gang werden mit erkannt und landen dort im Filter. Rechts andere Schreibweisen, die dasselbe meinen
