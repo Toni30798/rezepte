@@ -500,6 +500,9 @@ main:has(#s-auswertung:not([hidden])){padding-inline:max(12px,env(safe-area-inse
 .birne{color:var(--ak)}.birne .ic{width:23px;height:23px;stroke-width:1.9}.auswahl .birne{width:calc(32px + var(--d)*12px);height:calc(32px + var(--d)*12px);max-width:44px;max-height:44px}.seite .bk .rund{justify-self:auto}#s-auswertung .birne{width:min(44px,calc(7*var(--u)));height:min(44px,calc(7*var(--u)))}
 .ordnung{display:flex;align-items:center;gap:6px}.unter [data-ansicht]{width:40px;height:40px;margin-right:-9px;padding:0;display:grid;place-items:center}.unter [data-ansicht] .ic{width:23px;height:23px}
 #zoom .ic{width:24px;height:24px;transition:transform .3s}#zoom.klein .ic{transform:rotate(180deg)}
+/* Farben der Vorschaubilder erklärt */
+.lg{display:flex;flex-wrap:wrap;gap:2px 11px;margin-top:9px;font-size:14px;line-height:1.4}.lg-t{flex:1 0 100%;font-size:15px}.lg-t strong{font-weight:650}.lg-f{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.lg-f i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 .7px #8889}
+.lg-box{padding:4px 14px 15px}.lg-box .bild{width:min(100%,250px);margin:2px auto 12px}.lg-box p{color:var(--le);font-size:15px;line-height:1.35;margin-top:10px}
 /* Rundgang: alles außer der erklärten Stelle wird dunkler. Die Form der hellen Stelle setzt hilfe.js */
 #rundgang{position:fixed;inset:0;z-index:50;touch-action:none;-webkit-user-select:none;user-select:none;opacity:0;transition:opacity .3s}#rundgang.da{opacity:1}
 #rgDunkel{position:absolute;inset:0;background:linear-gradient(transparent var(--oben),#14141885 calc(var(--oben) + 90px))}

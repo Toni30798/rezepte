@@ -57,10 +57,22 @@ const HILFE = [
     ['tausch', 'Blättern', 'Wische zur Seite oder tippe auf die Pfeile.'],
     ['auswertung', 'Auswertung', 'Zeigt, was du oft und was du lange nicht gekocht hast. Tippe auf ein Feld, um mehr zu sehen.'],
   ]],
+  ['So liest du die Bilder', 'kacheln', 'bilder'],
   ['Zeichen auf den Rezepten', 'vegan', [
     ['vegan', 'Vegan', 'Grünes Blatt.', 'e1'], ['vegan', 'Vegetarisch', 'Gelbes Blatt.', 'e2'], ['fleisch', 'Fleisch', 'Rotbraune Keule.', 'e3'], ['fisch', 'Fisch', 'Blauer Fisch.', 'e4'],
     ['protein', 'Protein', 'Ein Arm: mehr als 30 % Protein. Zwei Arme: mehr als 40 %.', 'e5'],
     ['neustart', '45 min (75)', 'So lange arbeitest du, in Klammern die gesamte Zeit.'],
+  ]],
+  ['So denkt die App mit', 'birne', [
+    ['wurf', 'Würfeln', 'Was du lange nicht gekocht hast, kommt eher dran. Nie Gekochtes hat die besten Chancen. Ein bisschen Zufall bleibt.'],
+    ['plus', 'Hab ich', 'Zuerst kommen Rezepte, für die am wenigsten fehlt. Salz, Pfeffer, Öl und Wasser zählen nicht mit.'],
+    ['proteinquelle', '3 in 1', 'Die App erkennt am Namen, was Kohlenhydrate, Beilage oder Proteinquelle ist. Fehlt ein Teil, kannst du selbst ein Rezept zuordnen.'],
+    ['korb', 'Packungen', 'Beim Einkaufen werden aus Rezeptmengen übliche Packungen, zum Beispiel aus 300 g Butter zwei. Gleiche Zutaten werden zusammengezählt.'],
+    ['haus', 'Schon einsortiert', 'Salz, Pfeffer, Öl und alles ohne Menge steht von selbst bei „Meist im Haus“.'],
+    ['such', 'Zutaten finden', 'Die Suche nach „Käse“ findet auch Schafskäse, die nach „Pilze“ auch Champignons.'],
+    ['kalender', 'Geplantes', 'Zählt in der Auswertung erst, wenn der Tag da ist. Gelöschte Rezepte zählen weiter mit.'],
+    ['karte', 'Bildschirm bleibt an', 'Solange ein Rezept offen ist, geht er nicht aus. Nach zwei Stunden ohne Berührung schon.'],
+    ['neustart', 'Abgleich', 'Mit Dropbox holt sich die App Neues von selbst, beim Öffnen und danach alle paar Minuten.'],
   ]],
   ['Häufige Fragen', 'such', [
     ['ordnerneu', 'Wie kommen neue Rezepte in die App?', 'Lege die Rezeptkarte als PDF in deinen Dropbox-Ordner „Rezepte“ oder wähle sie in den Einstellungen aus.'],
@@ -71,12 +83,19 @@ const HILFE = [
   ]],
 ];
 
-export function hilfe({ el, ikon, geheZu, menueOffen, rezept, balken, zeige, schliesseRezept, merke, erinnere }) {
+export function hilfe({ el, ikon, FARBEN, bildVon, geheZu, menueOffen, rezept, balken, zeige, schliesseRezept, merke, erinnere }) {
   /* ---------- Hilfe ---------- */
   const zeichen = (name, farbe) => { const i = el('span', { class: 'h-i' + (name === 'pon' ? ' bunt' : '') + (['vegan', 'fleisch', 'fisch', 'protein', 'proteinquelle'].includes(name) ? ' voll' : '') }, ikon(name)); if (farbe) i.style.color = `var(--${farbe})`; return i; };
+  // Aufbau der Vorschaubilder: was wo steht, dahinter die Farben
+  const BILDER = [['Oben', 'die Nährwerte', FARBEN.oben, ['Protein', 'Kohlenhydrate', 'Fett']], ['Unten', 'die Zutaten', FARBEN.unten, ['Pflanzlich', 'Beilage', 'Milch und Ei', 'Fleisch und Fisch']], ['Rechts', 'das Gerät', Object.values(FARBEN.geraet), Object.keys(FARBEN.geraet)]];
+  const legende = () => BILDER.map(([wo, was, farben, namen]) => el('span', { class: 'lg' }, el('span', { class: 'lg-t' }, el('strong', { text: wo }), ' ' + was), ...namen.map((n, i) => { const punkt = el('i'); punkt.style.background = farben[i]; return el('span', { class: 'lg-f' }, punkt, n); })));
+  const bilderHilfe = () => [el('div', { class: 'lg-box' }, bildVon({ anteile: { oben: [.3, .42, .28], unten: [.4, .22, .16, .22] }, zub: ['Ofen'] }), ...legende(),
+    el('p', { text: 'Je breiter eine Farbe ist, desto mehr steckt davon im Gericht. Oben geht es nach Kalorien, unten nach Gewicht.' }),
+    el('p', { text: 'Fehlt der rechte Teil, brauchst du keins dieser Geräte. Bei mehreren Geräten teilen sie sich den Platz.' }),
+    el('p', { text: 'Stehen die Nährwerte nicht auf der Karte, schätzt die App sie aus Zutaten und Mengen.' }))];
   function zeichneHilfe() {
     const teile = HILFE.map(([titel, bild, zeilen], n) => {
-      const inhalt = el('div', { class: 'h-in', id: 'h-in' + n, role: 'region', 'aria-label': titel }, el('div', {}, ...zeilen.map(([i, name, text, farbe]) => el('div', { class: 'h-z' }, zeichen(i, farbe), el('div', {}, el('b', { text: name }), el('p', { text }))))));
+      const inhalt = el('div', { class: 'h-in', id: 'h-in' + n, role: 'region', 'aria-label': titel }, el('div', {}, ...zeilen === 'bilder' ? bilderHilfe() : zeilen.map(([i, name, text, farbe]) => el('div', { class: 'h-z' }, zeichen(i, farbe), el('div', {}, el('b', { text: name }), el('p', { text }))))));
       const kopf = el('button', { class: 'h-k', 'aria-expanded': 'false', 'aria-controls': 'h-in' + n, klick: () => {
         const auf = kopf.getAttribute('aria-expanded') !== 'true';
         for (const t of teile) { const an = t === teil && auf; t.classList.toggle('auf', an); t.firstChild.setAttribute('aria-expanded', String(an)); }
@@ -103,10 +122,12 @@ export function hilfe({ el, ikon, geheZu, menueOffen, rezept, balken, zeige, sch
     filter: { raupe: 'filter', kreise: ['rezepteKnopf', 'mFilter', 'mFav', 'haupt'] }, kalender: { raupe: 'kalender', kreise: ['kalenderKnopf', 'mAus'] },
     wagen: { raupe: 'wagen', kreise: ['wagenKnopf', 'mPon', 'mLeer'] }, einst: { raupe: 'einst', kreise: ['einstKnopf', 'mHilfe'] },
   };
+  const dasBild = wo => ({ ziel: eins(wo + ' .bild.gemischt'), titel: 'So liest du das Bild', text: 'Je breiter eine Farbe, desto mehr davon.', legende: true });
   const SCHRITTE = [
     { wo: 'rezepte', titel: 'Willkommen', text: 'Ich zeige dir den Aufbau und die wichtigsten Funktionen.' },
     { wo: 'rezepte', wenn: () => !rezept(), ziel: eins('#l-rezepte .gross'), titel: 'Deine Rezepte', text: 'Hier erscheinen deine Rezepte. Verbinde zuerst deine Dropbox oder füge Rezeptkarten hinzu.' },
     { wo: 'rezepte', wenn: rezept, ziel: eins('#l-rezepte .kachel'), titel: 'Ein Rezept', text: () => 'Antippen öffnet es. Langes Drücken trägt es in den Kalender ein. ' + (balken() ? 'Nach links wischen: Favorit. Nach rechts wischen: Einkaufen.' : 'Mit dem Herz wird es Favorit, mit dem Wagen kaufst du ein.') },
+    { wo: 'rezepte', wenn: () => rezept()?.anteile, ...dasBild('#l-rezepte') },
     { wo: 'rezepte', ziel: eins('#s-rezepte .birne'), titel: 'Die Glühbirne', text: 'Sie sitzt auf fast jeder Seite oben rechts. Tippe darauf, dann erkläre ich dir genau diese Seite.' },
     { wo: 'rezepte', ...RAUPE.filter, titel: 'Nochmal antippen', text: 'Tippe nochmal auf „Rezepte“ oder drücke lange. Von unten nach oben: Filter, Favoriten und Suche.' },
     { wo: 'rezepte', rezept: true, wenn: rezept, ziel: viele('#koche,#korb,#zoom'), titel: 'Im Rezept', text: 'Hier trägst du das Rezept in den Kalender ein, kaufst die Zutaten ein oder machst die Karte größer.' },
@@ -121,11 +142,12 @@ export function hilfe({ el, ikon, geheZu, menueOffen, rezept, balken, zeige, sch
   const einkauf = [
     { ziel: eins(zutat + '.hak'), rund: 22, titel: 'Der Haken', text: 'Angehakt heißt: Das fehlt noch. Nimm den Haken weg, wenn du die Zutat schon hast.' },
     { ziel: eins('#einkaufListe .art'), rund: 18, titel: 'Meist im Haus', text: 'Wische nach links, bis das kleine Haus rechts sitzt. Die Zutat steht dann immer unten bei „Meist im Haus“. Nochmal wischen holt sie zurück.' },
-    { ziel: eins(zutat + '.was'), rund: 18, titel: 'Menge und Packung', text: 'Tippe auf den Namen. Dann änderst du Größe, Packungsart und Eigenschaften.' },
+    { ziel: eins(zutat + '.was'), rund: 18, titel: 'Menge und Packung', text: 'Aus der Rezeptmenge macht die App übliche Packungen. Tippe auf den Namen, um Größe, Packungsart und Eigenschaften zu ändern.' },
   ];
   const SEITEN = {
     rezepte: () => rezept() ? [
-      { ziel: eins('#l-rezepte .kachel'), titel: 'Rezept öffnen', text: 'Tippe auf ein Rezept, um die Karte zu öffnen. Das Bild zeigt grob die Nährwerte, woher die Zutaten kommen und welches Gerät du brauchst.' },
+      { ziel: eins('#l-rezepte .kachel'), titel: 'Rezept öffnen', text: 'Tippe auf ein Rezept, um die Karte zu öffnen.' },
+      dasBild('#l-rezepte'),
       { ziel: eins('#l-rezepte .kachel'), titel: 'Lange drücken', text: 'So trägst du das Rezept in den Kalender ein: für gestern, heute, morgen oder einen anderen Tag.' },
       { wenn: () => !balken(), ziel: eins('#l-rezepte .hz'), rund: 18, titel: 'Favorit', text: 'Tippe auf das Herz. Das Rezept steht dann auch bei den Favoriten.' },
       { wenn: () => !balken(), ziel: eins('#l-rezepte .wg'), rund: 18, titel: 'Einkaufen', text: 'Tippe auf den Wagen. Du siehst die Zutaten und legst sie in den Einkaufswagen.' },
@@ -170,12 +192,13 @@ export function hilfe({ el, ikon, geheZu, menueOffen, rezept, balken, zeige, sch
     kochen: () => [
       { ziel: eins('#kArt'), titel: 'Ein Gericht oder 3 in 1', text: '3 in 1 stellt aus drei Rezepten ein Essen zusammen: Kohlenhydrate, Beilage und Proteinquelle.' },
       { ziel: eins('#fragen .box'), titel: 'Worauf hast du Lust?', text: 'Wähle, was dir wichtig ist. Ohne Auswahl ist alles möglich.' },
-      { ziel: viele('#kMitPlus,#kMitLeer'), rund: 14, titel: 'Hab ich', text: 'Trage ein, was du zu Hause hast. Rezepte, für die wenig fehlt, kommen zuerst.' },
+      { ziel: viele('#kMitPlus,#kMitLeer'), rund: 14, titel: 'Hab ich', text: 'Trage ein, was du zu Hause hast. Rezepte, für die wenig fehlt, kommen zuerst. Salz, Pfeffer und Öl zählen nicht mit.' },
       { ziel: viele('#kOhnePlus,#kOhneLeer'), rund: 14, titel: 'Ohne', text: 'Diese Zutaten kommen nicht vor. Die Bombe löscht die ganze Spalte.' },
-      { ziel: eins('#kLos'), titel: 'Los', text: 'Würfelt dir einen Vorschlag.' },
+      { ziel: eins('#kLos'), titel: 'Los', text: 'Würfelt dir einen Vorschlag. Was du lange nicht gekocht hast, kommt eher dran.' },
       { ziel: eins('#kWeg'), titel: 'Zurücksetzen', text: 'Löscht deine Auswahl.' },
     ],
     vorschlag: () => [
+      dasBild('#vorschlag'),
       { ziel: viele('#vorschlag .hab'), rund: 14, titel: 'Dein Vorschlag', text: 'Hier steht, was du schon hast und was noch fehlt.' },
       { ziel: eins('#vorschlag .teil'), rund: 24, titel: 'Drei Rezepte', text: 'Antippen öffnet ein Rezept.' },
       { ziel: eins('#vorschlag .tausch'), rund: 14, titel: 'Tauschen', text: 'Gefällt dir eins nicht? Tausche nur diesen Teil.' },
@@ -256,6 +279,7 @@ export function hilfe({ el, ikon, geheZu, menueOffen, rezept, balken, zeige, sch
     const deckt = platz && x < l.b + 5 && y < l.h + 5 && x + w > 0 && y + h > 0;
     ring.style.clipPath = deckt ? `path(evenodd,"M-3000 -3000H6000V6000H-3000ZM${x + R} ${y}H${x + w - R}${b(x + w, y + R)}V${y + h - R}${b(x + w - R, y + h)}H${x + R}${b(x, y + h - R)}V${y + R}${b(x + R, y)}Z")` : '';
   }
+  function schreibe(s) { $('rgTitel').textContent = wert(s.titel); $('rgSatz').replaceChildren(wert(s.text), ...s.legende ? legende() : []); }
   async function gehe(n) {
     if (wechsel || nr === n) return;
     if (n >= liste.length) return beende();
@@ -269,7 +293,7 @@ export function hilfe({ el, ikon, geheZu, menueOffen, rezept, balken, zeige, sch
     if (s.rezept && !alt?.rezept) { zeige(rezept()); await ruhe(350); if (nr === -2) return; }
     if (s.raupe) menueOffen(s.raupe);
     nr = n;
-    $('rgTitel').textContent = wert(s.titel); $('rgSatz').textContent = wert(s.text);
+    schreibe(s);
     $('rgWeiter').textContent = n === liste.length - 1 ? 'Fertig' : ganz && n === 0 ? 'Los geht’s' : 'Weiter';
     $('rgZurueck').classList.toggle('aus', !n); $('rgZurueck').disabled = !n; $('rgEnde').classList.toggle('aus', n === liste.length - 1); $('rgEnde').disabled = n === liste.length - 1;
     [...$('rgPunkte').children].forEach((p, i) => p.classList.toggle('an', i === n)); $('rgPunkte').setAttribute('aria-label', `Schritt ${n + 1} von ${liste.length}`);
@@ -288,7 +312,7 @@ export function hilfe({ el, ikon, geheZu, menueOffen, rezept, balken, zeige, sch
     gerollt = ganz ? null : [[document.scrollingElement, scrollY], ...[...document.querySelectorAll('dialog[open] .rollt')].map(n => [n, n.scrollTop])];
     loch = platz = null; wechsel = 0;
     $('rgPunkte').replaceChildren(...liste.map(() => el('i'))); $('rgPunkte').hidden = liste.length < 2;
-    $('rgTitel').textContent = wert(liste[0].titel); $('rgSatz').textContent = wert(liste[0].text);
+    schreibe(liste[0]);
     huelle.hidden = ring.hidden = false; ring.style.opacity = 0; huelle.offsetWidth; huelle.classList.add('da'); zeit = performance.now(); bild = requestAnimationFrame(male);
     gehe(0); $('rgWeiter').focus({ preventScroll: true });
   }

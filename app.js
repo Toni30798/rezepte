@@ -692,6 +692,16 @@ $('dZutat').addEventListener('close', () => { const n = bekannteZutaten().find(z
 
 /* ---------- Was koche ich? ---------- */
 let reihe = [], stelle = 0;
+// Los für das Würfeln, das kleinste gewinnt. Zufall, aber was lange nicht dran war, hat bessere Chancen:
+// Sie steigen mit jedem Tag seit dem letzten Kochen, bis nach zwei Monaten. Nie Gekochtes hat die besten
+const LANGE = 60, WENIG = .06;
+function lose() {
+  const wie = gekocht(), heute = new Date(tagName(new Date()));
+  return r => {
+    const zuletzt = wie.get(r.k.datei)?.zuletzt, tage = zuletzt ? Math.round((heute - new Date(zuletzt)) / 864e5) : LANGE;
+    return -Math.log(1 - Math.random()) / Math.max(WENIG, Math.min(1, tage / LANGE));
+  };
+}
 const kPasst = () => R.filter(r => gangPasst(r, K.gang) && wahlPasst(r, K));
 const kNeu = () => { merkeKochen(); zeichneFragen(); };
 // Der Vorrat bleibt beim Zurücksetzen stehen, er ist kein Filter
@@ -711,8 +721,9 @@ function vergleiche(r) {
 }
 function losGehts() {
   if (K.drei) { kombi = TEILE.map(t => zieheTeil(t)); zeichneKombi(); return rolleKombi(); }
-  reihe = kPasst().map(r => ({ ...vergleiche(r), zufall: Math.random() }));
-  // mit Vorrat: am wenigsten fehlt zuerst, sonst gemischt
+  const los = lose();
+  reihe = kPasst().map(r => ({ ...vergleiche(r), zufall: los(r) }));
+  // mit Vorrat: am wenigsten fehlt zuerst, sonst entscheidet das Los
   reihe.sort((a, b) => (K.vorrat.length ? nachVorrat(a, b) : 0) || a.zufall - b.zufall);
   stelle = 0; zeichneVorschlag(); rolleVorschlag();
 }
@@ -820,9 +831,9 @@ let kombi = [];
 const teilGang = r => gangPasst(r, K.gang) || (K.gang.has('Hauptgang') && (r.k.datei in eigeneTeile || !r.gang.some(g => GAENGE.includes(g))));
 const teilPasst = t => R.filter(r => teilVon(r) === t && teilGang(r) && wahlPasst(r, K, t));
 const teilDa = t => R.some(r => teilVon(r) === t);
-// Zufällig, mit Vorrat zuerst das, wofür am wenigsten fehlt; "nicht" möglichst vermeiden
+// Ausgelost, mit Vorrat zuerst das, wofür am wenigsten fehlt; "nicht" möglichst vermeiden
 function zieheTeil(t, nicht = null) {
-  const l = teilPasst(t), andere = l.filter(r => r !== nicht), wahl = (andere.length ? andere : l).map(r => ({ r, f: K.vorrat.length && !nicht ? vergleiche(r).fehlt.length : 0, z: Math.random() }));
+  const los = lose(), l = teilPasst(t), andere = l.filter(r => r !== nicht), wahl = (andere.length ? andere : l).map(r => ({ r, f: K.vorrat.length && !nicht ? vergleiche(r).fehlt.length : 0, z: los(r) }));
   return wahl.sort((a, b) => a.f - b.f || a.z - b.z)[0]?.r ?? null;
 }
 // Fehlt ein Baustein, führt der Knopf trotzdem weiter: dort lässt sich ein Rezept zuordnen
@@ -2590,7 +2601,7 @@ for (const art of ['touchend', 'touchcancel']) document.addEventListener(art, as
 }, { passive: true });
 
 /* ---------- Rundgang und Hilfe ---------- */
-const RUNDGANG = hilfe({ el, ikon, geheZu, menueOffen, merke, erinnere, balken: () => Z.balken, zeige: r => zeige(r), schliesseRezept: () => { schliesse?.(); if (!$('anzeige').hidden) zurueck(false); },
+const RUNDGANG = hilfe({ el, ikon, FARBEN, bildVon, geheZu, menueOffen, merke, erinnere, balken: () => Z.balken, zeige: r => zeige(r), schliesseRezept: () => { schliesse?.(); if (!$('anzeige').hidden) zurueck(false); },
   // am liebsten das erste, das gerade in der Liste steht
   rezept: () => auswahl()[0] || R[0] });
 
