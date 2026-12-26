@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; manifest-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -290,7 +290,16 @@ main{max-width:none;padding-left:max(32px,env(safe-area-inset-left));padding-rig
 .leiste .fbtn{padding:0 16px}
 .blatt{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;padding:8px max(8px,env(safe-area-inset-right)) calc(var(--unten) + var(--h) + 8px) max(8px,env(safe-area-inset-left))}
 .leiste .rechts{display:flex;gap:8px}
-#dEinlesen h3{font-size:15px;color:var(--le);font-weight:600;margin:0 6px 8px}
+#dEinlesen h3{font-size:15px;color:var(--le);font-weight:600;margin:0 6px 8px}#dEinlesen .dbtitel{margin-top:26px}
+/* Dropbox in den Einstellungen und Herunterziehen */
+.dbtext{padding:14px 16px;margin-bottom:12px;line-height:1.4}.dbstand{display:flex;gap:12px;align-items:center;padding:14px 16px;margin-bottom:12px}.dbstand b,.dbstand small{display:block}.dbstand b{font-weight:600}.dbstand small{color:var(--le);font-size:14px;margin-top:1px}
+.dbpunkt{width:11px;height:11px;border-radius:50%;background:var(--ja);flex:none}.dbpunkt.wartet{background:var(--e2)}.dbpunkt.schlecht{background:var(--ak)}
+.dbtrennen{display:block;margin:6px auto 0;padding:10px 16px;color:var(--le);font-weight:500}.dbpaar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}#dEinlesen .dbpaar .gross{margin:0}#dbInhalt .hinweis .gross{margin-top:12px}
+.dbcode{user-select:all;-webkit-user-select:all;word-break:break-all;padding:14px 16px;background:var(--fu);border-radius:20px}.dbein{margin-top:4px}
+.dbzug{--weit:0;position:fixed;z-index:3;left:50%;top:var(--oben);width:46px;height:46px;margin-left:-23px;border-radius:50%;display:grid;place-items:center;pointer-events:none;color:var(--le);background:var(--leiste);border:1px solid var(--rand);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:0 6px 22px var(--schatten);opacity:min(1,var(--weit)*1.6);transform:translateY(calc(var(--weit)*66px - 54px)) scale(calc(.7 + min(1,var(--weit))*.3))}
+.dbzug .ic{grid-area:1/1;transform:rotate(calc(var(--weit)*300deg))}.dbzug :is(.gut,.x){display:none;transform:none}.dbzug.bereit{color:var(--ak)}.dbzug:is(.dreht,.geht,.fertig,.schlecht){transition:transform .25s,opacity .25s}
+.dbzug.dreht{color:var(--ak)}.dbzug.dreht .ic{animation:dbdreh .9s linear infinite}@keyframes dbdreh{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.dbzug:is(.fertig,.schlecht) .ic{display:none}.dbzug.fertig .gut,.dbzug.schlecht .x{display:block}.dbzug.fertig{color:var(--ja)}.dbzug.schlecht{color:var(--ak)}
 /* Einkaufen füllt immer die ganze Seite */
 #dEinkauf .innen,.seite .innen{flex:1}
 /* Die Leiste bleibt immer sichtbar: Einkaufswagen und Einstellungen sind ganze Seiten (.seite), Filter, Zutat und „Einkaufen“ im Rezept (.kurz) enden über der Leiste */
@@ -491,6 +500,8 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
     <button class="kreis" id="einstKnopf" data-tab="einst" aria-label="Einstellungen" aria-expanded="false" aria-keyshortcuts="ArrowUp"><svg class="ic"><use href="#i-rad"/></svg></button>
   </div>
 </div>
+<div class="dbzug" id="dbZug" hidden aria-hidden="true"><svg class="ic"><use href="#i-neu"/></svg><svg class="ic gut"><use href="#i-ok"/></svg><svg class="ic x"><use href="#i-x"/></svg></div>
+<div class="toast" id="dbToast" hidden role="status"><span></span></div>
 <div class="toast" id="geleertToast" hidden role="status"><span>Einkaufswagen geleert.</span><button id="wagenZurueck">Rückgängig</button></div>
 <div id="neu" hidden role="dialog" aria-modal="true" aria-labelledby="neuTitel" aria-describedby="neuNr"><img src="icon.png" alt=""><h2 id="neuTitel">Neue Version verfügbar</h2><p id="neuNr"></p><button class="gross" id="neuLos">Jetzt neu laden</button></div>
 
@@ -533,8 +544,10 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
+  <h3 class="dbtitel">Dropbox</h3>
+  <div id="dbInhalt"></div>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.70</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.71</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>

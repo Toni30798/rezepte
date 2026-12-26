@@ -1,5 +1,5 @@
 // Macht das Tool offline nutzbar. Bei jeder neuen Version die Nummer erhöhen.
-const VERSION = 'rezeptetest-tool-2-70-2';
+const VERSION = 'rezeptetest-tool-2-71';
 const DATEIEN = ['./', './index.html', './app.js', './naehrwerte.js', './dropbox.js', './pdf.js', './pdf.worker.js', './manifest.json', './icon.png'];
 
 self.addEventListener('install', e => {

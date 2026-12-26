@@ -1,4 +1,4 @@
-// Abgleich mit der eigenen Dropbox. Die App sieht dort nur ihren eigenen Ordner:
+// Abgleich mit der eigenen Dropbox. Die App sieht dort nur ihren eigenen Ordner und nutzt darin „Rezepte“, die Testversion „Test“:
 //   *.pdf                       die Rezeptkarten, auch in Unterordnern
 //   Sicherung/stand.json        Favoriten, Einkaufswagen und Zutaten, jeder Eintrag mit Zeitpunkt der letzten Änderung
 //   Sicherung/Ältere Stände     ein Stand je Tag
@@ -6,7 +6,6 @@
 //   Sicherung/Doppelt           Karten, die auf zwei Geräten verschieden geändert wurden
 const APP = 'sejwc4kq1y33qao'; // öffentliche Kennung der App, kein Passwort
 const API = 'https://api.dropboxapi.com', DATEN = 'https://content.dropboxapi.com';
-const SICHERUNG = '/Sicherung', STAND = SICHERUNG + '/stand.json';
 const TAG = 864e5, STAENDE = 30, VERGESSEN = 180 * TAG;
 // So sind die Listen aufgebaut: reine Menge, Name zu Wert oder Name zu Name zu Wert
 const ARTEN = { favoriten: 0, wagen: 0, haus: 1, packung: 1, bausteine: 1, kochen: 1, korb: 2 };
@@ -47,15 +46,17 @@ const gueltig = (k, e) => {
   try { const n = JSON.parse(k); return Array.isArray(n) && n.every(x => typeof x === 'string' && x !== '__proto__') && (!(n[0] in ARTEN) || n.length === Math.max(2, ARTEN[n[0]] + 1)); } catch { return false; }
 };
 
-// name: Vorsilbe im Speicher. karten: { alle, namen, sichern, loeschen }. lies: PDF auswerten.
+// name: Vorsilbe im Speicher. ordner: Platz in der Dropbox. karten: { alle, namen, sichern, loeschen }. lies: PDF auswerten.
 // geaendert(listen, karten): Neues von einem anderen Gerät. zeige(stand): Anzeige in den Einstellungen
 // heim: Die App ist nach dem Umweg über Dropbox wieder da, ohne neu geladen zu werden
-export function dropbox({ name, karten, lies, geaendert, zeige, heim }) {
+export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, heim }) {
+  const SICHERUNG = BASIS + '/Sicherung', STAND = SICHERUNG + '/stand.json';
   const hole = (k, sonst) => { try { return JSON.parse(localStorage.getItem(`${name}.${k}`)) ?? sonst; } catch { return sonst; } };
   const lege = (k, v) => localStorage.setItem(`${name}.${k}`, JSON.stringify(v));
   const weg = k => localStorage.removeItem(`${name}.${k}`);
   // V: Verbindung und was zuletzt abgeglichen war. karten: Datei zu { rev, summe }
   let V = hole('dropbox', null), laeuft = false, nochmal = false, uhr = 0, offen = false, anzeige = { art: '', text: '' };
+  if (V && V.ordner !== BASIS) V = { ...V, ordner: BASIS, karten: {}, weg: {}, standRev: null, frage: 0 }; // anderer Platz: alles neu vergleichen
   const verbunden = () => !!V?.dauer;
   const merkeV = () => { if (V) lege('dropbox', V); };
   const sage = (art, text) => { anzeige = { art, text }; zeige(stand()); };
@@ -109,7 +110,8 @@ export function dropbox({ name, karten, lies, geaendert, zeige, heim }) {
 
   /* ---------- Was liegt in der Dropbox? ---------- */
   async function liste() {
-    const da = new Map(); let stand = null, a = await ruf('files/list_folder', { path: '', recursive: true, limit: 2000 });
+    const da = new Map(); let stand = null, a;
+    try { a = await ruf('files/list_folder', { path: BASIS, recursive: true, limit: 2000 }); } catch (e) { if (e.art !== 'fehlt') throw e; return { da, stand }; } // noch leer
     for (;;) {
       for (const e of a.entries) {
         if (e['.tag'] !== 'file') continue;
@@ -231,7 +233,7 @@ export function dropbox({ name, karten, lies, geaendert, zeige, heim }) {
       for (const n of hoch) {
         zaehle(); const k = await karten.eine(n), f = da.get(n); if (!k) continue;
         try {
-          const a = await ruf('files/upload', { path: f?.pfad || '/' + n, mode: f ? { '.tag': 'update', update: f.rev } : 'add', autorename: false, mute: true }, k.inhalt);
+          const a = await ruf('files/upload', { path: f?.pfad || `${BASIS}/${n}`, mode: f ? { '.tag': 'update', update: f.rev } : 'add', autorename: false, mute: true }, k.inhalt);
           weiter(); K[n] = { rev: a.rev, summe: a.content_hash }; merkeV();
         } catch (e) { if (['netz', 'abgemeldet', 'getrennt', 'voll', 'besetzt', 'rechte'].includes(e.art)) throw e; if (e.art === 'zugleich') nochmal = true; else fehler = new Fehler('sonst', `„${n}“ ließ sich nicht sichern`); V.kartenOffen = true; }
       }
@@ -283,7 +285,7 @@ export function dropbox({ name, karten, lies, geaendert, zeige, heim }) {
     try {
       const d = await schluessel({ grant_type: 'authorization_code', code: code.trim(), code_verifier: start.geheim, redirect_uri: hierher });
       if (!d.refresh_token) throw new Fehler('sonst', 'Keine dauerhafte Erlaubnis');
-      V = { dauer: d.refresh_token, zugang: d.access_token, bis: Date.now() + (d.expires_in - 120) * 1000, karten: {}, weg: {} };
+      V = { dauer: d.refresh_token, zugang: d.access_token, bis: Date.now() + (d.expires_in - 120) * 1000, ordner: BASIS, karten: {}, weg: {} };
       weg('dropboxStart'); merkeV(); offen = true; navigator.storage?.persist?.().catch(() => {});
       gleicheAb(); return true;
     } catch (e) { console.error(e); if (e.art !== 'netz') weg('dropboxStart'); sage('fehler', e.art === 'netz' ? 'Kein Internet. Bitte nochmal verbinden.' : 'Das Verbinden hat nicht geklappt. Bitte nochmal versuchen.'); return false; }
