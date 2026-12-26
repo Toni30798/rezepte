@@ -8,7 +8,7 @@ const APP = 'sejwc4kq1y33qao'; // öffentliche Kennung der App, kein Passwort
 const API = 'https://api.dropboxapi.com', DATEN = 'https://content.dropboxapi.com';
 const TAG = 864e5, STAENDE = 30, VERGESSEN = 180 * TAG;
 // So sind die Listen aufgebaut: reine Menge, Name zu Wert oder Name zu Name zu Wert
-const ARTEN = { favoriten: 0, wagen: 0, haus: 1, packung: 1, bausteine: 1, kochen: 1, korb: 2, kalender: 2 };
+const ARTEN = { favoriten: 0, wagen: 0, haus: 1, packung: 1, bausteine: 1, kochen: 1, korb: 2, kalender: 2, zeiten: 2 };
 
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const zufall = n => b64(crypto.getRandomValues(new Uint8Array(n)));

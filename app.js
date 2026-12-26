@@ -1,8 +1,9 @@
-// Rezepte – Version 2.77
+// Rezepte – Version 2.78
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
 import { dropbox } from './dropbox.js';
+import { uhren } from './zeit.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
 
 const $ = id => document.getElementById(id);
@@ -1532,7 +1533,7 @@ async function ergaenze() {
 /* ---------- Bildschirm anlassen, solange ein Rezept offen ist ---------- */
 const WACH_MAX = 2 * 60 * 60 * 1000; // so lange ohne Berührung, dann darf er wieder ausgehen
 let sperre = null, holt = false, wachBis = 0, wachUhr = 0;
-const sollWach = () => !$('anzeige').hidden && !document.hidden && Date.now() < wachBis;
+const sollWach = () => !document.hidden && (UHREN.timer() || !$('anzeige').hidden && Date.now() < wachBis); // ein laufender Timer klingelt nur bei offener App
 async function pruefeWach() {
   if (!sollWach()) { const s = sperre; sperre = null; s?.release().catch(() => {}); return; }
   if (sperre || holt || !navigator.wakeLock) return;
@@ -1550,6 +1551,8 @@ function wach() {
   pruefeWach();
 }
 document.addEventListener('visibilitychange', pruefeWach);
+const UHREN = uhren({ merke, erinnere, wach: () => pruefeWach() });
+pruefeWach();
 $('anzeige').addEventListener('pointerdown', wach);
 
 /* ---------- Einkaufen: Zutaten an die App Pon senden ---------- */
@@ -1987,6 +1990,8 @@ $('anPon').addEventListener('click', () => sendeAnPon(korb));
 /* ---------- Karte anzeigen ---------- */
 let weit = false, lauf = 0, zurueckZu = null;
 function passeAn(px = .5, py = .5) {
+  // Vergrößert bekommt die Karte den ganzen Platz. Hochkant-Karten lassen keinen für die Uhr
+  const erste = $$('canvas', $('seiten'))[0]; $('anzeige').classList.toggle('weit', weit); $('anzeige').classList.toggle('ohneuhr', !!erste && erste.width < erste.height * 1.2);
   const b = $('blatt'), st = getComputedStyle(b);
   const w = b.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
   const h = b.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom);
@@ -2073,7 +2078,7 @@ function fliege(auf) {
     wachse(vorn, { clipPath: klein }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }),
     blende(vorn, { opacity: 0 }, { opacity: 1, offset: .18 }, { opacity: 1 }),
     blende(dunkel, { opacity: 0 }, { opacity: 1 }),
-    blende($$('.leiste', vorn)[0], { opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }),
+    ...[$$('.leiste', vorn)[0], ...(vorn.matches('.weit,.ohneuhr') ? [] : [$('uhr')])].map(n => blende(n, { opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 })),
     ...stuecke.map(s => wachse(s, { transform: hin }, { transform: 'none' })),
   ];
   // Die Karte liegt über dem Bild und wird deckend, so entsteht unterwegs keine helle Lücke
@@ -2094,7 +2099,7 @@ async function zeige(r, von = null) {
   schliesse?.(); raeumeFlug(); beendeRollen(); quelle = von; offen = r;
   const nr = ++lauf; weit = false; zurueckZu = document.activeElement;
   korbRezept = r; $('korb').hidden = !r.zutaten.length;
-  $('titel').textContent = r.name; $('seiten').replaceChildren(); $('anzeige').hidden = false; wach(); $('main').inert = true; $('zurueck').focus({ preventScroll: true });
+  $('titel').textContent = r.name; $('seiten').replaceChildren(); $('anzeige').classList.remove('weit', 'ohneuhr'); $('anzeige').hidden = false; wach(); UHREN.oeffne(r.k.datei, r.name, r.zeit); $('main').inert = true; $('zurueck').focus({ preventScroll: true });
   const gelandet = von ? fliege(true) : blende(true);
   let pdf;
   try {
@@ -2120,7 +2125,7 @@ async function zeige(r, von = null) {
 // Räumt nach dem Schließen auf; solange es läuft, beendet schliesse() es sofort
 function abschluss() {
   const ende = () => {
-    schliesse = null; $('anzeige').hidden = true; $('anzeige').classList.remove('schliesst'); raeumeFlug(); raeumeZug(); wach();
+    schliesse = null; $('anzeige').hidden = true; $('anzeige').classList.remove('schliesst', 'weit'); raeumeFlug(); raeumeZug(); wach();
     $('seiten').replaceChildren(); zurueckZu?.focus?.({ preventScroll: true });
   };
   return ende;
@@ -2175,7 +2180,7 @@ function raeumeZug() {
   const { bild, dunkel, quelle: q } = zug; zug = null;
   bild.remove(); dunkel.remove(); ganzeKachel(q).style.opacity = '';
   $('anzeige').classList.remove('zieht');
-  for (const n of [$('anzeige'), $('seiten'), $$('.leiste', $('anzeige'))[0]]) n.style.clipPath = n.style.opacity = n.style.transform = '';
+  for (const n of [$('anzeige'), $('seiten'), $('uhr'), $$('.leiste', $('anzeige'))[0]]) n.style.clipPath = n.style.opacity = n.style.transform = '';
 }
 function stelleZug(weg, links, oben) {
   const { z, q, b, radius, bild, dunkel, quelle } = zug, vorn = $('anzeige');
@@ -2187,7 +2192,7 @@ function stelleZug(weg, links, oben) {
   const re = mische(vorn.clientWidth, links - (b.left - q.left) * k + q.width * k, form), u = mische(vorn.clientHeight, oben + hoehe + (q.bottom - b.bottom) * k, form);
   vorn.style.clipPath = `inset(${o}px ${vorn.clientWidth - re}px ${vorn.clientHeight - u}px ${l}px round ${radius * k * Math.min(1, weg * 6)}px)`;
   $('seiten').style.opacity = 1 - begrenzt((weg - .06) / .7);
-  $$('.leiste', vorn)[0].style.opacity = 1 - begrenzt(weg * 2.5);
+  $$('.leiste', vorn)[0].style.opacity = 1 - begrenzt(weg * 2.5); if (!vorn.matches('.ohneuhr')) $('uhr').style.opacity = 1 - begrenzt(weg * 2.5);
   dunkel.style.opacity = 1 - weg;
   // Ganz am Ende übernimmt wieder die echte Kachel
   const da = begrenzt((weg - .86) / .14);
@@ -2239,7 +2244,7 @@ async function wischEnde(fertig) {
 document.addEventListener('touchstart', e => {
   if (wisch) { if (e.touches.length > 1) wischEnde(false); return; }
   const t = e.touches[0];
-  if (e.touches.length > 1 || (window.visualViewport?.scale ?? 1) > 1.01) return;
+  if (e.touches.length > 1 || (window.visualViewport?.scale ?? 1) > 1.01 || e.target.closest?.('#u-rad')) return; // der Drehring reicht bis an den Rand
   const ziel = wischZiel();
   if (ziel && (t.clientX <= RAND || (ziel.frei && e.target.closest?.('#blatt')))) wisch = { ...ziel, x: t.clientX, y: t.clientY, dx: 0, tempo: 0, zeit: e.timeStamp, zieht: false };
 }, { passive: true });
@@ -2478,6 +2483,7 @@ function uebernimm(listen, karten) {
   if (listen.has('favoriten')) { favoriten.clear(); for (const n of listeVon(erinnere('favoriten', []))) favoriten.add(n); }
   if (listen.has('bausteine')) { for (const n of Object.keys(eigeneTeile)) delete eigeneTeile[n]; Object.assign(eigeneTeile, erinnere('bausteine', {})); }
   if (listen.has('kochen') && Z.tab !== 'kochen') { const n = erinnere('kochen', {}); K.drei = n.drei === true; K.vorrat = listeVon(n.vorrat); }
+  if (listen.has('zeiten')) UHREN.neu();
   if (karten) frisch = 'karten'; else frisch ||= 'listen';
   frische();
 }
@@ -2560,7 +2566,7 @@ lade().then(ergaenze).then(starteDropbox).catch(e => { console.error(e); zeichne
 if ('serviceWorker' in navigator && isSecureContext) {
   const hatteAlte = !!navigator.serviceWorker.controller;
   // Die neue Version meldet sich über die ganze Seite. Nicht beim Kochen, Suchen, Filtern oder Einlesen: dann wartet sie, bis das vorbei ist
-  const stoert = () => liest || DB.laeuft() || !$('anzeige').hidden || suchtGerade() || !!menue || !!TAGE.rezept || !!$$('dialog[open]:not(.seite)').length;
+  const stoert = () => liest || DB.laeuft() || UHREN.timer() || !$('anzeige').hidden || suchtGerade() || !!menue || !!TAGE.rezept || !!$$('dialog[open]:not(.seite)').length;
   let uhr = 0;
   const zeigeNeu = async () => {
     if (document.hidden || stoert() || !$('neu').hidden) return;

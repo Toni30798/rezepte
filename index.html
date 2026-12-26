@@ -408,6 +408,41 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 .kt.plan .kb{opacity:.5}.kt[aria-pressed=true]{box-shadow:0 0 0 2px var(--ak)}
 #kalTag{--d:0;display:grid;gap:8px}#kalTag .unter{margin-bottom:0}#kalTag .auf{display:grid;align-items:center;grid-template-columns:84px 1fr;padding:9px}#kalTag .bild{height:auto;aspect-ratio:196/138;grid-template-rows:100%}#kalTag .bild :is(.mix,img){height:100%}#kalTag .teil b{margin:0}#kalTag .zt{margin-top:4px}#kalTag .auf[disabled]{cursor:default}#kalTag .tausch{color:var(--le)}.kalLeer{color:var(--le);margin:0 4px}
 @media (orientation:landscape) and (min-width:900px) and (min-height:600px){#s-kalender:not([hidden]){display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);column-gap:24px;align-items:start}#s-kalender>.kopf{grid-column:1/-1}#kalBox{padding:18px 20px 20px}#kalTag .unter{margin-top:8px}#kalTag .tausch{position:absolute;top:50%;bottom:auto;right:9px;width:44px;margin:-22px 0 0}#kalTag .auf{padding-right:58px;gap:14px}}
+/* ---------- Stoppuhr und Timer im offenen Rezept, Bewegung in zeit.js ---------- */
+/* Hochformat: Karte oben, darunter Ring links, Stoppuhr rechts, Zeiten darunter. Der Ring nimmt, was an Höhe frei ist */
+:root{--r1:#f2936f;--r2:#dd5f38;--r3:#b53a18;--r4:#84270f}@media (prefers-color-scheme:dark){:root{--r1:#a8492c;--r2:#dd6540;--r3:#ff9273;--r4:#ffc2ae}}
+#anzeige{--kopf:calc(var(--oben) + 52px);--rk:calc((100vw - 16px)*.706);--frei:calc(100dvh - var(--kopf) - var(--rk) - var(--unten) - var(--h) - 36px);--rad:clamp(90px,min(57vw,calc(var(--frei) - 88px)),300px)}
+#uhr{position:absolute;z-index:1;left:8px;right:8px;top:calc(var(--kopf) + var(--rk) + 18px);max-width:620px;margin:0 auto;display:grid;gap:10px;grid-template-columns:var(--rad) minmax(0,1fr);transition:opacity .25s,visibility .25s}.u-male{grid-column:1/3}
+#anzeige:is(.weit,.ohneuhr) #uhr{opacity:0;visibility:hidden}#uhr.u-still *{transition:none!important}
+@media (orientation:portrait){#anzeige:not(.weit,.ohneuhr) .blatt{padding-bottom:calc(100dvh - var(--kopf) - var(--rk) - 8px)}}
+#u-rad{width:var(--rad);height:var(--rad);font-size:calc(var(--rad)*.0645);position:relative;touch-action:none;cursor:grab;border-radius:50%}#u-rad:active{cursor:grabbing}#u-rad.u-laeuft{cursor:default}
+#u-rad>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.u-bahn{fill:none;stroke:var(--fu);stroke-width:30}.u-ringe path,.u-ringe circle{fill:none;stroke-width:30;stroke-linecap:round}
+.u-marke{fill:var(--le);font-size:14px;font-weight:500;text-anchor:middle;dominant-baseline:central}.u-strich{stroke:var(--le);stroke-width:1.6;stroke-linecap:round;opacity:.45}
+#u-griffp{fill:#fff;filter:drop-shadow(0 2px 5px #0006)}#u-griffp2{fill:#b93f1c}#u-griffx,#u-griffp2{transition:opacity .25s}#u-griff{transition:opacity .45s}.u-laeuft #u-griff{opacity:0;transition:opacity 1s ease-in-out}#u-griffx{fill:none;stroke:#b93f1c;stroke-width:4;stroke-linecap:round}
+.u-mitte{position:absolute;inset:25%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3em;pointer-events:none;text-align:center}.u-mitte>*{pointer-events:none}
+#u-tZahl{font-size:2.3em;font-weight:700;letter-spacing:-.04em;line-height:1}#u-tZahl.u-lang{font-size:1.65em}#u-tText{font-size:max(11px,.84em);color:var(--le);line-height:1.15;white-space:nowrap}
+.u-tk{display:grid}.u-tk button{grid-area:1/1;transition:opacity .4s,transform .4s cubic-bezier(.3,1.3,.5,1),background .3s,color .3s,visibility .4s;pointer-events:auto;width:2.9em;height:2.9em;border-radius:50%;display:grid;place-items:center;background:var(--fu)}#u-tLos{background:var(--akf);color:#fff}/* Weich verschwunden statt weggeschaltet */
+.u-tk .u-aus{opacity:0;transform:scale(.6);visibility:hidden;pointer-events:none}.u-blende{transition:opacity .35s,visibility .35s}.u-blende.u-aus{opacity:0;visibility:hidden}
+#u-tLos[disabled]{background:var(--fu);color:var(--le);cursor:default}
+.u-feld{background:var(--fl);border:1px solid var(--rand);border-radius:24px;padding:10px 12px 10px 16px}
+.u-uhr{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:12px}.u-uhr small,.u-male small{color:var(--le);font-size:13px}.u-uhr small{padding-left:3px}#u-sZahl{font-size:clamp(26px,8.2vw,36px);font-weight:700;letter-spacing:-.04em;line-height:1.1;padding-left:2px}
+.u-uhr>div{position:relative}.u-kn{height:98px}.u-kn canvas{background:none;border-radius:0;box-shadow:none;position:absolute;left:-14px;top:-14px;pointer-events:none}.u-kn button{position:absolute;display:grid;place-items:center;border-radius:23px;color:#fff}.u-kn .ic{grid-area:1/1}.u-kn use{transform-origin:12px 12px}#u-sNeu{color:var(--tx)}#u-sLos .ic+.ic{color:var(--bg)}
+.u-voll{fill:currentColor;stroke:none}
+.u-male{padding:7px 8px 8px}.u-male>p span{display:inline-flex;align-items:center;gap:3px}.u-male>p .ic{width:15px;height:15px;stroke-width:2.2}#u-mittel{margin-right:auto;margin-left:2px}#u-mittel{transition:opacity .35s}#u-mittel.u-aus{opacity:0}#u-mittel b{font-weight:600}.u-male>p .u-rechts{display:grid;justify-items:end;align-items:center}.u-rechts>*{grid-area:1/1}.u-male>p{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 6px 5px;font-weight:600;font-size:15px;white-space:nowrap}
+#u-liste{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center}#u-liste>button{position:relative;display:block;text-align:center;background:var(--fu);border-radius:14px;padding:4px 2px 4px;line-height:1.15}#u-liste b{display:block;font-size:18px;letter-spacing:-.02em}#u-liste span{font-size:12px;color:var(--le);white-space:nowrap}#u-liste>button>*{transition:opacity .25s}#u-liste i{position:absolute;inset:0;display:grid;place-items:center;opacity:0;color:var(--ak)}#u-liste .u-weg>*{opacity:0}#u-liste .u-weg>i{opacity:1}#u-liste>p{grid-column:1/-1;align-self:center;padding:11px 6px;color:var(--le);font-size:14px;text-align:center;line-height:1.3}
+#u-liste .u-neu{box-shadow:inset 0 0 0 2px var(--ja)}
+#u-rueck{color:var(--ak);font-weight:600;font-size:14px}
+#timerToast{z-index:33;transition:opacity .35s,visibility .35s,transform .35s}#timerToast.u-aus{opacity:0;visibility:hidden;transform:translate(-50%,10px)}
+/* iPad quer: Spalte rechts neben der Karte. Auf dem quer gehaltenen iPhone fehlt der Platz */
+@media (orientation:landscape){#uhr{display:none}}
+@media (orientation:landscape) and (min-width:900px) and (min-height:600px){#anzeige{--hoch:calc(100dvh - var(--kopf) - var(--unten) - var(--h) - 16px);--rad:min(238px,calc(var(--hoch)*.38))}
+ #anzeige:not(.weit,.ohneuhr) .blatt{padding-right:calc(266px + env(safe-area-inset-right))}
+ #uhr{display:grid;left:auto;right:max(12px,env(safe-area-inset-right));top:calc(var(--kopf) + 4px);width:242px;margin:0;height:var(--hoch);max-height:640px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:12px}.u-male{grid-column:1;display:flex;flex-direction:column;padding:9px 10px 10px}#u-rad{margin:auto}#u-sZahl{font-size:34px}
+ .u-male>p{font-size:14px;gap:5px;padding:0 3px 7px 4px}.u-male small,#u-rueck{font-size:12.500px}#u-liste{grid-template-columns:1fr;grid-auto-rows:minmax(0,40px);flex:1;min-height:0;gap:4px}#u-liste>button{border-radius:11px;line-height:1;display:flex;align-items:center;justify-content:space-between;padding:0 12px}#u-liste b::after{content:" min";font-size:13px;font-weight:400;color:var(--le);letter-spacing:0}#u-liste span{font-size:14px}
+ .u-kn{height:46px}.u-uhr{padding:9px 10px 10px}}
+@media (orientation:portrait) and (max-height:700px){.u-kn{height:46px}.u-uhr{padding:9px 10px 10px}.u-male>p{line-height:1.2}}
+@media (orientation:portrait) and (max-height:600px){#anzeige{--rad:clamp(90px,var(--frei),300px)}.u-male{display:none}}
 </style>
 </head>
 <body>
@@ -454,6 +489,9 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 <symbol id="i-korbplus" viewBox="0 0 24 24"><path d="M2.500 4.500h2.300l2.300 10.700h10l1-3.700M12 4v6.500M8.750 7.250h6.500"/><circle cx="8.500" cy="19" r="1.300"/><circle cx="16" cy="19" r="1.300"/></symbol>
 <symbol id="i-korbok" viewBox="0 0 24 24"><path d="M2.500 4.500h2.300l2.300 10.700h10l1-3.700M9.200 7.800l2.600 2.600 6-6"/><circle cx="8.500" cy="19" r="1.300"/><circle cx="16" cy="19" r="1.300"/></symbol>
 <symbol id="i-pon" viewBox="0 0 24 24"><rect x=".5" y=".5" width="23" height="23" rx="5.600" fill="#f7f7f8" stroke="#0000001f" stroke-width=".5"/><rect x="6" y="6" width="12" height="12" rx="2.6" fill="#ef5fe0" transform="rotate(72 12 12)"/><rect x="6" y="6" width="12" height="12" rx="2.6" fill="#f0b43c" transform="rotate(58 12 12)"/><rect x="6" y="6" width="12" height="12" rx="2.6" fill="#5fc9f8" transform="rotate(42 12 12)"/><rect x="6" y="6" width="12" height="12" rx="2.6" fill="#e8553f" transform="rotate(84 12 12)"/><rect x="6" y="6" width="12" height="12" rx="2.6" fill="#8be86a" transform="rotate(12 12 12)"/><rect x="5.9" y="5.9" width="12.2" height="12.2" rx="1.8" fill="#2456d8" transform="rotate(31 12 12)"/><path d="M8.900 9.800h5l-.9 2.700H9.700l-.8-2.700M13.900 9.800l.3-.8h.8M9.500 13.600h3.700" fill="none" stroke="#fff" stroke-width=".75"/><circle cx="10" cy="14.700" r=".6" fill="#fff"/><circle cx="12.700" cy="14.700" r=".6" fill="#fff"/></symbol>
+<symbol id="i-start" viewBox="0 0 24 24"><path d="M8 5.600v12.800c0 .9 1 1.500 1.800 1L20 13c.8-.5.8-1.500 0-2L9.800 4.600C9 4.100 8 4.700 8 5.600Z"/></symbol>
+<symbol id="i-mittel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M19.500 4.500l-15 15"/></symbol>
+<symbol id="i-stopp" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="2.400"/></symbol>
 <symbol id="i-hin" viewBox="0 0 14 24"><path d="M2 12h9.500M7.500 7.500 12 12l-4.500 4.500"/></symbol>
 <symbol id="i-haus" viewBox="0 0 24 24"><path d="M4 11.500 12 4.500l8 7M6 10v9.500h4.500V14.500h3v5H18V10"/></symbol>
 <symbol id="i-leer" viewBox="0 0 24 24"></symbol>
@@ -545,6 +583,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 <div class="dbzug" id="dbZug" hidden aria-hidden="true"><svg class="ic"><use href="#i-neu"/></svg><svg class="ic gut"><use href="#i-ok"/></svg><svg class="ic x"><use href="#i-x"/></svg></div>
 <div class="toast" id="dbToast" hidden role="status"><span></span></div>
 <div class="toast" id="geleertToast" hidden role="status"><span>Einkaufswagen geleert.</span><button id="wagenZurueck">Rückgängig</button></div>
+<div class="toast tief u-aus" id="timerToast" role="alert"><span></span><button>Aus</button></div>
 <div id="neu" hidden role="dialog" aria-modal="true" aria-labelledby="neuTitel" aria-describedby="neuNr"><img src="icon.png" alt=""><h2 id="neuTitel">Neue Version verfügbar</h2><p id="neuNr"></p><button class="gross" id="neuLos">Jetzt neu laden</button></div>
 
 <dialog id="dFilter" class="auswahl kurz" aria-labelledby="tFilter"><div class="innen">
@@ -589,7 +628,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.77</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.78</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
@@ -601,6 +640,12 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
   <div class="leiste"><button class="rund" id="zurueck" aria-label="Zurück"><svg class="ic"><use href="#i-zurueck"/></svg></button><b id="titel"></b><span class="rechts"><button class="rund" id="koche" aria-label="Das koche ich: in den Kalender eintragen"><svg class="ic"><use href="#i-kalender"/></svg></button><button class="rund" id="korb" aria-label="Einkaufen"><svg class="ic"><use href="#i-korb"/></svg></button><button class="fbtn" id="zoom">Größer</button></span></div>
   <div class="blatt" id="blatt"><div id="seiten"></div></div>
+  <section id="uhr" aria-label="Stoppuhr und Timer">
+  <div id="u-rad" role="slider" tabindex="0" aria-label="Timer in Minuten" aria-valuemin="0" aria-valuemax="240"><svg viewBox="0 0 300 300" aria-hidden="true"><circle class="u-bahn" cx="150" cy="150" r="132"/><g id="u-striche"></g><g id="u-marken"></g><g class="u-ringe" id="u-ringe"></g><g id="u-griff"><circle id="u-griffp" r="22"/><circle id="u-griffp2" r="6"/><path id="u-griffx" d="M-6 -6 6 6M6 -6-6 6"/></g></svg>
+  <div class="u-mitte"><span id="u-tZahl"></span><span id="u-tText"></span><div class="u-tk"><button id="u-tWeg" aria-label="Timer beenden"><svg class="ic"><use href="#i-x"/></svg></button><button id="u-tLos" aria-label="Timer starten"><svg class="ic u-voll"><use href="#i-start"/></svg></button></div></div></div>
+  <div class="u-feld u-uhr"><div><small id="u-sText">Stoppuhr</small><div id="u-sZahl">0:00</div></div><div class="u-kn" id="u-kn"><canvas id="u-tropfen" aria-hidden="true"></canvas><button id="u-sLos"><svg class="ic u-voll"><use href="#i-start"/></svg><svg class="ic u-voll"><use href="#i-stopp"/></svg></button><button id="u-sNeu" aria-label="Neustart"><svg class="ic"><use href="#i-neustart"/></svg></button><button id="u-sOk" aria-label="Zeit speichern"><svg class="ic"><use href="#i-ok"/></svg></button></div></div>
+  <div class="u-feld u-male"><p>Zuvor<span id="u-mittel"><svg class="ic" role="img" aria-label="Durchschnitt"><use href="#i-mittel"/></svg><b id="u-mZahl"></b></span><span class="u-rechts"><small id="u-schnitt" class="u-blende"></small><button id="u-rueck" class="u-blende u-aus">Rückgängig</button></span></p><div id="u-liste"></div></div>
+  </section>
 </div>
 <noscript>Diese Seite braucht JavaScript. Öffne sie über ihre Internetadresse in Safari, nicht aus der Dateien-App.</noscript>
 <script type="module" src="app.js"></script>
