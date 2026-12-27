@@ -1,4 +1,4 @@
-// Rezepte – Version 2.80
+// Rezepte – Version 2.81
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -2003,9 +2003,13 @@ async function legeWeg(r) {
   if (da()) d.close();
   lauf.cancel();
 }
+// Ohne Eigenschaften setzt Pon die zuletzt benutzten ein, auch bei einem Leerzeichen. Ein unsichtbares Zeichen ohne Breite, das nicht als Leerraum gilt, hält das Feld leer.
+// Auch ein „-“, das jemand als Platzhalter eingetippt hat, zählt als leer
+const PON_LEER = '\u2060';
+const ponEigenschaften = eig => /^[\s\-–—]*$/.test(eig || '') ? PON_LEER : eig;
 function sendeAnPon(liste) {
-  // leere Angaben weglassen, dann nimmt Pon die zuletzt benutzten
-  const zeilen = liste.filter(z => z.an).map(z => JSON.stringify({ produkt: z.name, ...(z.wert ? { groesse: z.wert, art: z.art || 'Stück' } : {}), ...(z.eig ? { eigenschaften: z.eig } : {}) }));
+  // ohne Größe bleiben Packungsgröße und Packungsart weg, dann nimmt Pon die zuletzt benutzten
+  const zeilen = liste.filter(z => z.an).map(z => JSON.stringify({ produkt: z.name, ...(z.wert ? { groesse: z.wert, art: z.art || 'Stück' } : {}), eigenschaften: ponEigenschaften(z.eig) }));
   if (!$('dEinkauf').classList.contains('seite')) $('dEinkauf').close();
   location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(KURZBEFEHL)}&input=text&text=${encodeURIComponent(zeilen.join('\n'))}`;
 }
