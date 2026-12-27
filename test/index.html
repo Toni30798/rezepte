@@ -333,8 +333,8 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 .zug .haus{position:absolute;left:calc(100% + 14px);top:0;bottom:0;width:100vw;padding-left:0;background:#4a7394;color:#fff;font-size:12px;font-weight:600}.zug .haus.zurueck{background:var(--akf)}.zug .haus span{width:92px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.zug .haus .ic{width:24px;height:24px}
 .art .hak{width:44px;height:52px;margin-left:-9px;display:grid;place-items:center;flex:none}.art .hak i{width:25px;height:25px;border-radius:50%;border:2px solid var(--li);display:grid;place-items:center;color:#fff}.art .hak .ic{width:17px;height:17px;stroke-width:3;opacity:0}
 .art .hak[aria-checked=true] i{background:var(--akf);border-color:var(--akf)}.art .hak[aria-checked=true] .ic{opacity:1}
-.art .was{flex:1;min-width:0;min-height:52px;text-align:left;display:flex;align-items:center;gap:8px}.art .was span{flex:1;min-width:0}.art .was b{display:block;font-weight:600}.art .was small{display:block;color:var(--le);font-size:14px;overflow-wrap:anywhere}.art .was .ic{width:18px;height:18px;color:var(--le);transition:transform .2s}.art .was[aria-expanded=true] .ic{transform:rotate(90deg)}
-.art .felder{display:grid;grid-template-columns:2fr 3fr;gap:8px;padding:0 0 12px 45px}.art label{font-size:13px;color:var(--le);min-width:0}.art label:nth-of-type(3),.art :is(p,.seg){grid-column:1/-1}.art .seg{margin:4px 0}.art p{font-size:13px;color:var(--le)}.art select{appearance:none;-webkit-appearance:none}.art :is(input,select){display:block;width:100%;margin-top:3px;height:44px;border:0;border-radius:14px;padding:0 12px;background:var(--fu);color:var(--tx);font:inherit;font-size:16px;outline:0}.tasten .art :is(input,select):focus-visible{outline:3px solid #3f86d8}
+.art .was{flex:1;min-width:0;min-height:52px;padding:5px 0;text-align:left;display:flex;align-items:center;gap:8px}.art .was span{flex:1;min-width:0}.art .was b{display:block;font-weight:600}.art .was small{display:block;color:var(--le);font-size:14px;overflow-wrap:anywhere}.art .was .ic{width:18px;height:18px;color:var(--le);transition:transform .2s}.art .was[aria-expanded=true] .ic{transform:rotate(90deg)}
+.art .felder{display:grid;grid-template-columns:2fr 3fr;gap:8px;padding:0 0 12px 45px}.art label{font-size:13px;color:var(--le);min-width:0}.art label:nth-of-type(n+3),.art :is(p,.seg){grid-column:1/-1}.art .seg{margin:4px 0}.art p{font-size:13px;color:var(--le)}.art select{appearance:none;-webkit-appearance:none}.art :is(input,select){display:block;width:100%;margin-top:3px;height:44px;border:0;border-radius:14px;padding:0 12px;background:var(--fu);color:var(--tx);font:inherit;font-size:16px;outline:0}.tasten .art :is(input,select):focus-visible{outline:3px solid #3f86d8}
 #anPon:disabled{opacity:.45}
 #seiten{margin:auto;display:grid;gap:8px;flex:none}canvas{display:block;background:#fff;border-radius:6px;box-shadow:0 2px 14px var(--schatten)}
 /* High Protein: beide Arme in einem Oval, 1,5-mal so breit wie die runden Symbole */
@@ -686,7 +686,7 @@ main:has(#s-auswertung:not([hidden])){padding-inline:max(12px,env(safe-area-inse
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Testversion 2.81</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Testversion 2.82</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>

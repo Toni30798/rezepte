@@ -1,4 +1,4 @@
-// Rezepte – Version 2.81
+// Rezepte – Version 2.82
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -1874,7 +1874,7 @@ function merkeHaus(z) {
 }
 function korbZeile(z) {
   const unter = el('small'), felder = el('div', { class: 'felder', hidden: !z.offen });
-  const male = () => { const kauf = mengeText(z.wert, z.art); unter.textContent = [kauf, z.text && z.text !== kauf && `${korbFuer.length > 1 ? 'in den Rezepten' : 'im Rezept'} ${z.text}`, z.eig].filter(Boolean).join(' · ') || 'ohne Menge'; };
+  const male = () => { const kauf = mengeText(z.wert, z.art); unter.textContent = [kauf, z.text && z.text !== kauf && `${korbFuer.length > 1 ? 'in den Rezepten' : 'im Rezept'} ${z.text}`, z.eig, erinnere('ponname', {})[z.id] && `in Pon: ${ponName(z)}`].filter(Boolean).join(' · ') || 'ohne Menge'; };
   const merkeArt = () => merke('packung', { ...erinnere('packung', {}), [z.id]: z.art });
   const feld = (name, wert, platz, tu, mehr = {}) => {
     const i = el('input', { type: 'text', value: wert, placeholder: platz, autocomplete: 'off', enterkeyhint: 'done', maxlength: 60, ...mehr });
@@ -1896,6 +1896,9 @@ function korbZeile(z) {
   const was = el('button', { class: 'was', 'aria-expanded': String(z.offen), klick: () => { z.offen = !z.offen; felder.hidden = !z.offen; was.setAttribute('aria-expanded', String(z.offen)); } }, el('span', {}, el('b', { text: z.name }), unter), ikon('vor'));
   const wohin = el('div', { class: 'seg', role: 'group', 'aria-label': 'Einordnen' });
   segment(wohin, [['Fehlt noch', 'kauf'], ['Hab ich', 'da'], ['Meist im Haus', 'haus']], z.teil, t => ordneEin(z, t, true));
+  const ponFeld = feld('Name in Pon', ponName(z), ponVorschlag(z.name), v => merkePonName(z, v));
+  // leer gemacht: wieder der Vorschlag der App
+  $$('input', ponFeld)[0].addEventListener('blur', e => { e.target.value = ponName(z); });
   felder.append(wohin,
     feld('Größe', zahlText(z.wert), 'z. B. 200', v => {
       const n = parseFloat(v.replace(',', '.')); z.wert = n > 0 ? n : null;
@@ -1904,6 +1907,7 @@ function korbZeile(z) {
     }, { inputmode: 'decimal', maxlength: 7 }),
     el('label', {}, 'Packungsart', art),
     feld('Eigenschaften', z.eig, 'z. B. in Scheiben, light', v => { z.eig = v; merkeKorb(z, { eig: v }); }),
+    ponFeld,
     el('p', { text: `Größe und Eigenschaften gelten nur für ${imWagen ? 'diesen Einkauf' : korbFuer.length > 1 ? 'diese Rezepte' : 'dieses Rezept'}, der Rest für alle.` }));
   male();
   const imHaus = z.teil === 'haus';
@@ -2003,13 +2007,24 @@ async function legeWeg(r) {
   if (da()) d.close();
   lauf.cancel();
 }
+// Pon führt viele Zutaten in der Mehrzahl. Gilt für das letzte Wort, auch zusammengesetzt (Rote Zwiebel, Kirschtomate)
+const MEHRZAHL = [[/^ei$/i, 'Eier'], [/apfel$/, 'äpfel'], [/^Apfel$/, 'Äpfel'], [/(avocado|kiwi|mango|tortilla)$/i, '$1s'],
+  [/(zwiebel|kartoffel|nudel|dattel|feige|schalotte|tomate|karotte|möhre|banane|zitrone|limette|orange|mandarine|birne|traube|gurke|aubergine|olive|erbse|bohne|linse|mandel|beere|kirsche|pflaume|zwetschge|aprikose|chilischote|zuckerschote|garnele)$/i, '$1n']];
+const ponVorschlag = name => name.replace(/\S+$/, w => { const m = MEHRZAHL.find(([r]) => r.test(w)); return m ? w.replace(...m) : w; });
+// Von Hand eingetragene Namen (z. B. Quark als Magerquark) gelten für alle Rezepte
+const ponName = z => erinnere('ponname', {})[z.id] || ponVorschlag(z.name);
+function merkePonName(z, name) {
+  const e = { ...erinnere('ponname', {}) };
+  if (name && name !== ponVorschlag(z.name)) e[z.id] = name; else delete e[z.id];
+  merke('ponname', e);
+}
 // Ohne Eigenschaften setzt Pon die zuletzt benutzten ein, auch bei einem Leerzeichen. Ein unsichtbares Zeichen ohne Breite, das nicht als Leerraum gilt, hält das Feld leer.
 // Auch ein „-“, das jemand als Platzhalter eingetippt hat, zählt als leer
 const PON_LEER = '\u2060';
 const ponEigenschaften = eig => /^[\s\-–—]*$/.test(eig || '') ? PON_LEER : eig;
 function sendeAnPon(liste) {
   // ohne Größe bleiben Packungsgröße und Packungsart weg, dann nimmt Pon die zuletzt benutzten
-  const zeilen = liste.filter(z => z.an).map(z => JSON.stringify({ produkt: z.name, ...(z.wert ? { groesse: z.wert, art: z.art || 'Stück' } : {}), eigenschaften: ponEigenschaften(z.eig) }));
+  const zeilen = liste.filter(z => z.an).map(z => JSON.stringify({ produkt: ponName(z), ...(z.wert ? { groesse: z.wert, art: z.art || 'Stück' } : {}), eigenschaften: ponEigenschaften(z.eig) }));
   if (!$('dEinkauf').classList.contains('seite')) $('dEinkauf').close();
   location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(KURZBEFEHL)}&input=text&text=${encodeURIComponent(zeilen.join('\n'))}`;
 }
