@@ -1,6 +1,7 @@
 /* Rezepte teilen: mehrere PDFs in eine Datei packen (ZIP), auspacken und geteilte Links laden.
    Ein Link führt entweder zu einer einzelnen PDF oder zu einer ZIP-Datei mit mehreren. Beides lässt sich auch ohne die App öffnen */
 const HOECHSTENS = 200 * 1024 * 1024;
+const ORDNER = 'ordner.json'; // liegt in der ZIP-Datei eines Ordners zum Mitlesen und enthält seinen Namen
 const TAFEL = Uint32Array.from({ length: 256 }, (_, n) => { for (let i = 0; i < 8; i++) n = n & 1 ? 0xEDB88320 ^ n >>> 1 : n >>> 1; return n >>> 0; });
 const pruefzahl = b => { let c = ~0; for (let i = 0; i < b.length; i++) c = TAFEL[(c ^ b[i]) & 255] ^ c >>> 8; return ~c >>> 0; };
 const fehler = text => Object.assign(new Error(text), { klar: true }); // klar: Der Text ist für die Anzeige gedacht
@@ -25,7 +26,7 @@ export function packe(dateien) {
 }
 
 export async function entpacke(puffer) {
-  const v = new DataView(puffer), aus = []; let ende = puffer.byteLength - 22, summe = 0;
+  const v = new DataView(puffer), aus = []; aus.ordner = null; let ende = puffer.byteLength - 22, summe = 0;
   while (ende >= 0 && v.getUint32(ende, true) !== 0x06054b50) ende--;
   if (ende < 0) throw fehler('Die geteilte Datei ist beschädigt.');
   let i = v.getUint32(ende + 16, true);
@@ -34,13 +35,14 @@ export async function entpacke(puffer) {
     const art = v.getUint16(i + 10, true), zahl = v.getUint32(i + 16, true), klein = v.getUint32(i + 20, true), gross = v.getUint32(i + 24, true), n = v.getUint16(i + 28, true), stelle = v.getUint32(i + 42, true);
     const name = new TextDecoder().decode(new Uint8Array(puffer, i + 46, n)).split('/').pop();
     i += 46 + n + v.getUint16(i + 30, true) + v.getUint16(i + 32, true);
-    if (!/\.pdf$/i.test(name) || name.startsWith('.')) continue;
+    if (name !== ORDNER && (!/\.pdf$/i.test(name) || name.startsWith('.'))) continue;
     if ((summe += gross) > HOECHSTENS) throw fehler('Die geteilte Datei ist zu groß.');
     const start = stelle + 30 + v.getUint16(stelle + 26, true) + v.getUint16(stelle + 28, true);
     let inhalt = puffer.slice(start, start + klein);
     if (art === 8) inhalt = await new Response(new Blob([inhalt]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(); // von einem anderen Programm neu gepackt
     else if (art) continue;
     if (pruefzahl(new Uint8Array(inhalt)) !== zahl) throw fehler('Die geteilte Datei ist beschädigt.');
+    if (name === ORDNER) { try { const o = JSON.parse(new TextDecoder().decode(inhalt)); if (typeof o?.name === 'string') aus.ordner = { name: o.name.trim().slice(0, 60) || 'Ordner' }; } catch { /* dann ist es eine gewöhnliche Sammlung */ } continue; }
     aus.push({ name, inhalt });
   }
   return aus;
@@ -55,13 +57,19 @@ export function linkIn(text) {
   return null;
 }
 
-// Lädt, was hinter dem Link liegt: [{ name, inhalt }]. ueberDropbox(link): zweiter Weg mit der eigenen Verbindung
+// Ein Ordner zum Mitlesen: die Rezepte und sein Name in einer Datei
+export const packeOrdner = (name, dateien) => packe([{ name: ORDNER, inhalt: new TextEncoder().encode(JSON.stringify({ v: 1, name })) }, ...dateien]);
+// Derselbe Link immer gleich geschrieben, ohne Zusätze
+export const linkSchluessel = u => u.origin.replace('//dropbox', '//www.dropbox') + u.pathname + (u.searchParams.get('rlkey') ? '?rlkey=' + u.searchParams.get('rlkey') : '');
+export const direktLink = link => { const u = new URL(link); u.hostname = 'dl.dropboxusercontent.com'; return u; };
+
+// Lädt, was hinter dem Link liegt: [{ name, inhalt }], bei einem Ordner zum Mitlesen mit .ordner = { name }. ueberDropbox(link): zweiter Weg mit der eigenen Verbindung
 export async function ladeLink(text, ueberDropbox) {
   const link = linkIn(text);
   if (!link) throw fehler('Das ist kein Link zu geteilten Rezepten.');
   if (/^\/(scl\/fo|sh)\//.test(link.pathname)) throw fehler('Links zu ganzen Ordnern gehen nicht. Teile die Rezepte aus der App heraus.');
   if (!navigator.onLine) throw fehler('Dafür brauchst du Internet.');
-  const direkt = new URL(link); direkt.hostname = 'dl.dropboxusercontent.com';
+  const direkt = direktLink(link);
   let inhalt = null, status = 0;
   try {
     const a = await fetch(direkt, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' }); status = a.status;
@@ -69,7 +77,7 @@ export async function ladeLink(text, ueberDropbox) {
     if (a.ok) inhalt = await a.arrayBuffer();
   } catch (e) { if (e.klar) throw e; console.warn(e); }
   if (!inhalt) inhalt = await ueberDropbox(link.href).catch(e => { console.warn(e); return null; });
-  if (!inhalt) throw fehler([403, 404, 410].includes(status) ? 'Diesen Link gibt es nicht mehr.' : 'Der Link ließ sich nicht laden. Versuche es später nochmal.');
+  if (!inhalt) throw [403, 404, 410].includes(status) ? Object.assign(fehler('Diesen Link gibt es nicht mehr.'), { ende: status !== 403 }) : fehler('Der Link ließ sich nicht laden. Versuche es später nochmal.');
   const anfang = new TextDecoder('latin1').decode(new Uint8Array(inhalt, 0, Math.min(1024, inhalt.byteLength)));
   let l = [];
   if (anfang.startsWith('PK')) l = await entpacke(inhalt);
@@ -77,6 +85,6 @@ export async function ladeLink(text, ueberDropbox) {
     let name = link.pathname.split('/').pop(); try { name = decodeURIComponent(name.replace(/\+/g, ' ')); } catch { /* bleibt, wie er ist */ }
     l = [{ name: /\.pdf$/i.test(name) ? name : 'Rezept.pdf', inhalt }];
   }
-  if (!l.length) throw fehler('Hinter dem Link liegen keine Rezepte.');
-  return l.map(d => ({ ...d, name: d.name.replace(/[\\/:\u0000-\u001f]/g, ' ').normalize('NFC') }));
+  if (!l.length && !l.ordner) throw fehler('Hinter dem Link liegen keine Rezepte.');
+  return Object.assign(l.map(d => ({ ...d, name: d.name.replace(/[\\/:\u0000-\u001f]/g, ' ').normalize('NFC') })), { ordner: l.ordner || null });
 }
