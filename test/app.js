@@ -1,4 +1,4 @@
-// Rezepte – Version 2.91
+// Rezepte – Version 2.92
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -1197,8 +1197,9 @@ function fuelleTage(r) {
     const d = tagPlus(plus), an = r.k.datei in gerichteAm(tagName(d));
     return el('button', { 'aria-pressed': String(an), klick: () => { if (performance.now() > TAGE.klickAus) waehleTag(d, r); } }, el('span', {}, gross(tagWort(d)), an && ikon('ok')), el('small', { text: d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }) }));
   }), el('button', { class: 'mehr', 'aria-label': 'Anderen Tag wählen', klick: () => { if (performance.now() > TAGE.klickAus) oeffneTagFenster(r); } }, ikon('kalender')),
-    // beim langen Drücken auf eine Kachel, im offenen Rezept gibt es dafür den Stift oben
-    TAGE.huelle && ANGABEN.geht(r) && el('button', { class: 'stift', klick: () => { if (performance.now() > TAGE.klickAus) { schliesseTage(); ANGABEN.oeffne(r); } } }, el('span', { text: 'Angaben ändern' }), ikon('stift')));
+    // beim langen Drücken auf eine Kachel, im offenen Rezept gibt es dafür die Knöpfe oben
+    ...(TAGE.huelle ? [ANGABEN.geht(r) && ['Ändern', 'stift', () => ANGABEN.oeffne(r), 'Angaben ändern'], ['Teilen', 'teilen', () => WAHL.teile(r)], ['Löschen', 'muell', () => WAHL.loesche(r)]] : []).filter(Boolean).map(([text, bild, tu, lang], i) =>
+      el('button', { class: 'tun' + (i ? '' : ' erst') + (bild === 'muell' ? ' weg' : ''), 'aria-label': lang || text, klick: () => { if (performance.now() > TAGE.klickAus) { schliesseTage(); tu(); } } }, ikon(bild), el('span', { text }))));
 }
 const tagWort = d => ['gestern', 'heute', 'morgen'][[-1, 0, 1].findIndex(p => tagName(tagPlus(p)) === tagName(d))] || d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
 function waehleTag(d, r) {
