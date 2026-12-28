@@ -1,4 +1,4 @@
-// Rezepte – Version 2.96
+// Rezepte – Version 2.97
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -966,17 +966,18 @@ addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement
 addEventListener('pointerdown', () => document.documentElement.classList.remove('tasten'), true);
 // Vier Raupen: ein Knopf der Leiste wächst nach oben zu zwei bis fünf verbundenen Kreisen.
 // Beide öffnen sich durch langes Drücken oder nochmaliges Antippen, wenn der Bereich schon offen ist
-// filter: „Rezepte“ zeigt Filter, Favoriten, Ordner und Suche. Ist etwas gefiltert, bleibt sie stehen und ihre Pille geht am Filterknopf zur Seite über und schließt die Tags ein
+// filter: „Rezepte“ zeigt Filter, Favoriten, Ordner und Suche. Ist etwas gefiltert, geht ihre Pille am Filterknopf zur Seite über und schließt die Tags ein
 // kalender: der Kalender zeigt die Auswertung
 // wagen: der Einkaufswagen zeigt Leeren und An Pon senden
 // einst: die Einstellungen zeigen „Ordner neu einlesen“
 // kopf: Höhe des obersten Kreises über dem Knopf, tempo ist die Geschwindigkeit
-// ROHR: Länge dieses Ausläufers ab Mitte Filterknopf, WEG: Abstand des Knopfs „Zurücksetzen“ davon
+// ROHR: Länge der Leiste mit den Tags ab ihrem Anfang (bei offener Raupe die Mitte des Filterknopfs), WEG: Abstand des Knopfs „Zurücksetzen“ davon
 const RAUPEN = { filter: { huelle: $('rFilter'), perlen: ['mFilter', 'mFav', 'mOrdn'], kopf: 0, tempo: 0 }, kalender: { huelle: $('rKalender'), perlen: ['mAus'], kopf: 0, tempo: 0 }, wagen: { huelle: $('rWagen'), perlen: ['mLeer', 'mPon'], kopf: 0, tempo: 0 }, einst: { huelle: $('rEinst'), perlen: ['mOrdner'], kopf: 0, tempo: 0 } };
-// SCHMAL: „Rezepte“ zieht sich beim Runterrollen zusammen (wert 0 bis 100): Favoriten und Ordner rutschen hinter die Lupe, der Filter mit seinen Tags bleibt
-const SCHMAL = { an: false, wert: 0, tempo: 0 };
-const schmal = () => SCHMAL.an && menue !== 'filter';
-const hoehen = n => { const s = RAUPEN[n].kopf / stufen(n), m = n === 'filter' ? Math.min(1, SCHMAL.wert / 100) : 0; return [0, s, 2 * s, 3 * s - m * s, 4 * s - 2 * m * s].slice(0, stufen(n) + 1); };
+const hoehen = n => Array.from({ length: stufen(n) + 1 }, (_, i) => i * RAUPEN[n].kopf / stufen(n)); // Höhe jedes Kreises über dem Knopf
+// BAND: Ist die Raupe zu (wert 100), liegen die Tags als eigene Leiste über der ganzen unteren Leiste. Geht sie auf (0), rutschen sie nach rechts an den Filterknopf
+const BAND = { wert: 100, tempo: 0 }, bandAnfang = H => H / 2 * BAND.wert / 100; // so weit beginnt die Leiste links von der Mitte des Filterknopfs
+const bandDa = () => inRezepten() && (!menue || menue === 'filter') && (filterZahl() > 0 || !!RUECK.stand);
+const raupeSteht = H => (hoehen('filter')[1] - H / 2 - 16) / (H / 2 - 18) > .02; // dann hängt der Ausläufer am Filterknopf, vorher schwebt er für sich
 const ROHR = { lang: 0, tempo: 0 }, WEG = { lang: 0, tempo: 0 }, LAUF = { an: false, zeit: 0 };
 let menue = null; // welche Raupe gerade zur Auswahl offen ist
 let ort = ''; // wo man bei „Rezepte“ zuletzt war: 'favoriten', 'ordner', 'filter' (das Fenster) oder '' für die Liste. Bleibt beim Wechsel in andere Bereiche
@@ -994,10 +995,14 @@ for (const id of FENSTER) $(id).addEventListener('close', () => { zeichneFrei();
 $('fensterGrund').addEventListener('click', () => { if (performance.now() > klickAus) fenster()?.close(); });
 const stufen = n => ({ filter: 4, kalender: 1, wagen: 2, einst: 1 })[n], hochVon = n => hoch() / 2 * stufen(n); // Kreise über dem Knopf
 const inRezepten = () => Z.tab === 'rezepte' && !fenster() && ($('anzeige').hidden || $('anzeige').classList.contains('schliesst')) && !document.body.classList.contains('suchend') && !TAGE.rezept;
-const raupeAuf = n => menue === n || n === 'filter' && menue !== 'kalender' && inRezepten() && (filterZahl() > 0 || !!RUECK.stand);
-const rohrOffen = () => raupeAuf('filter') && inRezepten() && (!menue || menue === 'filter') && RAUPEN.filter.kopf > hochVon('filter') * .75;
-const rohrZiel = () => !rohrOffen() || RUECK.holt ? 0 : filterZahl() ? $('gewaehlt').offsetWidth : RUECK.stand && RUECK.phase === 'da' ? $('gRueck').offsetWidth : 0;
-const wegZiel = () => rohrOffen() && !RUECK.holt && filterZahl() ? Math.min(rohrZiel() + 30, $('unten').clientWidth - $('unten').clientHeight) : 0; // direkt hinter den Tags, höchstens bis über das letzte Symbol der Leiste
+const raupeAuf = n => menue === n;
+// Rechts endet die geschlossene Leiste bündig mit der unteren: 26 ist der Halbmesser des Kreises „Zurücksetzen“, 30 sein Abstand vom Ende der Tags
+const rohrZiel = () => {
+  if (!bandDa() || RUECK.holt) return 0;
+  if (filterZahl()) return menue ? $('gewaehlt').offsetWidth : $('unten').clientWidth - 56;
+  return RUECK.phase === 'da' ? menue ? $('gRueck').offsetWidth : 48 : 0;
+};
+const wegZiel = () => rohrZiel() && filterZahl() ? rohrZiel() + 30 : 0;
 // Übergang vom runden Ende des Arms (Halbmesser a) zum Kreis „Zurücksetzen“ (Halbmesser g, wächst beim Ausfahren) mit einer Kehle q.
 // Liefert die Berührpunkte, gemessen von der Mitte des runden Endes. Nichts, solange der Kreis noch dahinter steckt
 function letztes(a, q, voll) {
@@ -1015,38 +1020,44 @@ function stelleRaupen() {
     const pille = () => {
       const B = (rad, dreh, px, py, ry = rad) => `A${rad.toFixed(2)} ${ry.toFixed(2)} 0 0 ${dreh} ${px.toFixed(2)} ${py.toFixed(2)}`;
       // Ausläufer am Filterknopf: weich angesetzt, halb so hoch wie der Kreis, rund am Ende
-      const a = 16, q = 10, ab = Math.sqrt((r + q) ** 2 - (a + q) ** 2), t = r / (r + q), ende = ROHR.lang, rx = Math.min(a, ende - ab);
+      const a = 16, q = 10, ab = Math.sqrt((r + q) ** 2 - (a + q) ** 2), t = r / (r + q), an = bandAnfang(H), ende = ROHR.lang - an, rx = Math.min(a, ende - ab);
       // Daran hängt der Kreis zum Zurücksetzen (Halbmesser 22) als letztes Glied
-      const e = x + ende - rx, gx = x + WEG.lang, L = rx === a && letztes(a, 12, 22), X = (px, py) => [e + px, m + py];
+      const e = x + ende - rx, gx = x + WEG.lang - an, L = rx === a && letztes(a, 12, 22), X = (px, py) => [e + px, m + py];
       const spitze = L ? B(a, 0, ...X(L.ax, L.ay)) + B(12, 1, ...X(L.bx, L.by)) + B(L.g, 0, gx, m + L.g) + B(L.g, 0, gx + L.g, m) + B(L.g, 0, gx, m - L.g) + B(L.g, 0, ...X(L.bx, -L.by)) + B(12, 1, ...X(L.ax, -L.ay)) + B(a, 0, e, m - a) : B(rx, 0, x + ende, m, a) + B(rx, 0, e, m - a, a);
-      const arm = n === 'filter' && rx > .5 && kopf > hochVon(n) * .6
+      const arm = n === 'filter' && rx > .5 && raupeSteht(H)
         ? B(r, 0, x + ab * t, m + (a + q) * t) + B(q, 1, x + ab, m + a) + `H${(x + ende - rx).toFixed(2)}` + spitze + `H${(x + ab).toFixed(2)}` + B(q, 1, x + ab * t, m - (a + q) * t) : '';
       let d = `M${x} ${u + r}`;
       for (let i = 0; i < zahl; i++) { const [b, v] = bogen(i); d += B(r, 0, x + b, u - hh[i] - v) + B(KEHLE, 1, x + b, u - hh[i + 1] + v) + (i ? '' : arm); }
       d += B(r, 0, x + r, o) + B(r, 0, x, o - r) + B(r, 0, x - r, o);
       for (let i = zahl; i > 0; i--) { const [b, v] = bogen(i - 1); d += B(r, 0, x - b, u - hh[i] + v) + B(KEHLE, 1, x - b, u - hh[i - 1] - v); }
-      return d + B(r, 0, x, u + r) + 'Z';
+      d += B(r, 0, x, u + r) + 'Z';
+      // Raupe zu: dieselbe Pille für sich, links rund
+      const c = Math.min(20, (ROHR.lang + 4) / 2) - 4;
+      if (n === 'filter' && !raupeSteht(H) && ROHR.lang > 6) {
+        const my = u - H + 2, l = x - an + 4, e = x + ende - c, L = c === a && letztes(a, 12, 22), P = (px, py) => [e + px, my + py];
+        d += `M${(l + c).toFixed(2)} ${(my + c).toFixed(2)}H${e.toFixed(2)}` + (L ? B(a, 0, ...P(L.ax, L.ay)) + B(12, 1, ...P(L.bx, L.by)) + B(L.g, 0, gx, my + L.g) + B(L.g, 0, gx + L.g, my) + B(L.g, 0, gx, my - L.g) + B(L.g, 0, ...P(L.bx, -L.by)) + B(12, 1, ...P(L.ax, -L.ay)) + B(a, 0, e, my - a) : B(c, 0, e + c, my) + B(c, 0, e, my - c)) + `H${(l + c).toFixed(2)}` + B(c, 0, l, my) + B(c, 0, l + c, my + c) + 'Z';
+      }
+      return d;
     };
     const [glas, rand] = $$('.haut>*', huelle), d = pille();
     rand.firstChild.setAttribute('d', d); glas.style.clipPath = $$('.menue', huelle)[0].style.clipPath = `path("${d}")`;
     // Die Symbole wandern mit ihren Kreisen nach oben und werden dabei von blass zu kräftig
     perlen.forEach((id, i) => {
-      const da = n === 'filter' && i ? Math.max(0, 1 - SCHMAL.wert / 55) : 1; // beim Zusammenziehen verblassen Favoriten und Ordner, bevor die Lupe sie erreicht
-      $(id).style.transform = `translateY(${(-hh[i + 1]).toFixed(2)}px)`; $(id).style.opacity = (auf ** 1.5 * da).toFixed(3); $(id).style.visibility = da ? '' : 'hidden';
+      $(id).style.transform = `translateY(${(-hh[i + 1]).toFixed(2)}px)`; $(id).style.opacity = (auf ** 1.5).toFixed(3);
     });
   }
   // Die Lupe ist der oberste Kreis
-  const { kopf } = RAUPEN.filter, l = $('suchleiste'), beimFilter = (-kopf / stufen('filter')).toFixed(2), y = `translateY(${beimFilter}px)`;
+  const { kopf } = RAUPEN.filter, l = $('suchleiste'), beimFilter = 2 - H, an = bandAnfang(H), zu = BAND.wert / 100;
   l.style.setProperty('--y', (H + 2 - hoehen('filter').at(-1)).toFixed(2) + 'px'); l.style.setProperty('--sicht', (Math.min(1, kopf / hochVon('filter')) ** 1.5).toFixed(3));
-  // Im Ausläufer liegen die Tags oder der Pfeil zum Wiederherstellen. Beim Einfahren rutschen sie hinter den Filterknopf
+  // In der Leiste liegen die Tags oder der Pfeil zum Wiederherstellen. Beim Einfahren rutschen sie nach links weg, bei offener Raupe hinter den Filterknopf
   const pfeil = RUECK.holt || !filterZahl() && RUECK.stand && RUECK.phase !== 'weg', knapp = ROHR.lang > H / 2;
   for (const [id, da] of [['gewaehlt', !pfeil], ['gRueck', pfeil]]) {
-    const g = $(id), rest = Math.max(0, g.offsetWidth - ROHR.lang);
-    g.style.visibility = da && knapp ? 'visible' : 'hidden'; g.style.transform = y; g.style.clipPath = `inset(0 ${rest}px 0 0)`;
+    const g = $(id), s = zu * ((id === 'gRueck' ? 15 : 20) - H / 2 - (id === 'gRueck' ? 8 : 6)), rest = Math.max(0, g.offsetWidth + s - ROHR.lang); // s: ohne Filterknopf daneben beginnen sie weiter links
+    g.style.visibility = da && knapp ? 'visible' : 'hidden'; g.style.transform = `translate(${(s - an).toFixed(2)}px,${beimFilter}px)`; g.style.clipPath = `inset(0 ${rest.toFixed(2)}px 0 ${(8 * zu - s).toFixed(2)}px)`;
     g.firstElementChild.style.transform = `translateX(${(-rest).toFixed(2)}px)`;
   }
   $('mFilter').classList.toggle('an', ort === 'filter' || !RUECK.holt && filterZahl() > 0 || !pfeil && knapp);
-  $('gWeg').style.transform = `translate(${WEG.lang.toFixed(2)}px,${beimFilter}px)`;
+  $('gWeg').style.transform = `translate(${(WEG.lang - an).toFixed(2)}px,${beimFilter}px)`;
   // Kommt er dem Ausläufer oder dem Filterknopf ganz nah, blendet er aus statt darüber zu liegen
   const sicht = Math.min(1, Math.max(0, (WEG.lang - Math.max(ROHR.lang, H / 2) - 12) / 16)); $('gWeg').style.opacity = sicht.toFixed(3); $('gWeg').style.visibility = sicht ? 'visible' : 'hidden';
   stelleSockel(H);
@@ -1079,8 +1090,13 @@ function stelleSockel(H) {
   const unten = V => 16 - 7 * V.eng;
   let d = `M${l + R} ${u}` + K(R, 1, l, u - R);
   // links: Turm über „Rezepte“, bei gewählten Filtern mit Arm
-  const kf = RAUPEN.filter.kopf, x = l + R, T = turm(x, 'filter'), y = T.m(1), ende = x + ROHR.lang + 4, arm = T.f && ROHR.lang > 1 && ende > x + R + 1;
+  const kf = RAUPEN.filter.kopf, x = l + R, T = turm(x, 'filter'), y = T.m(1), an = bandAnfang(H), ende = x - an + ROHR.lang + 4, arm = T.f && ROHR.lang > 1 && ende > x + R + 1;
   const top = T.m(stufen('filter'));
+  // Ende der Leiste mit dem Kreis zum Zurücksetzen als letztem Glied. e, y: Mitte des runden Endes
+  const spitze = (e, y) => {
+    const L = letztes(20, 8, 26), gx = x - an + WEG.lang; if (!L) return '';
+    return K(20, 1, e + L.ax, y - L.ay) + K(8, 0, e + L.bx, y - L.by) + K(L.g, 1, gx, y - L.g) + K(L.g, 1, gx + L.g, y) + K(L.g, 1, gx, y + L.g) + K(L.g, 1, e + L.bx, y + L.by) + K(8, 0, e + L.ax, y + L.ay) + K(20, 1, e, y + 20);
+  };
   if (kf <= .1) d += S(o + R) + K(R, 1, x, o);
   else d += T.f ? T.reihe(-1, 0, true) + K(R, 1, x, top - R) : S(top) + K(R, 1, x, top - R);
   if (kf > .1) {
@@ -1090,11 +1106,7 @@ function stelleSockel(H) {
       const a = 20 * Math.min(1, (ende - x - R) / 10), luft = o - y - a; k = Math.max(1, Math.min(k, luft / 2));
       const an = q => ({ q, dx: Math.sqrt((R + q) ** 2 - (a + q) ** 2), t: R / (R + q) }), O = an(4), U = an(k), rx = Math.min(a, ende - x - O.dx), e = ende - rx;
       d += K(R, 1, x + O.dx * O.t, y - (a + 4) * O.t) + K(4, 0, x + O.dx, y - a);
-      // Letztes Glied: der Kreis zum Zurücksetzen, mit einer Taille am Ende des Arms angesetzt
-      const L = rx === a && a === 20 && letztes(a, 8, 26), gx = x + WEG.lang;
-      d += W(e);
-      if (L) d += K(a, 1, e + L.ax, y - L.ay) + K(8, 0, e + L.bx, y - L.by) + K(L.g, 1, gx, y - L.g) + K(L.g, 1, gx + L.g, y) + K(L.g, 1, gx, y + L.g) + K(L.g, 1, e + L.bx, y + L.by) + K(8, 0, e + L.ax, y + L.ay) + K(a, 1, e, y + a);
-      else d += A(rx, a, 1, ende, y) + A(rx, a, 1, e, y + a);
+      d += W(e) + (rx === a && a === 20 && spitze(e, y) || A(rx, a, 1, ende, y) + A(rx, a, 1, e, y + a));
       d += W(x + U.dx);
       // Passt unter dem Arm nur noch eine Kehle, ist sie ein Halbkreis bis zur Leiste
       if (luft > 2 * k + .5) { const V = T.kehle(k); d += K(k, 0, x + U.dx * U.t, y + (a + k) * U.t) + K(R, 1, x + V.tx, V.ty) + K(k, 0, x + V.dx, o); }
@@ -1115,9 +1127,14 @@ function stelleSockel(H) {
     d += links(c, V, k) + (V.f ? V.reihe(-1, 1, true) : V.kehle(k).gerade ? S(t) : '') + K(R, 1, c, t - R) + (V.f ? V.reihe(1, 0, false) + K(R, 1, w, o + R) : K(R, 1, w, t) + S(o + R));
   } else d += W(w - R) + K(R, 1, w, o + R);
   d += K(R, 1, w - R, u) + 'Z';
+  // Raupe zu: die Leiste mit den Tags schwebt für sich über der unteren
+  if (!T.f && ROHR.lang > 6) {
+    const a = Math.min(20, (ROHR.lang + 4) / 2), y = o + R - H + 2, e = ende - a, n = x - an;
+    d += `M${z(n + a)} ${z(y + a)}` + K(a, 1, n, y) + K(a, 1, n + a, y - a) + W(e) + (a === 20 && spitze(e, y) || K(a, 1, ende, y) + K(a, 1, e, y + a)) + 'Z';
+  }
   const [schatten, glas, rand] = $$('#sockel>*');
   for (const s of [schatten.firstChild, rand]) s.firstChild.setAttribute('d', d);
-  schatten.style.clipPath = `path(evenodd, "M-60 -60H${w + 160}V${u + 140}H-60Z${d}")`;
+  schatten.style.clipPath = `path(nonzero, "M-60 -60V${u + 140}H${w + 160}V-60Z${d}")`;
   glas.style.clipPath = `path("${d}")`;
 }
 function bewegeRaupen(jetzt) {
@@ -1129,12 +1146,10 @@ function bewegeRaupen(jetzt) {
     t[wert] = ziel; t.tempo = 0; return false;
   };
   let weiter = false;
-  // Der Turm wartet beim Schließen, bis der Ausläufer eingefahren ist (nicht beim Suchen, da liegt das Suchfeld davor)
-  // „Rezepte“ und „Kalender“ liegen nebeneinander: der eine Turm wächst erst, wenn der andere unten ist
-  const frei = { filter: RAUPEN.kalender.kopf < 6, kalender: RAUPEN.filter.kopf < 6 };
-  for (const n in RAUPEN) { const auf = raupeAuf(n) && frei[n] !== false || n === 'filter' && ROHR.lang > hoch() / 3 && !document.body.classList.contains('suchend'); weiter = feder(RAUPEN[n], 'kopf', auf ? hochVon(n) : 0, auf ? 16 : 19, auf && !still ? .74 : 1) || weiter; }
-  weiter = feder(ROHR, 'lang', rohrZiel(), 14, 1) || weiter; weiter = feder(WEG, 'lang', wegZiel(), 14, 1) || weiter;
-  weiter = feder(SCHMAL, 'wert', schmal() ? 100 : 0, 15, 1) || weiter;
+  // „Rezepte“ und „Kalender“ liegen nebeneinander: der eine Turm wächst erst, wenn der andere unten ist. Die Leiste mit den Tags macht jeder anderen Raupe Platz
+  const frei = n => n === 'filter' ? RAUPEN.kalender.kopf < 6 : ROHR.lang < 60 && (n !== 'kalender' || RAUPEN.filter.kopf < 6), flott = menue && menue !== 'filter' ? 24 : 15;
+  for (const n in RAUPEN) { const auf = raupeAuf(n) && frei(n); weiter = feder(RAUPEN[n], 'kopf', auf ? hochVon(n) : 0, auf ? 16 : 19, auf && !still ? .74 : 1) || weiter; }
+  weiter = feder(ROHR, 'lang', rohrZiel(), flott, 1) || weiter; weiter = feder(WEG, 'lang', wegZiel(), flott, 1) || weiter; weiter = feder(BAND, 'wert', menue === 'filter' ? 0 : 100, flott, 1) || weiter;
   if (RUECK.holt && ROHR.lang < hoch() / 4) { RUECK.holt = false; weiter = true; }
   // Zurückgesetzt: Sind die Tags hinter dem Knopf, kommt der Pfeil, nach 6 Sekunden fährt er wieder ein
   if (RUECK.stand && RUECK.phase !== 'da' && ROHR.lang < hoch() / 4) {
@@ -1148,8 +1163,8 @@ function bewegeRaupen(jetzt) {
 // Nach jeder Änderung: prüfen, was offen sein soll, und die Bewegung anstoßen
 function stupse() {
   for (const n in RAUPEN) { const { huelle } = RAUPEN[n], auf = raupeAuf(n); huelle.classList.toggle('auf', auf); huelle.classList.toggle('aktiv', menue === n); $$('.menue', huelle)[0].inert = !auf; $$('.kreis', huelle)[0].setAttribute('aria-expanded', String(auf)); }
-  // Kleines Herz oder Filterzeichen am Knopf „Rezepte“. In der gefilterten Liste steht die Raupe offen, dort braucht es keins
-  const zeichen = ort || (filterZahl() && !inRezepten() ? 'filter' : '');
+  // Kleines Herz oder Filterzeichen am Knopf „Rezepte“
+  const zeichen = ort || (filterZahl() ? 'filter' : '');
   $('rFilter').dataset.ort = zeichen; $('rezepteKnopf').setAttribute('aria-label', { favoriten: 'Rezepte, Favoriten', ordner: 'Rezepte, Ordner', filter: 'Rezepte, Filter' }[zeichen] || 'Rezepte');
   const aus = zuletzt.kalender === 'auswertung'; $('rKalender').dataset.ort = aus ? 'auswertung' : ''; $('kalenderKnopf').setAttribute('aria-label', aus ? 'Kalender, Auswertung' : 'Kalender');
   // Kleine Karte am Knopf: In diesem Bereich ist noch ein Rezept offen. Sie geht vor Herz und Filterzeichen
@@ -1157,7 +1172,7 @@ function stupse() {
     const da = rezeptOffen(tab), k = $(id); k.classList.toggle('mitkarte', da);
     k.setAttribute('aria-label', (k.getAttribute('aria-label') || '').replace(', Rezept offen', '') + (da ? ', Rezept offen' : ''));
   }
-  for (const id of ['mFav', 'mOrdn']) $(id).inert = schmal();
+  $('gewaehlt').classList.toggle('breit', menue !== 'filter');
   $('suchleiste').inert = !raupeAuf('filter') && !document.body.classList.contains('suchend');
   if (!LAUF.an) { LAUF.an = true; LAUF.zeit = performance.now(); requestAnimationFrame(bewegeRaupen); }
 }
@@ -1171,18 +1186,16 @@ function menueOffen(welche) {
   // Den Fokus nur bei Bedienung mit Tasten mitnehmen: in Safari kann er sonst die Seite verschieben
   if (document.documentElement.classList.contains('tasten')) { const { huelle, perlen } = RAUPEN[welche || vorher], p = welche && perlen.map($).find(x => !x.disabled); (p || $$('.kreis', huelle)[0]).focus({ preventScroll: true }); }
 }
-// Runterrollen macht Platz: Eine nur zur Auswahl offene Raupe und der Pfeil zum Wiederherstellen gehen zu, mit Filtern zieht sie sich zusammen. Ganz oben ist sie wieder vollständig
+// Runterrollen macht Platz: Eine nur zur Auswahl offene Raupe und der Pfeil zum Wiederherstellen gehen zu. Die Leiste mit den gewählten Filtern bleibt
 const ROLL = { y: 0, finger: false }; // y: höchste Stelle seit dem letzten Runterrollen, finger: seit dem Öffnen der Raupe berührt (Nachlaufen zählt nicht)
 for (const art of ['touchstart', 'wheel']) addEventListener(art, () => { ROLL.finger = true; }, { passive: true, capture: true });
 addEventListener('scroll', () => {
   const y = Math.min(Math.max(0, scrollY), Math.max(0, document.documentElement.scrollHeight - innerHeight));
-  if (y < 8 && SCHMAL.an) { SCHMAL.an = false; stupse(); }
   if (y - ROLL.y < 24) { ROLL.y = Math.min(ROLL.y, y); return; }
   ROLL.y = y;
   if (menue && ROLL.finger && !druck) menueOffen(null);
   if (!inRezepten()) return;
   if (RUECK.stand && RUECK.phase !== 'ab') { clearTimeout(RUECK.uhr); RUECK.phase = 'ab'; stupse(); }
-  if (filterZahl() && !SCHMAL.an && !menue) { SCHMAL.an = true; stupse(); }
 }, { passive: true });
 // Rezept auf oder zu: die Raupe zieht sich zurück oder kommt wieder
 new MutationObserver(stupse).observe($('anzeige'), { attributes: true, attributeFilter: ['hidden', 'class'] });
@@ -1201,8 +1214,7 @@ function zuRezepten() {
 // Ist man schon da, öffnet er die Raupe. Nochmal antippen führt zu allen Rezepten
 function tippRezepte() {
   const da = ['rezepte', 'favoriten', 'ordner'].includes(Z.tab) && $('anzeige').hidden && !suchtGerade() && (!fenster() || $('dFilter').open);
-  if (schmal() && raupeAuf('filter')) { SCHMAL.an = false; return stupse(); } // zusammengezogen: erst wieder ganz zeigen
-  if (menue === 'filter' || inRezepten() && filterZahl()) return alleRezepte();
+  if (menue === 'filter') return inRezepten() ? menueOffen(null) : alleRezepte();
   if (da) return oeffneRaupe('filter');
   const war = ort; geheZu(['favoriten', 'ordner'].includes(war) ? war : 'rezepte', true); if (war === 'filter') oeffneFilter(true);
 }
@@ -1221,7 +1233,7 @@ function alleRezepte() {
 function oeffneFilter(sofort = false) { document.body.classList.toggle('sofort', sofort); ort = 'filter'; oeffneFenster($('dFilter')); zeichneFilter(); }
 function oeffneRaupe(welche) {
   if (suchtGerade()) sucheZu();
-  if (welche !== 'filter' || !inRezepten() || !filterZahl()) menueOffen(welche); // mit Filtern steht sie schon
+  menueOffen(welche);
 }
 for (const [id, welche] of [['rezepteKnopf', 'filter'], ['kalenderKnopf', 'kalender'], ['wagenKnopf', 'wagen'], ['einstKnopf', 'einst']]) {
   const knopf = $(id);
@@ -1468,7 +1480,7 @@ function geheZu(neu, wieder = false) {
   zeichne();
   if (neu === 'wagen') zeigeEinkauf(wagen(), true);
   if (neu === 'einst') { melde(''); zaehle(0, 0); teilePille(false); WAHL.linkZu(); WAHL.raeume(); $('dEinlesen').show(); }
-  scrollTo(0, STAND[neu] || 0); ROLL.y = scrollY; SCHMAL.an = false;
+  scrollTo(0, STAND[neu] || 0); ROLL.y = scrollY;
   const liegt = LIEGT[neu]; LIEGT[neu] = null;
   if (liegt && wieder) holeRezept(liegt);
   stupse();
@@ -2162,7 +2174,7 @@ let ruecktu = null;
 function zeigeRueckgaengig(text, tu = holeWagen, dauer = 6000) {
   const t = $('geleertToast'); $$('span', t)[0].textContent = text; ruecktu = tu; $('wagenZurueck').hidden = !tu;
   // Steht unten nichts im Weg, sitzt der Hinweis direkt über der Leiste
-  t.classList.toggle('tief', tu !== holeWagen && !menue && !raupeAuf('filter') && $('kFrei').hidden); t.classList.remove('hoch');
+  t.classList.toggle('tief', tu !== holeWagen && !menue && !bandDa() && $('kFrei').hidden); t.classList.remove('hoch');
   t.hidden = false; clearTimeout(geleertUhr);
   geleertUhr = setTimeout(() => { t.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' }).finished.then(a => { a.cancel(); t.hidden = true; }, () => {}); }, dauer);
 }

@@ -120,7 +120,7 @@ body:not(.suchend) .haupt.glas{background:none;border-color:transparent;box-shad
 body:has(:is(#rWagen,#rEinst).aktiv) #suchleiste>*{opacity:.45;pointer-events:none}
 /* Gewählte Filter: Die innere Raupenpille geht am Filterknopf nach rechts über und schließt die Tags ein. Länge, Höhe und Verschiebung setzt app.js */
 .rohr{position:absolute;left:calc(var(--k)/2);bottom:calc(var(--k)/2 - 22px);height:44px;padding:0 0 0 calc(var(--k)/2 + 2px);display:flex;visibility:hidden}
-#gewaehlt{max-width:calc(min(100vw - 24px,420px) - var(--k) - 44px)}
+#gewaehlt{max-width:calc(min(100vw - 24px,420px) - var(--k) - 44px)}#gewaehlt.breit{max-width:calc(min(100vw - 24px,420px) + var(--k)/2 - 66px)}
 #gMarken{flex:1;min-width:0;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 14px 0 10px;-webkit-mask:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 16px),transparent);mask:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 16px),transparent)}
 #gMarken::-webkit-scrollbar{display:none}
 .marke{flex:none;height:100%;display:flex;align-items:center;font-size:15px;font-weight:500;white-space:nowrap}.marke:active span{opacity:.5}
@@ -157,8 +157,8 @@ body:not(.suchend) #suche{position:absolute;inset:0;width:100%;opacity:0;cursor:
 .haupt .rund{width:48px;height:48px;border:0;margin-right:calc(var(--k)/2 - 25px)}.haupt .rund.an{background:var(--akf);color:#fff}
 .haupt.glas{background:var(--leiste)}.haupt{transition:flex-grow .28s cubic-bezier(.2,.8,.2,1)}.suchend .haupt{flex-grow:1}
 #unten .gross{flex:1;width:auto;min-width:0;min-height:0;height:var(--k);margin:0 8px 0 0;border-radius:31px;box-shadow:0 8px 30px var(--schatten)}.unten .gross[disabled]{background:var(--leiste);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
-.raupe.auf .perle{pointer-events:auto}.offen{pointer-events:none}.offen .raupe.aktiv :is(.perle,.kreis){pointer-events:auto}.offen .raupe:not(.aktiv) :is(.perle,.kreis),.offen :is(.rohr,.rohr *,#gWeg){pointer-events:none}.offen :is(#kFrei,#kWagen){opacity:0}
-.kreis>*,.perle>*{transition:opacity .2s}.offen>.kreis>*,.offen .raupe:not(.aktiv) :is(.kreis,.perle)>*{opacity:.45}
+.raupe.auf .perle{pointer-events:auto}.offen{pointer-events:none}.offen .raupe.aktiv :is(.perle,.kreis){pointer-events:auto}.offen .raupe:not(.aktiv) :is(.perle,.kreis){pointer-events:none}.offen:has(#rFilter.aktiv) :is(#gWeg,#gMarken,.marke,#gHol){pointer-events:auto}.offen :is(#kFrei,#kWagen){opacity:0}
+.kreis>*,.perle>*{transition:opacity .2s}.offen>.kreis:not(#gWeg)>*,.offen .raupe:not(.aktiv) :is(.kreis,.perle)>*{opacity:.45}
 /* Suche: Hintergrund verschwimmt, Pillen oben, Vorschläge direkt über der Leiste */
 #suchblatt{position:fixed;inset:0;z-index:28;background:var(--nebel);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);touch-action:none;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .suchend #suchblatt{opacity:1;visibility:visible;transition-delay:0s}
@@ -807,7 +807,7 @@ body.wahl .raster.balken .kachel{padding-right:48px}
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   <button id="papier"><svg class="ic"><use href="#i-muell"/></svg>Papierkorb<span id="pZahl"></span><svg class="ic"><use href="#i-vor"/></svg></button>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Testversion 2.95</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Testversion 2.97</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
