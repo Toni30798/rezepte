@@ -127,7 +127,7 @@ body:has(:is(#rWagen,#rEinst).aktiv) #suchleiste>*{opacity:.45;pointer-events:no
 .marke+.marke::before{content:"•";padding:0 7px;color:var(--le)}
 #gHol{width:46px;height:44px;display:grid;place-items:center;color:var(--ak)}#gHol .ic{width:21px;height:21px}
 /* Zurücksetzen: eigener Knopf direkt hinter den Tags. Ausgangspunkt ist der Filterknopf, dahinter verschwindet er auch wieder */
-.unten>#gWeg{position:absolute;left:calc(6px + var(--k)/2 - 22px);bottom:calc(var(--h)/2 - 22px);width:44px;height:44px;color:var(--ak);visibility:hidden}#gWeg .ic{width:21px;height:21px}
+.unten>#gWeg{position:absolute;z-index:3;left:calc(6px + var(--k)/2 - 22px);bottom:calc(var(--h)/2 - 22px);width:44px;height:44px;color:var(--ak);background:none;border-color:transparent;visibility:hidden}#gWeg .ic{width:21px;height:21px}
 /* Leiste: verschwommene Pille hinter den Knöpfen. Mit den Raupen wächst sie nach oben, mit den gewählten Filtern zur Seite. Beide Umrisse zeichnet app.js (stelleRaupe) */
 #sockel{position:absolute;z-index:0;left:-40px;right:-40px;bottom:-40px;height:440px;pointer-events:none}
 #sockel>*,.haut>*{position:absolute;inset:0;width:100%;height:100%}
@@ -507,11 +507,16 @@ main:has(#s-auswertung:not([hidden])){padding-inline:max(12px,env(safe-area-inse
 /* Auswählen, Teilen, Löschen, Papierkorb (auswahl.js) */
 :root{--rot:#c8261b}@media (prefers-color-scheme:dark){:root{--rot:#ff7a6e}}.rot{color:var(--rot)}
 .w-r{display:flex;gap:8px;flex:none}.w-r .rund{background:var(--fl)}.w-t{height:44px;border-radius:22px;padding:0 18px;background:var(--fl);border:1px solid var(--rand);font-weight:600}.w-t[disabled]{opacity:.4}#hRezepte{white-space:nowrap}
-/* Beim Auswählen bleibt der Kopf mit „Alle“ und X beim Scrollen genau dort stehen, wo er ohnehin sitzt */
-body.wahl :is(#s-rezepte,#o-auf)>.kopf{position:sticky;top:calc(var(--oben) + 2px);z-index:4}body.wahl :is(#s-rezepte,#o-auf)>.kopf:before{content:"";position:absolute;inset:-4px -40px -14px;z-index:-1;background:linear-gradient(var(--bg) calc(100% - 14px),transparent);pointer-events:none}
+/* Kopf mit Anzahl, Sortierung und Knöpfen bleibt stehen, nur die Rezepte darunter rollen */
+.fest{position:sticky;top:calc(var(--oben) + 2px);z-index:4}
+/* Darunter liegt der Seitenhintergrund noch einmal, nur so hoch wie der feste Kopf (--fest setzt app.js): die Rezepte verschwinden dort ohne sichtbare Kante */
+#festGrund{z-index:3;pointer-events:none;-webkit-mask:linear-gradient(#000 var(--fest,0px),transparent calc(var(--fest,0px) + 14px));mask:linear-gradient(#000 var(--fest,0px),transparent calc(var(--fest,0px) + 14px))}#festGrund[hidden]{display:none}
 @media (max-width:350px){body.wahl :is(#hRezepte,#oName){font-size:26px}}
 body.wahl #unten{opacity:0;visibility:hidden;pointer-events:none}body.wahl #unten *{visibility:hidden!important}
 #wahlLeiste{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:var(--unten);width:min(calc(100% - 24px),420px);height:var(--h);padding:6px;display:flex;gap:6px;border-radius:calc(var(--h)/2);animation:blendet .2s}
+.leistsuche{flex:1.25;min-width:0;height:auto;border-radius:99px;background:var(--fl);padding:0 12px 0 17px}.leistsuche[hidden]{display:none}.leistsuche input{width:100%}
+#oSuchleiste{position:fixed;z-index:29;left:50%;transform:translateX(-50%);bottom:calc(var(--unten) + var(--h) + 8px);width:min(calc(100% - 24px),420px);height:var(--h);padding:6px;display:flex;border-radius:calc(var(--h)/2);transition:opacity .2s}#oSuchleiste[hidden]{display:none}#oTreffer{flex:none;align-self:center;padding:0 20px;font-size:16.500px;font-weight:600}
+body:has(#rFilter.aktiv) #oSuchleiste,body:has(#anzeige:not([hidden],.schliesst)) #oSuchleiste{opacity:0;visibility:hidden}
 #wahlLeiste button{flex:1;border-radius:99px;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:600;font-size:16.500px;background:var(--fl)}#wahlLeiste .ic{width:23px;height:23px}#wahlLeiste [disabled]{opacity:.4}
 body.wahl .tipp,body.wahl .korbfeld{display:none}.w-h{position:absolute;z-index:2;display:grid;place-items:center;border-radius:50%;pointer-events:none;width:22px;height:22px;border:2px solid var(--blass)}.w-h .ic{display:none}
 .kz .w-h{right:calc(12px*var(--ks));bottom:calc(13px*var(--ks))}.wz .w-h{right:16px;top:calc(50% - 11px)}
@@ -539,7 +544,7 @@ body.wahl .raster.balken .kachel{padding-right:48px}
 .o-s{display:grid;gap:4px;margin-bottom:11px}.o-s>*{width:100%;height:17px;aspect-ratio:auto;border-radius:6px;overflow:hidden;margin:0;grid-template-rows:100%}.o-s>i{background:var(--fu)}.o-s :is(.mix,img){width:100%;height:100%;aspect-ratio:auto;object-fit:cover}.o-s .ohne svg{width:13px;height:13px}
 .o-k b{font-size:17px;white-space:nowrap;overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}.o-k small{display:flex;align-items:center;gap:5px;min-height:19px;margin-top:3px;color:var(--le);font-size:13.500px}.o-k small .ic{width:17px;height:17px;color:var(--ak);flex:none}
 .o-n{align-items:center;justify-content:center;gap:7px;min-height:134px;background:none;border:1.500px dashed var(--blass);box-shadow:none;color:var(--ak);font-weight:600;font-size:16px}.o-n .ic{width:25px;height:25px}
-#o-auf>.kopf{justify-content:flex-start}#o-auf>.kopf .rund{background:var(--fl);flex:none}#oName{flex:1;min-width:0;font-size:clamp(24px,7.4vw,32px);white-space:nowrap;overflow:hidden;padding:4px 0;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}#oLeute.frei{color:var(--ak)}body.wahl :is(#oZurueck,#oLeute,#oPlus,#oWahlAn){display:none}
+#o-auf .kopf{justify-content:flex-start}#o-auf .kopf .rund{background:var(--fl);flex:none}#oName{flex:1;min-width:0;font-size:clamp(24px,7.4vw,32px);white-space:nowrap;overflow:hidden;padding:4px 0;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}#oLeute.frei{color:var(--ak)}body.wahl :is(#oZurueck,#oLeute,#oPlus,#oWahlAn){display:none}
 .o-u{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 6px 12px;min-height:30px;color:var(--le);font-size:15px}.o-u span{display:flex;align-items:center;gap:7px}.o-u .ic{width:19px;height:19px;color:var(--ak);flex:none}.o-u button{color:var(--ak);font-weight:500;padding:8px 0}body.wahl .o-u button{visibility:hidden}
 .o-z{display:flex;align-items:center;gap:13px;width:100%;min-height:58px;text-align:left;border-radius:0}.o-z+.o-z{border-top:1px solid var(--li)}.o-z>i{width:38px;height:38px;border-radius:12px;background:var(--fu);display:grid;place-items:center;color:var(--ak);flex:none}.o-z>i .ic{width:22px;height:22px}.o-z b{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.o-z small{color:var(--le);font-size:14px}.o-dazu{color:var(--ak)}.o-dazu b{font-weight:600}
 .o-h{width:26px;height:26px;border-radius:50%;border:2px solid var(--blass);display:grid;place-items:center;flex:none;color:#fff}.o-h .ic{width:15px;height:15px;stroke-width:3.2;visibility:hidden}.o-h.an{border:0;background:var(--akf)}.o-h.an .ic{visibility:visible}.o-h.teils{border-color:var(--akf);box-shadow:inset 0 0 0 5px var(--box),inset 0 0 0 14px var(--akf)}
@@ -618,28 +623,34 @@ body.wahl .raster.balken .kachel{padding-right:48px}
 </defs></svg>
 <div class="grund"></div>
 <div class="saum"></div>
+<div class="grund" id="festGrund"></div>
 <div id="oben"></div>
 <main id="main">
 <section id="s-rezepte">
+  <div class="fest">
   <div class="kopf"><h1 id="hRezepte" aria-live="polite">Rezepte</h1><div class="w-r"><button class="rund" id="wahlAn" aria-label="Rezepte auswählen"><svg class="ic"><use href="#i-wahl"/></svg></button><button class="w-t" id="wahlAlle" hidden>Alle</button><button class="rund" id="wahlZu" aria-label="Auswählen beenden" hidden><svg class="ic"><use href="#i-x"/></svg></button></div></div>
-  <div class="seg" id="segGang" role="group" aria-label="Gang"></div>
   <div class="unter"><b id="z-rezepte" role="status"></b><span class="ordnung"><button data-sort></button><button data-ansicht></button></span></div>
+  </div>
   <div class="raster" id="l-rezepte"></div>
 </section>
 <section id="s-favoriten" hidden>
+  <div class="fest">
   <div class="kopf"><h1>Favoriten</h1></div>
   <div class="unter"><b id="z-favoriten" role="status"></b><span class="ordnung"><button data-sort></button><button data-ansicht></button></span></div>
+  </div>
   <div class="raster" id="l-favoriten"></div>
 </section>
 <section id="s-ordner" hidden>
   <div id="o-liste">
-    <div class="kopf"><h1>Ordner</h1><div class="w-r"><button class="rund" id="oNeu" aria-label="Neuer Ordner"><svg class="ic"><use href="#i-plus"/></svg></button></div></div>
+    <div class="kopf fest"><h1>Ordner</h1><div class="w-r"><button class="rund" id="oNeu" aria-label="Neuer Ordner"><svg class="ic"><use href="#i-plus"/></svg></button></div></div>
     <div id="oInhalt"></div>
   </div>
   <div id="o-auf" hidden>
+    <div class="fest">
     <div class="kopf"><button class="rund" id="oZurueck" aria-label="Zurück zu allen Ordnern"><svg class="ic"><use href="#i-zurueck"/></svg></button><h1 id="oName" aria-live="polite"></h1><div class="w-r"><button class="rund" id="oLeute" aria-label="Zum Mitlesen freigeben"><svg class="ic"><use href="#i-leute"/></svg></button><button class="rund" id="oPlus" aria-label="Rezepte hinzufügen"><svg class="ic"><use href="#i-plus"/></svg></button><button class="rund" id="oWahlAn" aria-label="Rezepte auswählen" hidden><svg class="ic"><use href="#i-wahl"/></svg></button><button class="w-t" id="oWahlAlle" hidden>Alle</button><button class="rund" id="oWahlZu" aria-label="Auswählen beenden" hidden><svg class="ic"><use href="#i-x"/></svg></button></div></div>
     <div class="o-u"><span id="oStand"></span><button id="oTun"></button></div>
     <div class="unter"><b id="z-ordner" role="status"></b><span class="ordnung"><button data-sort></button><button data-ansicht></button></span></div>
+    </div>
     <div class="raster" id="l-ordner"></div>
   </div>
 </section>
@@ -689,10 +700,11 @@ body.wahl .raster.balken .kachel{padding-right:48px}
 <div id="tage" hidden role="dialog" aria-modal="true"><div id="tageGrund"></div><div id="tageBild" aria-hidden="true" inert></div><div id="tageMenue" class="glas"></div><div id="tagFenster" role="group" aria-labelledby="tfMonat"><div class="tfKopf"><div><b id="tfMonat"></b><small id="tfName"></small></div><button class="rund" id="tfZu" aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div><div class="kalWoche" aria-hidden="true"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div><div id="tfTage"></div></div></div>
 <div id="sort" hidden><div id="sortGrund"></div><div id="sortMenue" class="glas" role="menu" aria-label="Sortierung"></div></div>
 <div class="schleier" id="schleier"></div>
-<div id="wahlLeiste" class="glas" role="group" aria-label="Ausgewählte Rezepte" hidden><button id="wahlTeilen"><svg class="ic"><use href="#i-teilen"/></svg>Teilen</button><button id="wahlOrdner"><svg class="ic"><use href="#i-ordnerplus"/></svg>Ordner</button><button id="wahlFertig" hidden><svg class="ic"><use href="#i-ok"/></svg>Fertig</button><button class="rot" id="wahlWeg"><svg class="ic"><use href="#i-muell"/></svg>Löschen</button></div>
+<div id="wahlLeiste" class="glas" role="group" aria-label="Ausgewählte Rezepte" hidden><label class="such leistsuche" id="wahlSuchfeld" hidden><svg class="ic"><use href="#i-such"/></svg><input id="wahlSuche" type="search" placeholder="Suchen" aria-label="Rezepte nach Namen suchen" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><button id="wahlTeilen"><svg class="ic"><use href="#i-teilen"/></svg>Teilen</button><button id="wahlOrdner"><svg class="ic"><use href="#i-ordnerplus"/></svg>Ordner</button><button id="wahlFertig" hidden><svg class="ic"><use href="#i-ok"/></svg>Fertig</button><button class="rot" id="wahlWeg"><svg class="ic"><use href="#i-muell"/></svg>Löschen</button></div>
+<div id="oSuchleiste" class="glas" hidden><label class="such leistsuche"><svg class="ic"><use href="#i-such"/></svg><input id="oSuche" type="search" placeholder="Suchen" aria-label="In diesem Ordner nach Namen suchen" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><b id="oTreffer" role="status"></b></div>
 <div class="unten" id="unten">
   <div id="sockel" aria-hidden="true"><div class="hs"><svg><path/></svg></div><div class="hg"></div><svg class="hr"><path/></svg></div>
-  <button class="kreis glas" id="gWeg" aria-label="Alle Filter zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button>
+  <button class="kreis" id="gWeg" aria-label="Alle Filter zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button>
   <div id="kFrei"><button class="kreis glas" id="kAlle" hidden></button><button class="gross" id="kLos" hidden></button><button class="gross" id="fLos" hidden></button><button class="gross" id="kAuf" hidden></button><button class="kreis glas" id="kWeg" aria-label="Zutaten und Filter zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button><button class="kreis glas" id="fWeg" aria-label="Alle Filter zurücksetzen" hidden><svg class="ic"><use href="#i-filterweg"/></svg></button><button class="kreis glas" id="kWurf" hidden><svg class="ic"><use href="#i-wurf"/></svg></button></div>
   <div class="raupe" id="rFilter">
     <div class="haut" aria-hidden="true"><div class="hg"></div><svg class="hr"><path/></svg></div>

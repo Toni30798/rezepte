@@ -7,7 +7,7 @@ import { packeOrdner, ladeLink, linkIn, linkSchluessel, direktLink } from './tei
 const PAUSE = 10 * 60e3, SPAETESTENS = 12 * 3600e3; // so oft nach Neuem in Ordnern von Freunden sehen, und spätestens dann ganz laden
 const istTafel = x => !!x && typeof x === 'object' && !Array.isArray(x);
 
-export function ordner({ $, $$, el, ikon, NAME, DB, WAHL, KARTEN, rezepte, sortiert, kacheln, bild, modell, lies, merke, erinnere, anzahl, oeffneFenster, sage, zeichneAlles, geheZu, zuEinstellungen, menueZu, offenesRezept, schliesseRezept }) {
+export function ordner({ glatt, $, $$, el, ikon, NAME, DB, WAHL, KARTEN, rezepte, sortiert, kacheln, bild, modell, lies, merke, erinnere, anzahl, oeffneFenster, sage, zeichneAlles, geheZu, zuEinstellungen, menueZu, offenesRezept, schliesseRezept }) {
   /* ---------- Eigene Ordner ---------- */
   const tafel = k => { const t = erinnere(k, {}); return istTafel(t) ? t : {}; };
   const nachName = (a, b) => a.name.localeCompare(b.name, 'de') || a.zeit - b.zeit;
@@ -140,7 +140,7 @@ export function ordner({ $, $$, el, ikon, NAME, DB, WAHL, KARTEN, rezepte, sorti
   function zeichne() {
     const o = offen(); if (auf && !o) auf = null; // auf einem anderen Gerät gelöscht
     $('o-liste').hidden = !!o; $('o-auf').hidden = !o;
-    if (!o) return zeichneListe();
+    if (!o) { $('oSuchleiste').hidden = true; return zeichneListe(); }
     const eigen = !!o.id, l = sortiert(eigen ? inhaltVon(o) : [...o.r]);
     if (!WAHL.an()) { $('oName').textContent = o.name; $('oWahlAn').hidden = eigen || !l.length; }
     $('oLeute').hidden = $('oPlus').hidden = !eigen; $('oLeute').classList.toggle('frei', eigen && !!o.link);
@@ -148,9 +148,12 @@ export function ordner({ $, $$, el, ikon, NAME, DB, WAHL, KARTEN, rezepte, sorti
     $('oTun').textContent = eigen ? 'Bearbeiten' : 'Entfernen';
     $('z-ordner').textContent = l.length ? anzahl(l.length) : '';
     for (const b of $$('[data-sort],[data-ansicht]', $('o-auf'))) b.hidden = !l.length;
-    kacheln('l-ordner', l, () => leer(o));
+    const s = glatt($('oSuche').value.trim()), t = l.filter(r => glatt(r.name).includes(s));
+    $('oSuchleiste').hidden = !l.length || WAHL.an(); $('oTreffer').textContent = anzahl(t.length);
+    kacheln('l-ordner', t, () => leer(o));
     if (WAHL.an()) WAHL.zeichne();
   }
+  $('oSuche').addEventListener('input', () => zeichneAlles());
   $('oZurueck').addEventListener('click', () => zu());
   $('oPlus').addEventListener('click', () => fuelle());
   $('oNeu').addEventListener('click', () => frageNeu());
@@ -161,7 +164,7 @@ export function ordner({ $, $$, el, ikon, NAME, DB, WAHL, KARTEN, rezepte, sorti
     const { id } = o, vorher = inhaltVon(o).map(r => r.k.datei), war = new Set(vorher), zurueck = () => geheZu('ordner', true);
     geheZu('rezepte');
     WAHL.starte({ titel: o.name, vorher, raus: zurueck,
-      knopf: (n, jetzt) => { const dazu = [...jetzt].filter(d => !war.has(d)).length, weg = vorher.filter(d => !jetzt.has(d)).length; return { text: weg ? 'Änderungen sichern' : `${anzahl(dazu)} hinzufügen`, aus: !dazu && !weg }; },
+      knopf: (n, jetzt) => { const dazu = [...jetzt].filter(d => !war.has(d)).length, weg = vorher.filter(d => !jetzt.has(d)).length; return { text: anzahl(n), aus: !dazu && !weg }; },
       fertig: l => {
         const jetzt = new Set(l.map(r => r.k.datei));
         aendere(id, x => { for (const d of vorher) if (!jetzt.has(d)) delete x['r:' + d]; for (const d of jetzt) x['r:' + d] = 1; });
