@@ -1,87 +1,58 @@
-/* Angaben eines Rezepts in der App ändern: Ernährung, Gang, Zubereitung und Zeiten.
-   Die PDF bleibt unberührt. Gemerkt wird nur, was vom Original abweicht: angaben = { Datei: { Feld: Wert } }, abgeglichen über die Dropbox (ARTEN in dropbox.js) */
-const FELDER = ['ernaehrung', 'gang', 'zubereitung', 'arbeitszeit_min', 'gesamtzeit_min'];
-const istTafel = x => !!x && typeof x === 'object' && !Array.isArray(x);
-const gleich = (a, b) => JSON.stringify(Array.isArray(a) ? [...a].sort() : a ?? null) === JSON.stringify(Array.isArray(b) ? [...b].sort() : b ?? null);
-const HITZE = ['Ofen', 'Herd', 'Airfryer'], KALT = 'Ohne Kochen', HOECHSTENS = 24 * 60;
+/* Angaben eines Rezepts ändern: Ernährung, Gang und Zubereitung.
+   Sie stehen danach in der PDF selbst (pdfdaten.js) und gehen so beim Teilen und über die Dropbox mit.
+   Was ursprünglich dastand, bleibt in der PDF unter „original“ erhalten, bis alles wieder dem Original entspricht */
+const FELDER = ['ernaehrung', 'gang', 'zubereitung'];
+const HITZE = ['Ofen', 'Herd', 'Airfryer'], KALT = 'Ohne Kochen';
+const liste = v => (Array.isArray(v) ? v : v ? [v] : []).map(String);
+const gleich = (a, b) => JSON.stringify(liste(a).map(x => x.toLowerCase()).sort()) === JSON.stringify(liste(b).map(x => x.toLowerCase()).sort());
 
-// original(k): Modell ohne Änderungen. geaendert(r): nach jeder Änderung, fertig(): beim Schließen
-export function angaben({ $, el, ikon, chip, symbolChip, merke, erinnere, original, geaendert, fertig, oeffneFenster, GAENGE, ERN, ZUB, ZUB_BILD }) {
-  const lies = () => { const a = erinnere('angaben', {}); return istTafel(a) ? a : {}; };
-  let tafel = lies(), r = null, dirty = false, vorher = null, uhr = 0;
-  const eigene = datei => Object.hasOwn(tafel, datei) && istTafel(tafel[datei]) ? tafel[datei] : {};
-
-  // Daten der Karte mit den eigenen Änderungen darüber
-  function daten(k) {
-    const e = eigene(k.datei), d = { ...k.daten };
-    for (const f of FELDER) if (Object.hasOwn(e, f)) d[f] = e[f];
-    if (Object.hasOwn(e, 'ernaehrung')) d.tags = []; // sonst käme eine abgewählte Ernährung aus den Schlagwörtern zurück
-    if (Object.hasOwn(e, 'arbeitszeit_min') && !d.gesamtzeit_min) d.gesamtzeit_min = original(k).zeit; // sonst würde die Gesamtzeit neu zusammengezählt
-    return d;
-  }
-  const werte = m => ({ ernaehrung: m.ern, gang: m.gang, zubereitung: m.zub, arbeitszeit_min: m.arbeit, gesamtzeit_min: m.zeit });
+// zeigeAn(r, daten): Vorschau mit diesen Daten. sichere(r, daten): in die PDF schreiben, fertig(): Fenster ist zu
+export function angaben({ $, chip, symbolChip, zeigeAn, sichere, fertig, oeffneFenster, GAENGE, ERN, ZUB, ZUB_BILD }) {
+  let r = null, daten = null, vorher = null, uhr = 0, offen = false;
+  const original = () => daten.original || daten;
+  const anders = f => !!daten.original && !gleich(daten[f], daten.original[f]);
 
   function setze(neu) {
-    const datei = r.k.datei, o = werte(original(r.k)), e = { ...eigene(datei), ...neu };
-    for (const f of FELDER) if (Object.hasOwn(e, f) && gleich(e[f], o[f])) delete e[f];
-    tafel = { ...tafel }; if (Object.keys(e).length) tafel[datei] = e; else delete tafel[datei];
-    sichere();
+    const o = Object.fromEntries(FELDER.map(f => [f, original()[f]])), d = { ...daten, ...neu };
+    delete d.original;
+    // Gleicht ein Feld wieder dem Original, gilt dessen Schreibweise
+    for (const f of FELDER) if (gleich(d[f], o[f])) { if (o[f] === undefined) delete d[f]; else d[f] = o[f]; }
+    if (FELDER.some(f => !gleich(d[f], o[f]))) d.original = o;
+    uebernimm(d);
   }
-  function sichere() { merke('angaben', tafel); dirty = true; geaendert(r); zeichne(); }
+  function uebernimm(d) { daten = d; offen = true; zeigeAn(r, d); zeichne(); }
+  // Geschrieben wird erst beim Schließen oder Verlassen der App, nicht bei jedem Antippen
+  function schreibe() { if (!offen) return; offen = false; sichere(r, daten); }
 
-  /* ---------- Fenster ---------- */
-  const kippe = (feld, liste, w) => {
-    let l = liste.includes(w) ? liste.filter(x => x !== w) : [...liste, w];
+  const kippe = (feld, l, w) => {
+    let n = l.includes(w) ? l.filter(x => x !== w) : [...l, w];
     // „Ohne Kochen“ passt nicht zu Ofen, Herd und Airfryer
-    if (feld === 'zubereitung' && l.includes(w)) l = w === KALT ? l.filter(x => !HITZE.includes(x)) : HITZE.includes(w) ? l.filter(x => x !== KALT) : l;
-    setze({ [feld]: l });
+    if (feld === 'zubereitung' && n.includes(w)) n = w === KALT ? n.filter(x => !HITZE.includes(x)) : HITZE.includes(w) ? n.filter(x => x !== KALT) : n;
+    setze({ [feld]: n });
   };
-  function stelleZeit(feld, um) {
-    let { arbeit, zeit } = r; const alt = (feld === 'arbeit' ? arbeit : zeit) || 0, schritt = um > 0 ? (alt >= 120 ? 15 : 5) : alt > 120 ? 15 : 5;
-    const neu = Math.min(HOECHSTENS, Math.max(5, um > 0 ? (Math.floor(alt / schritt) + 1) * schritt : (Math.ceil(alt / schritt) - 1) * schritt));
-    if (neu === alt) return;
-    if (feld === 'arbeit') { arbeit = neu; zeit = Math.max(zeit || 0, neu); } else { zeit = neu; if (arbeit) arbeit = Math.min(arbeit, neu); }
-    setze({ arbeitszeit_min: arbeit, gesamtzeit_min: zeit });
-  }
-  function haltbar(knopf, tu) {
-    let u = 0, lief = false;
-    const aus = () => { clearTimeout(u); u = 0; };
-    knopf.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button) return; aus(); lief = false; let ms = 420; const weiter = () => { lief = true; tu(); ms = Math.max(70, ms * .72); u = setTimeout(weiter, ms); }; u = setTimeout(weiter, ms); });
-    for (const art of ['pointerup', 'pointercancel', 'pointerleave']) knopf.addEventListener(art, aus);
-    $('dAngaben').addEventListener('close', aus);
-    knopf.addEventListener('contextmenu', e => e.preventDefault());
-    knopf.addEventListener('click', () => { if (!lief) tu(); lief = false; });
-  }
-  for (const [id, feld, um] of [['nArbeitWeniger', 'arbeit', -1], ['nArbeitMehr', 'arbeit', 1], ['nZeitWeniger', 'zeit', -1], ['nZeitMehr', 'zeit', 1]]) haltbar($(id), () => stelleZeit(feld, um));
-
-  const minuten = m => !m ? 'offen' : m < 120 ? `${m} min` : `${Math.floor(m / 60)} Std.${m % 60 ? ` ${m % 60}` : ''}`;
   function zeichne() {
-    if (!r) return;
-    const e = eigene(r.k.datei), anders = Object.keys(e).length > 0;
     $('nName').textContent = r.name;
-    $('nErn').replaceChildren(...ERN.map(w => symbolChip(w, r.ern === w, () => setze({ ernaehrung: r.ern === w ? '' : w }))));
+    $('nErn').replaceChildren(...ERN.map(w => symbolChip(w, r.ern === w, () => { if (r.ern !== w) setze({ ernaehrung: w.toLowerCase() }); })));
     $('nGang').replaceChildren(...GAENGE.map(w => chip(w, r.gang.includes(w), () => kippe('gang', r.gang, w))));
     $('nZub').replaceChildren(...ZUB.map(w => symbolChip(w, r.zub.includes(w), () => kippe('zubereitung', r.zub, w), ZUB_BILD[w])));
-    $('nArbeit').textContent = minuten(r.arbeit); $('nZeit').textContent = minuten(r.zeit);
-    $('nArbeitWeniger').disabled = !r.arbeit || r.arbeit <= 5; $('nZeitWeniger').disabled = !r.zeit || r.zeit <= 5;
-    for (const [id, ...felder] of [['nErnM', 'ernaehrung'], ['nGangM', 'gang'], ['nZubM', 'zubereitung'], ['nArbeitM', 'arbeitszeit_min'], ['nZeitM', 'gesamtzeit_min']]) $(id).classList.toggle('da', felder.some(f => Object.hasOwn(e, f)));
-    $('nOriginal').hidden = !anders && !vorher; $('nOriginal').textContent = vorher ? 'Rückgängig' : 'Zurück zum Original';
-    $('nText').hidden = anders || !!vorher;
+    for (const [id, f] of [['nErnM', 'ernaehrung'], ['nGangM', 'gang'], ['nZubM', 'zubereitung']]) $(id).classList.toggle('da', anders(f));
+    $('nOriginal').hidden = !daten.original && !vorher; $('nOriginal').textContent = vorher ? 'Rückgängig' : 'Zurück zum Original';
+    $('nText').hidden = !$('nOriginal').hidden;
   }
   const vergiss = () => { clearTimeout(uhr); vorher = null; };
   $('nOriginal').addEventListener('click', () => {
-    const datei = r.k.datei;
-    if (vorher) { tafel = { ...tafel, [datei]: vorher }; vergiss(); return sichere(); }
-    const alt = eigene(datei); tafel = { ...tafel }; delete tafel[datei];
-    vergiss(); vorher = alt; uhr = setTimeout(() => { vorher = null; zeichne(); }, 6000); sichere();
+    if (vorher) { const v = vorher; vergiss(); return uebernimm(v); }
+    const alt = daten; vergiss(); vorher = alt; uhr = setTimeout(() => { vorher = null; zeichne(); }, 6000);
+    setze({ ...alt.original });
   });
   // Nach einer neuen Änderung gibt es nichts mehr zurückzuholen
-  for (const id of ['nErn', 'nGang', 'nZub', 'nZeiten']) $(id).addEventListener('click', () => { if (vorher) { vergiss(); zeichne(); } }, true);
-  $('dAngaben').addEventListener('close', () => { vergiss(); if (dirty) { dirty = false; fertig(); } });
+  for (const id of ['nErn', 'nGang', 'nZub']) $(id).addEventListener('click', () => { if (vorher) { vergiss(); zeichne(); } }, true);
+  $('dAngaben').addEventListener('close', () => { vergiss(); if (offen) { schreibe(); fertig(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && $('dAngaben').open) schreibe(); });
 
   return {
-    daten,
-    oeffne(rezept) { r = rezept; vergiss(); zeichne(); oeffneFenster($('dAngaben')); },
-    neu() { tafel = lies(); }, // Änderungen kamen von einem anderen Gerät
+    // ohne Rezeptdaten in der PDF gibt es nichts zu ändern
+    geht: rezept => !!rezept.k.daten,
+    oeffne(rezept) { r = rezept; daten = r.k.daten; vergiss(); offen = false; zeichne(); oeffneFenster($('dAngaben')); },
   };
 }

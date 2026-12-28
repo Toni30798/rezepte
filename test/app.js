@@ -5,6 +5,7 @@ import { anteile, proPortion } from './naehrwerte.js';
 import { dropbox } from './dropbox.js';
 import { uhren } from './zeit.js';
 import { angaben } from './angaben.js';
+import { schreibeDaten } from './pdfdaten.js';
 import { auswertung } from './auswertung.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
 
@@ -94,9 +95,8 @@ const zahl = v => Number.isFinite(v) && v > 0 ? v : null;
 const listeVon = v => (Array.isArray(v) ? v : v ? [v] : []).map(txt).filter(Boolean);
 const gross = s => s.charAt(0).toUpperCase() + s.slice(1);
 
-// Eigene Änderungen (angaben.js) gehen vor, außer für den Vergleich mit dem Original
-function modell(k, original = false) {
-  const d = original === true ? k.daten || {} : ANGABEN.daten(k), tags = listeVon(d.tags).map(t => t.toLowerCase());
+function modell(k) {
+  const d = k.daten || {}, tags = listeVon(d.tags).map(t => t.toLowerCase());
   const ern = ERN.find(e => e.toLowerCase() === txt(d.ernaehrung).toLowerCase()) || ERN.find(e => tags.includes(e.toLowerCase())) || '';
   const summe = (zahl(d.arbeitszeit_min) || 0) + (zahl(d.backzeit_min) || 0);
   return {
@@ -328,9 +328,33 @@ function bildVon(r, quer = false) {
 const AUSWERTUNG = auswertung({ rezepte: () => R, kalender, tagName, merke, erinnere, bild: r => bildVon(r), verlauf, FARBEN, trageEin, zeige: r => zeige(r), oeffne: d => oeffneFenster(d), segment, zuRezepten: () => geheZu('rezepte') });
 
 /* ---------- Angaben eines Rezepts ändern (angaben.js) ---------- */
-const ANGABEN = angaben({ $, el, ikon, chip: (...x) => chip(...x), symbolChip: (...x) => symbolChip(...x), merke, erinnere, original: k => modell(k, true), geaendert: frischeRezept, fertig: nachAngaben, oeffneFenster: d => oeffneFenster(d), GAENGE, ERN, ZUB, ZUB_BILD });
+const ANGABEN = angaben({ $, chip: (...x) => chip(...x), symbolChip: (...x) => symbolChip(...x), zeigeAn: zeigeDaten, sichere: sichereDaten, fertig: nachAngaben, oeffneFenster: d => oeffneFenster(d), GAENGE, ERN, ZUB, ZUB_BILD });
 // Das Rezept bleibt dasselbe Objekt, so stimmen auch offene Karte, Einkaufswagen und Vorschlag
-function frischeRezept(r) { Object.assign(r, modell(r.k)); if (offen === r) UHREN.kartenzeit(r.zeit); }
+function zeigeDaten(r, daten) { Object.assign(r, modell({ ...r.k, daten }), { k: r.k }); }
+let schreibt = Promise.resolve(); // Änderungen nacheinander in die PDFs schreiben
+function sichereDaten(r, neueDaten) {
+  schreibt = schreibt.then(async () => {
+    try {
+      const k = await speicher('readonly', s => s.get(r.k.datei));
+      if (!k) throw new Error('Karte nicht mehr da');
+      // Nur diese Felder: Kam inzwischen eine neuere Karte aus der Dropbox, bleibt deren Rest erhalten
+      const daten = { ...k.daten };
+      for (const f of ['ernaehrung', 'gang', 'zubereitung', 'original']) if (f in neueDaten) daten[f] = neueDaten[f]; else delete daten[f];
+      const inhalt = await schreibeDaten(k.inhalt, k.daten, daten);
+      // Erst prüfen, ob die neue PDF heil ist und die Daten stimmen, dann die alte ersetzen
+      const seiten = async p => { const d = await oeffnePdf(p), n = d.numPages; d.destroy(); return n; };
+      const neu = await lesePdf(inhalt);
+      if (JSON.stringify(neu.daten) !== JSON.stringify(daten) || await seiten(inhalt) !== await seiten(k.inhalt)) throw new Error('Prüfung der neuen PDF fehlgeschlagen');
+      delete k.summe; await sichern({ ...k, inhalt, ...neu });
+      delete r.k.summe; Object.assign(r.k, { inhalt, ...neu });
+      DB.karten([]);
+    } catch (e) {
+      console.error(r.k.datei, e);
+      zeigeDaten(r, r.k.daten); nachAngaben();
+      $$('span', $('dbToast'))[0].textContent = 'Die PDF ließ sich nicht ändern. Sie ist so geblieben, wie sie war.'; $('dbToast').hidden = false; setTimeout(() => { $('dbToast').hidden = true; }, 4500);
+    }
+  });
+}
 function nachAngaben() {
   AUSWERTUNG.ergaenze();
   if (Z.tab === 'kochen' && !$('vorschlag').hidden) {
@@ -1160,7 +1184,7 @@ function fuelleTage(r) {
     return el('button', { 'aria-pressed': String(an), klick: () => { if (performance.now() > TAGE.klickAus) waehleTag(d, r); } }, el('span', {}, gross(tagWort(d)), an && ikon('ok')), el('small', { text: d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }) }));
   }), el('button', { class: 'mehr', 'aria-label': 'Anderen Tag wählen', klick: () => { if (performance.now() > TAGE.klickAus) oeffneTagFenster(r); } }, ikon('kalender')),
     // beim langen Drücken auf eine Kachel, im offenen Rezept gibt es dafür den Stift oben
-    TAGE.huelle && el('button', { class: 'stift', klick: () => { if (performance.now() > TAGE.klickAus) { schliesseTage(); ANGABEN.oeffne(r); } } }, el('span', { text: 'Angaben ändern' }), ikon('stift')));
+    TAGE.huelle && ANGABEN.geht(r) && el('button', { class: 'stift', klick: () => { if (performance.now() > TAGE.klickAus) { schliesseTage(); ANGABEN.oeffne(r); } } }, el('span', { text: 'Angaben ändern' }), ikon('stift')));
 }
 const tagWort = d => ['gestern', 'heute', 'morgen'][[-1, 0, 1].findIndex(p => tagName(tagPlus(p)) === tagName(d))] || d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
 function waehleTag(d, r) {
@@ -1551,7 +1575,7 @@ for (const id of ['ordner', 'dateien']) $(id).addEventListener('change', async e
   liest = false; e.target.value = '';
 });
 async function lade() {
-  R = (await alle()).map(k => modell(k)); AUSWERTUNG.ergaenze();
+  R = (await alle()).map(modell); AUSWERTUNG.ergaenze();
   for (const k of [...VORSCHAU.bilder.keys()]) vergissVorschau(k);
   $('zahlen').hidden = !R.length; $('zAlle').textContent = R.length;
   zuFragen(); zeichne();
@@ -2168,7 +2192,7 @@ function blende(auf) {
 async function zeige(r, von = null) {
   schliesse?.(); raeumeFlug(); beendeRollen(); quelle = von; offen = r;
   const nr = ++lauf; weit = false; zurueckZu = document.activeElement;
-  korbRezept = r; $('korb').hidden = !r.zutaten.length;
+  korbRezept = r; $('korb').hidden = !r.zutaten.length; $('stift').hidden = !ANGABEN.geht(r);
   $('titel').textContent = r.name; $('seiten').replaceChildren(); $('anzeige').classList.remove('weit', 'ohneuhr'); $('anzeige').hidden = false; wach(); UHREN.oeffne(r.k.datei, r.name, r.zeit); $('main').inert = true; $('zurueck').focus({ preventScroll: true });
   const gelandet = von ? fliege(true) : blende(true);
   let pdf;
@@ -2553,9 +2577,8 @@ function uebernimm(listen, karten) {
   if (listen.has('favoriten')) { favoriten.clear(); for (const n of listeVon(erinnere('favoriten', []))) favoriten.add(n); }
   if (listen.has('bausteine')) { for (const n of Object.keys(eigeneTeile)) delete eigeneTeile[n]; Object.assign(eigeneTeile, erinnere('bausteine', {})); }
   if (listen.has('kochen') && Z.tab !== 'kochen') { const n = erinnere('kochen', {}); K.drei = n.drei === true; K.vorrat = listeVon(n.vorrat); }
-  if (listen.has('angaben')) { ANGABEN.neu(); for (const r of R) Object.assign(r, modell(r.k)); }
   if (listen.has('zeiten')) UHREN.neu();
-  if (listen.has('kalender') || listen.has('angaben')) AUSWERTUNG.ergaenze();
+  if (listen.has('kalender')) AUSWERTUNG.ergaenze();
   if (karten) frisch = 'karten'; else frisch ||= 'listen';
   frische();
 }
