@@ -149,7 +149,7 @@ export function ordner({ glatt, $, $$, el, ikon, NAME, DB, WAHL, KARTEN, rezepte
     $('z-ordner').textContent = l.length ? anzahl(l.length) : '';
     for (const b of $$('[data-sort],[data-ansicht]', $('o-auf'))) b.hidden = !l.length;
     const s = glatt($('oSuche').value.trim()), t = l.filter(r => glatt(r.name).includes(s));
-    $('oSuchleiste').hidden = !l.length || WAHL.an(); $('oTreffer').textContent = anzahl(t.length);
+    $('oSuchleiste').hidden = !l.length || WAHL.an(); $('oTreffer').textContent = t.length; $('oTreffer').setAttribute('aria-label', anzahl(t.length));
     kacheln('l-ordner', t, () => leer(o));
     if (WAHL.an()) WAHL.zeichne();
   }
@@ -164,7 +164,7 @@ export function ordner({ glatt, $, $$, el, ikon, NAME, DB, WAHL, KARTEN, rezepte
     const { id } = o, vorher = inhaltVon(o).map(r => r.k.datei), war = new Set(vorher), zurueck = () => geheZu('ordner', true);
     geheZu('rezepte');
     WAHL.starte({ titel: o.name, vorher, raus: zurueck,
-      knopf: (n, jetzt) => { const dazu = [...jetzt].filter(d => !war.has(d)).length, weg = vorher.filter(d => !jetzt.has(d)).length; return { text: anzahl(n), aus: !dazu && !weg }; },
+      knopf: (n, jetzt) => { const dazu = [...jetzt].filter(d => !war.has(d)).length, weg = vorher.filter(d => !jetzt.has(d)).length; return { text: n, sagt: `${anzahl(n)} in den Ordner übernehmen`, aus: !dazu && !weg }; },
       fertig: l => {
         const jetzt = new Set(l.map(r => r.k.datei));
         aendere(id, x => { for (const d of vorher) if (!jetzt.has(d)) delete x['r:' + d]; for (const d of jetzt) x['r:' + d] = 1; });

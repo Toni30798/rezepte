@@ -123,8 +123,8 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
     W.kopf.textContent = !an || W.vorher ? W.titel : n ? `${n} gewählt` : 'Auswählen';
     W.alle.textContent = l.length && l.every(r => gewaehlt.has(r.k.datei)) ? 'Keine' : 'Alle'; W.alle.disabled = !l.length;
     // Mit Auftrag steht unten statt „Ordner“ und „Löschen“ der eine große Knopf
-    const auf = an && W.knopf; $('wahlFertig').hidden = !auf; $('wahlTeilen').hidden = !!auf && !!W.vorher; $('wahlOrdner').hidden = $('wahlWeg').hidden = !!auf; $('wahlSuchfeld').hidden = !(auf && W.vorher);
-    if (auf) { const b = W.knopf(n, gewaehlt); $('wahlFertig').lastChild.textContent = b.text; $('wahlFertig').disabled = b.aus; }
+    const auf = an && W.knopf; $('wahlFertig').hidden = !auf; $('wahlTeilen').hidden = !!auf && !!W.vorher; $('wahlOrdner').hidden = $('wahlWeg').hidden = !!auf; $('wahlSuchfeld').hidden = !(auf && W.vorher); $('wahlLeiste').classList.toggle('fuellt', !$('wahlSuchfeld').hidden);
+    if (auf) { const b = W.knopf(n, gewaehlt); $('wahlFertig').lastChild.textContent = b.text; $('wahlFertig').disabled = b.aus; b.sagt ? $('wahlFertig').setAttribute('aria-label', b.sagt) : $('wahlFertig').removeAttribute('aria-label'); }
     $('wahlTeilen').disabled = $('wahlOrdner').disabled = $('wahlWeg').disabled = !n;
     for (const k of $$('.kachel', liste)) {
       const h = k.parentElement, ja = an && gewaehlt.has(k.rezept.k.datei); let z = $$('.w-h', h)[0];
