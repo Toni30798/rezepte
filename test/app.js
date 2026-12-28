@@ -1,4 +1,4 @@
-// Rezepte – Version 2.98
+// Rezepte – Version 2.99
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -764,10 +764,22 @@ function vergleiche(r) {
   const z = r.zutaten.filter(x => !istBasis(x)), da = z.filter(x => K.vorrat.some(v => passt(v, x)));
   return { r, da, fehlt: z.filter(x => !da.includes(x)) };
 }
+// Würfeln mit Gewicht: lange nicht Gekochtes zählt am meisten (nie gekocht wie nach LANGE Tagen), Favoriten bekommen einen kleinen Bonus.
+// Gerade Gekochtes pausiert und kommt mit jedem Tag wieder öfter, ganz ausgeschlossen ist nichts. Kleinster Wert zuerst
+const LANGE = 60, WENIG = .06, BONUS = 1.5;
+function gewichte() {
+  const wie = gekocht(), heute = new Date(tagName(new Date()));
+  return r => {
+    const zuletzt = wie.get(r.k.datei)?.zuletzt, tage = zuletzt ? (heute - new Date(zuletzt)) / 864e5 : LANGE;
+    return (tage < LANGE ? Math.max(WENIG, tage / LANGE) : 1) * (istFavorit(r) ? BONUS : 1);
+  };
+}
+function lose() { const g = gewichte(); return r => -Math.log(1 - Math.random()) / g(r); }
 function losGehts() {
   if (K.drei) { kombi = TEILE.map(t => zieheTeil(t)); zeichneKombi(); return rolleKombi(); }
-  reihe = kPasst().map(r => ({ ...vergleiche(r), zufall: Math.random() }));
-  // mit Vorrat: am wenigsten fehlt zuerst, sonst gemischt
+  const los = lose();
+  reihe = kPasst().map(r => ({ ...vergleiche(r), zufall: los(r) }));
+  // mit Vorrat: am wenigsten fehlt zuerst, sonst nach Los
   reihe.sort((a, b) => (K.vorrat.length ? nachVorrat(a, b) : 0) || a.zufall - b.zufall);
   stelle = 0; zeichneVorschlag(); rolleVorschlag();
 }
@@ -875,9 +887,9 @@ let kombi = [];
 const teilGang = r => gangPasst(r, K.gang) || (K.gang.has('Hauptgang') && (r.k.datei in eigeneTeile || !r.gang.some(g => GAENGE.includes(g))));
 const teilPasst = t => R.filter(r => teilVon(r) === t && teilGang(r) && wahlPasst(r, K, t));
 const teilDa = t => R.some(r => teilVon(r) === t);
-// Zufällig, mit Vorrat zuerst das, wofür am wenigsten fehlt; "nicht" möglichst vermeiden
+// Nach Los, mit Vorrat zuerst das, wofür am wenigsten fehlt; "nicht" möglichst vermeiden
 function zieheTeil(t, nicht = null) {
-  const l = teilPasst(t), andere = l.filter(r => r !== nicht), wahl = (andere.length ? andere : l).map(r => ({ r, f: K.vorrat.length && !nicht ? vergleiche(r).fehlt.length : 0, z: Math.random() }));
+  const los = lose(), l = teilPasst(t), andere = l.filter(r => r !== nicht), wahl = (andere.length ? andere : l).map(r => ({ r, f: K.vorrat.length && !nicht ? vergleiche(r).fehlt.length : 0, z: los(r) }));
   return wahl.sort((a, b) => a.f - b.f || a.z - b.z)[0]?.r ?? null;
 }
 // Fehlt ein Baustein, führt der Knopf trotzdem weiter: dort lässt sich ein Rezept zuordnen
