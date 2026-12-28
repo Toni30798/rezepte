@@ -1,4 +1,4 @@
-// Rezepte – Version 2.94
+// Rezepte – Version 2.95
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -1020,7 +1020,7 @@ function stelleRaupen() {
 }
 // Die Pille dahinter wächst mit: Türme hinter den Raupen, ein schmaler Arm hinter dem Rohr, alles weich verbunden.
 function stelleSockel(H) {
-  const R = H / 2, l = 40, w = l + $('unten').clientWidth, u = 400, o = u - H;
+  const R = H / 2, l = 40, w = l + $('unten').clientWidth, u = $('sockel').clientHeight - 40, o = u - H; // u: Unterkante der Leiste, die Fläche ragt überall 40 px hinaus
   const A = (rx, ry, dreh, x, y) => `A${rx.toFixed(2)} ${ry.toFixed(2)} 0 0 ${dreh} ${x.toFixed(2)} ${y.toFixed(2)}`, K = (rad, dreh, x, y) => A(rad, rad, dreh, x, y), W = x => `H${x.toFixed(2)}`, S = y => `V${y.toFixed(2)}`;
   // Wo eine Kehle (f) den Turm berührt: solange er niedrig ist an seinem runden Kopf, danach an der geraden Seite
   const turm = (kopf, f) => { const m = o + R - kopf, dy = Math.min(0, kopf - R - f), dx = Math.sqrt(Math.max(0, (R + f) ** 2 - dy * dy)), t = R / (R + f); return { m, dx, tx: dx * t, ty: m + dy * t, gerade: kopf > R + f }; };
@@ -1048,7 +1048,7 @@ function stelleSockel(H) {
   d += K(R, 1, w - R, u) + 'Z';
   const [schatten, glas, rand] = $$('#sockel>*');
   for (const s of [schatten.firstChild, rand]) s.firstChild.setAttribute('d', d);
-  schatten.style.clipPath = `path(evenodd, "M-60 -60H${w + 160}V470H-60Z${d}")`;
+  schatten.style.clipPath = `path(evenodd, "M-60 -60H${w + 160}V${u + 140}H-60Z${d}")`;
   glas.style.clipPath = `path("${d}")`;
 }
 function bewegeRaupen(jetzt) {
