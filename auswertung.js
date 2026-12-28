@@ -1,7 +1,7 @@
 // Auswertung: alles, was im Kochkalender steht, auf einer Seite. Eine Kachel zeigt die Übersicht, Antippen öffnet die Einzelheiten.
 // Es wird nichts gezählt gespeichert: beim Öffnen wird aus dem Kalender neu gerechnet. Was dort herausgenommen wird, fehlt also auch hier.
 // Damit gelöschte Karten weiter mitzählen, gibt es zu jedem gekochten Gericht einen Steckbrief (steckbriefe): Anteile, Gerät, Zeit und Ernährung
-const O = 'Ofen', H = 'Herd', A = 'Airfryer', KALT = 'Ohne Kochen';
+const GERAETE = [['Ofen', 'ofen'], ['Herd', 'herd'], ['Airfryer', 'airfryer'], ['Küchenmaschine', 'maschine'], ['Nutriblender', 'blender']], GNAMEN = GERAETE.map(x => x[0]), KALT = 'Ohne Kochen';
 const ERN = ['Vegan', 'Vegetarisch', 'Fleisch', 'Fisch'], WT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'], WTL = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const RUHE = 14; // ab so vielen Tagen gilt ein Gericht als „lange nicht gekocht“
 
@@ -52,7 +52,7 @@ const datum = x => x.toLocaleDateString('de-DE', { weekday: 'short', day: 'numer
 // Der Topf: Durchschnitt aller gekochten Gerichte, jedes Kochen zählt gleich viel. Karten ohne Angaben fehlen darin
 function topf(l) {
   const mittel = (teil, zahl) => { const da = l.map(k => k.g.anteile?.[teil]).filter(Boolean); return da.length ? Array.from({ length: zahl }, (_, i) => summe(da, t => t[i] || 0) / da.length) : null; };
-  const zub = [O, H, A].map(z => summe(l, k => { const n = k.g.zub.filter(x => [O, H, A].includes(x)); return n.includes(z) ? 1 / n.length : 0; })), alle = summe(zub, x => x);
+  const zub = GNAMEN.map(z => summe(l, k => { const n = k.g.zub.filter(x => GNAMEN.includes(x)); return n.includes(z) ? 1 / n.length : 0; })), alle = summe(zub, x => x);
   return { oben: mittel('oben', 3), unten: mittel('unten', 4), zub: alle ? zub.map(x => x / alle) : null };
 }
 const lange = () => { const m = new Map(); for (const k of KOCH) if (!k.g.weg) m.set(k.g, k.d); return [...m].filter(x => tageVor(x[1]) >= RUHE).sort((a, b) => a[1] - b[1]); };
@@ -74,7 +74,7 @@ function topfBild(t, b = 560) {
   };
   const l = 50, r = b - 50, m = b / 2, w = 19.5, il = l + w, ir = r - w, oben = 116, unten = 332, strich = 11, zub = !!t.zub, x = zub ? il + (ir - il - strich) * 2 / 3 : ir, h = (unten - oben - strich) / 2;
   const innen = `M${il} ${oben}H${ir}V${unten - 48}a48 48 0 0 1-48 48H${il + 48}a48 48 0 0 1-48-48Z`;
-  const farben = `<rect x="${il}" y="${oben}" width="${x - il}" height="${h}" fill="${fuellung(FARBEN.oben, t.oben)}"/><rect x="${il}" y="${oben + h + strich}" width="${x - il}" height="${h}" fill="${fuellung(FARBEN.unten, t.unten)}"/>${zub ? `<rect x="${x + strich}" y="${oben}" width="${ir - x - strich}" height="${unten - oben}" fill="${fuellung([O, H, A].map(z => FARBEN.geraet[z]), t.zub, true)}"/>` : ''}`;
+  const farben = `<rect x="${il}" y="${oben}" width="${x - il}" height="${h}" fill="${fuellung(FARBEN.oben, t.oben)}"/><rect x="${il}" y="${oben + h + strich}" width="${x - il}" height="${h}" fill="${fuellung(FARBEN.unten, t.unten)}"/>${zub ? `<rect x="${x + strich}" y="${oben}" width="${ir - x - strich}" height="${unten - oben}" fill="${fuellung(GNAMEN.map(z => FARBEN.geraet[z]), t.zub, true)}"/>` : ''}`;
   return `<svg class="a-topf" viewBox="0 0 ${b} 352" role="img" aria-label="Sammeltopf">
 <defs>${defs.join('')}<clipPath id="${nr}-c"><path d="${innen}"/></clipPath></defs>
 <g class="a-metall"><path d="M${m - 54} 58V54a54 54 0 0 1 108 0v4h-24v-4a30 30 0 0 0-60 0v4Z"/><rect x="26" y="54" width="${b - 52}" height="33" rx="16.5"/><rect x="1" y="133" width="80" height="33" rx="16.5"/><rect x="${b - 81}" y="133" width="80" height="33" rx="16.5"/><path d="M${l} 96H${r}V${351 - 68}a68 68 0 0 1-68 68H${l + 68}a68 68 0 0 1-68-68Z"/></g><g clip-path="url(#${nr}-c)">${farben}</g></svg>`;
@@ -89,10 +89,13 @@ const wert = (b, t, kl) => `<div class="a-w${kl ? ' kl' : ''}"><b>${b}</b><span>
 const zeile = (g, innen, mehr = '') => g.weg ? `<div${mehr}>${innen}</div>` : `<button data-rezept="${sicher(g.k.datei)}"${mehr}>${innen}</button>`;
 const rang = l => l.length ? `<div class="a-li">${l.map(([g, n], i) => zeile(g, `<span class="nr">${i + 1}</span><span class="n">${name(g)}</span><span class="z">${n}<small> mal</small></span><span class="a-sl"><i style="width:${100 * n / l[0][1]}%"></i></span>`)).join('')}</div>` : '<p class="a-le">In dieser Zeit ist nichts eingetragen.</p>';
 const saeulen = (l, hoechst = Math.max(1, ...l.map(x => x.n))) => `<div class="a-saeulen">${l.map(x => `<div>${x.n || ''}<div class="f"><i style="height:${100 * x.n / hoechst}%"></i></div><span>${x.t}</span></div>`).join('')}</div>`;
-const teile = t => [['Nährwerte', ['Eiweiß', 'Kohlenh.', 'Fett'], FARBEN.oben, t.oben], ['Herkunft', ['Pflanzlich', 'Beilage', 'Milch, Ei', 'Tierisch'], FARBEN.unten, t.unten], ['Geräte', [O, H, A], [O, H, A].map(z => FARBEN.geraet[z]), t.zub]].filter(x => x[3])
+// Nur Geräte, die vorkommen, sonst wird die Zeile zu voll
+const genutzt = zub => { const i = zub ? GNAMEN.map((_, i) => i).filter(i => zub[i]) : []; return [i.map(x => GNAMEN[x]), i.map(x => FARBEN.geraet[GNAMEN[x]]), zub && i.map(x => zub[x])]; };
+const teile = t => [['Nährwerte', ['Eiweiß', 'Kohlenh.', 'Fett'], FARBEN.oben, t.oben], ['Herkunft', ['Pflanzlich', 'Beilage', 'Milch, Ei', 'Tierisch'], FARBEN.unten, t.unten], ['Geräte', ...genutzt(t.zub)]].filter(x => x[3])
   .map(([h, n, f, w]) => `<div><h3>${h}</h3><div class="a-teile${n.length > 3 ? ' vier' : ''}">${n.map((x, i) => `<span><i style="background:${f[i]}"></i>${x}<b>${proz(w[i], 1)}</b></span>`).join('')}</div></div>`).join('');
 const wochentage = l => WT.map((t, i) => ({ t, n: l.filter(k => (k.d.getDay() + 6) % 7 === i).length })), staerkster = l => l.reduce((a, b) => b.n > a.n ? b : a);
-const geraete = l => [[O, 'ofen'], [H, 'herd'], [A, 'airfryer'], [KALT, 'kalt']].map(([z, i]) => [z, i, l.filter(k => k.g.zub.includes(z) || z === KALT && !k.g.zub.length && !k.g.unbekannt && k.g.anteile).length]);
+const geraete = l => [...GERAETE, [KALT, 'kalt']].map(([z, i]) => [z, i, l.filter(k => k.g.zub.includes(z) || z === KALT && !k.g.zub.length && !k.g.unbekannt && k.g.anteile).length]);
+const haeufigste = l => { const drei = [...l].sort((a, b) => b[2] - a[2]).slice(0, 3); return l.filter(x => drei.includes(x)); }; // die Kachel hat Platz für drei
 const geraetIkon = (z, i) => `<svg class="a-i" role="img" aria-label="${z}"><use href="#i-${i}"/></svg>`;
 
 /* ---------- Kacheln: kleine Übersicht (k). Fenster: Einzelheiten beim Antippen (d), Satz in der Fußzeile (f) ---------- */
@@ -117,7 +120,7 @@ const KACHELN = {
   nie: { t: 'Ausprobiert', k: () => KARTEN.length ? '<div class="a-punkte"></div>' : '<div class="a-in"><small>Keine Rezepte da.</small></div>',
     d: () => { const l = nie(); return `${KARTEN.length ? '<div class="a-punkte gross-p"></div>' : ''}<div><h3>Noch nie gekocht: ${l.length}</h3><div class="a-marken">${l.map(g => `<button data-rezept="${sicher(g.k.datei)}">${ernIkon(g.ern)}<span>${sicher(g.name)}</span></button>`).join('')}</div></div>`; },
     f: () => `${proz(KARTEN.length - nie().length, KARTEN.length)} deiner Rezepte hast du ausprobiert.` },
-  ger: { t: 'Geräte', titel: 'Geräte und Zeit', neben: () => `${stunden(KOCH)} Std.`, k: () => { const l = geraete(KOCH).slice(0, 3), h = Math.max(1, ...l.map(x => x[2])); return `<div class="a-in"><div class="a-zb">${l.map(([z, i, n]) => `${geraetIkon(z, i)}<i style="width:${100 * n / h}%"></i><span>${n}</span>`).join('')}</div></div>`; },
+  ger: { t: 'Geräte', titel: 'Geräte und Zeit', neben: () => `${stunden(KOCH)} Std.`, k: () => { const l = haeufigste(geraete(KOCH).slice(0, -1)), h = Math.max(1, ...l.map(x => x[2])); return `<div class="a-in"><div class="a-zb">${l.map(([z, i, n]) => `${geraetIkon(z, i)}<i style="width:${100 * n / h}%"></i><span>${n}</span>`).join('')}</div></div>`; },
     d: () => { const l = geraete(KOCH), h = Math.max(1, ...l.map(x => x[2])), mit = KOCH.filter(k => k.g.zeit), nz = [...new Set(mit.map(k => k.g))].sort((a, b) => a.zeit - b.zeit), e = nz[nz.length - 1]; return `<div class="a-drei">${wert(stunden(KOCH) + ' Std.', 'insgesamt')}${wert((mit.length ? Math.round(summe(mit, k => k.g.zeit) / mit.length) : 0) + ' min', 'im Schnitt')}${wert(proz(mit.filter(k => k.g.zeit <= 30).length, mit.length), 'bis 30 min')}</div><div class="a-li">${l.map(([z, i, n]) => `<div>${geraetIkon(z, i)}<span class="n">${z}</span><span class="z">${n}<small> mal</small></span><span class="a-sl"><i style="width:${100 * n / h}%"></i></span></div>`).join('')}</div>${e ? `<div class="a-drei zwei">${wert(sicher(nz[0].name), `am schnellsten, ${nz[0].zeit} min`, 1)}${wert(sicher(e.name), `am längsten, ${e.zeit} min`, 1)}</div>` : ''}`; },
     f: () => 'Gezählt wird die Gesamtzeit aus den Karten.' },
   tage: { t: 'Kochtage', k: () => { const l = wochentage(KOCH), h = Math.max(1, ...l.map(x => x.n)); return `<div class="a-wt">${l.map(x => `<div><div class="f"><i style="height:${100 * x.n / h}%"></i></div><span>${x.t}</span></div>`).join('')}</div>`; },
@@ -180,7 +183,7 @@ const punkte = () => { for (const k of document.querySelectorAll('.a-punkte')) z
 let offen = '', weg = null;
 function zeichne() {
   lies(); const leer = !KOCH.length;
-  $('seit').textContent = leer ? '' : 'seit ' + KOCH[0].d.toLocaleDateString('de-DE', { month: 'short', year: 'numeric' });
+  $('seit').textContent = leer ? '' : 'seit ' + monatJahr(KOCH[0].d);
   feld.classList.toggle('leer-a', leer);
   if (leer) {
     feld.innerHTML = `<div class="leer"><div class="a-pot">${topfBild(topf([]))}</div><b>Noch nichts gekocht</b>Trage Gerichte in den Kalender ein: lange auf ein Rezept drücken, oder beim Kochen die Stoppuhr mit dem grünen Haken beenden.<button class="gross">Zu den Rezepten</button></div>`;

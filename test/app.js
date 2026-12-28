@@ -1,4 +1,4 @@
-// Rezepte – Version 2.80
+// Rezepte – Version 2.86
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -12,8 +12,8 @@ const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const NS = 'http://www.w3.org/2000/svg';
 const GAENGE = ['Frühstück', 'Hauptgang', 'Dessert', 'Backen', 'Snack'];
 const ERN = ['Vegan', 'Vegetarisch', 'Fleisch', 'Fisch'];
-const ZUB = ['Ofen', 'Herd', 'Airfryer', 'Ohne Kochen'];
-const ZUB_BILD = { Ofen: 'ofen', Herd: 'herd', Airfryer: 'airfryer', 'Ohne Kochen': 'kalt' };
+const ZUB = ['Ofen', 'Herd', 'Airfryer', 'Küchenmaschine', 'Nutriblender', 'Ohne Kochen'];
+const ZUB_BILD = { Ofen: 'ofen', Herd: 'herd', Airfryer: 'airfryer', Küchenmaschine: 'maschine', Nutriblender: 'blender', 'Ohne Kochen': 'kalt' };
 const kurz = e => e === 'Vegetarisch' ? 'Veggie' : e; // Name im Filter
 
 function el(tag, eig = {}, ...kinder) {
@@ -280,7 +280,7 @@ function gekocht() {
 const FARBEN = {
   oben: ['#74bdf5', '#f3dcb8', '#ffe04a'],
   unten: ['#6fd088', '#f3dcb8', '#fcfaf4', '#bd5f49'],
-  geraet: { Ofen: '#ff6f4d', Airfryer: '#4a4b52', Herd: '#d0d4d9' },
+  geraet: { Ofen: '#ff6f4d', Airfryer: '#4a4b52', Herd: '#d0d4d9', Küchenmaschine: '#ffffff', Nutriblender: '#cbb084' },
 };
 // Gemischt wird in OKLab, dort entstehen zwischen zwei Farben keine grauen, matschigen Töne
 function zuLab(hex) {
@@ -469,7 +469,7 @@ function verteile(wo, passt, hoechstens) {
   const setze = d => wo.style.setProperty('--d', d.toFixed(3));
   setze(hoechstens); if (passt()) return true;
   let eng = 0, weit = hoechstens;
-  for (let i = 0; i < 7; i++) { const d = (eng + weit) / 2; setze(d); if (passt()) eng = d; else weit = d; }
+  for (let i = 0; i < 10; i++) { const d = (eng + weit) / 2; setze(d); if (passt()) eng = d; else weit = d; }
   setze(eng); return eng > 0 || passt();
 }
 function filterHoehe() {
@@ -1725,42 +1725,50 @@ function gleiteZeilen(vorher, neueEin = false) {
     return Math.abs(weg) > 1 && n.animate([{ transform: `translateY(${weg}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,.75,.2,1)' }).finished;
   }));
 }
-// Nach links wischen: rechts erscheint das Haus. Antippen oder weit wischen ordnet die Zutat ein
-const HAUS = 92;
-let gewischt = null; // schließt die offene Zeile
-function wischbar(zug, knopf, tu) {
-  let start = null, x = 0, basis = 0, zieht = false, klickWeg = 0;
-  const setze = (n, weich) => { x = n; zug.classList.toggle('los', weich); zug.style.transform = n ? `translateX(${n}px)` : ''; knopf.inert = n === 0; };
-  const zu = () => { setze(0, true); if (gewischt === zu) gewischt = null; };
-  knopf.inert = true;
-  zug.addEventListener('pointerdown', e => {
-    if (knopf.contains(e.target) || !e.isPrimary) return;
-    if (gewischt && gewischt !== zu) gewischt();
-    start = { x: e.clientX, y: e.clientY, t: e.timeStamp }; basis = x; zieht = false;
+// Nach links wischen: Die Zeile bleibt stehen, von rechts kommt ein kleines Haus herein, wie das Herz in der Balkenansicht.
+// Ist es schon da, geht es nach links hinaus. Danach wandert die Zutat in die andere Gruppe
+const HAUS = { herein: 62, hinaus: -84 }; // Abstand des Hauses von seinem Platz: ganz rechts draußen und links verschwunden
+let gewischt = false; // solange der Finger wischt, wird nichts neu gezeichnet
+function hauswischen(zug, bild, da, tu) {
+  let start = null, x = 0, weg = da ? 0 : HAUS.herein, zieht = false, klickWeg = 0, lauf = 0;
+  const setze = n => { weg = n; bild.style.translate = n + 'px'; };
+  const gleite = ziel => new Promise(ok => {
+    const nr = ++lauf, von = weg, t0 = performance.now();
+    const schritt = jetzt => {
+      if (nr !== lauf) return ok(false);
+      const t = Math.min(1, Math.max(0, (jetzt - t0) / 260)); setze(von + (ziel - von) * (1 - (1 - t) ** 3));
+      t < 1 ? requestAnimationFrame(schritt) : ok(true);
+    };
+    requestAnimationFrame(schritt);
   });
+  setze(weg);
+  zug.addEventListener('pointerdown', e => { if (e.isPrimary && !e.button) { start = { x: e.clientX, y: e.clientY }; zieht = false; } });
   zug.addEventListener('pointermove', e => {
     if (!start) return;
     const dx = e.clientX - start.x;
     if (!zieht) {
       if (Math.abs(e.clientY - start.y) > 10) { start = null; return; }
-      if (Math.abs(dx) < 10) return;
-      zieht = true; zug.setPointerCapture(e.pointerId);
+      if (dx > 10) { start = null; return; } // nach rechts gibt es nichts
+      if (dx > -10) return;
+      lauf++; zieht = gewischt = true; start.x -= 10; zug.setPointerCapture(e.pointerId); zug.classList.add('zieht');
     }
-    setze(Math.min(0, basis + dx), false);
+    x = Math.min(0, e.clientX - start.x);
+    const p = Math.min(1, -x / WISCHWEG); setze(da ? HAUS.hinaus * p : HAUS.herein * (1 - p)); bild.classList.toggle('bereit', p === 1 && !da);
   });
-  const ende = e => {
+  const ende = async e => {
     if (!start) return;
-    const schnell = (e.clientX - start.x) / Math.max(1, e.timeStamp - start.t) < -.5; start = null;
-    if (!zieht) { if (x) { zu(); klickWeg = e.timeStamp + 400; } return; }
-    zieht = false; klickWeg = e.timeStamp + 400;
-    if (e.type === 'pointerup' && x < -zug.clientWidth * .55) { gewischt = null; tu(); }
-    else if (e.type === 'pointerup' && (x < -HAUS / 2 || (schnell && x < 0))) { setze(-HAUS, true); gewischt = zu; }
-    else zu();
+    start = null; if (!zieht) return;
+    zieht = false; klickWeg = performance.now() + 400;
+    const los = e.type === 'pointerup' && x <= -WISCHWEG; x = 0; bild.classList.remove('bereit');
+    const fertig = await gleite(los === da ? (los ? HAUS.hinaus : HAUS.herein) : 0);
+    gewischt = false; zug.classList.remove('zieht');
+    if (los && fertig && zug.isConnected) tu();
   };
   zug.addEventListener('pointerup', ende); zug.addEventListener('pointercancel', ende);
+  // Verschwindet die Zeile mitten im Wischen, kommt kein Loslassen mehr an. Vom Knopf darin kommt das Ereignis auch, wenn die Zeile den Finger übernimmt
+  zug.addEventListener('lostpointercapture', e => { if (e.target === zug) ende(e); });
   // der Finger hat gewischt, nicht getippt
-  zug.addEventListener('click', e => { if (e.timeStamp < klickWeg && !knopf.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } }, true);
-  knopf.addEventListener('click', () => { gewischt = null; tu(); });
+  zug.addEventListener('click', e => { if (performance.now() < klickWeg) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 // Balken in Rezepte und Favoriten. Der Balken bleibt beim Wischen stehen, nur das Symbol wandert:
 // nach links kommt das Herz von rechts, nach rechts der Einkaufswagen von links. Beide sitzen rechts im Balken nebeneinander.
@@ -1874,7 +1882,7 @@ function merkeHaus(z) {
 }
 function korbZeile(z) {
   const unter = el('small'), felder = el('div', { class: 'felder', hidden: !z.offen });
-  const male = () => { const kauf = mengeText(z.wert, z.art); unter.textContent = [kauf, z.text && z.text !== kauf && `${korbFuer.length > 1 ? 'in den Rezepten' : 'im Rezept'} ${z.text}`, z.eig].filter(Boolean).join(' · ') || 'ohne Menge'; };
+  const male = () => { const kauf = mengeText(z.wert, z.art); unter.textContent = [kauf, z.text && z.text !== kauf && `${korbFuer.length > 1 ? 'in den Rezepten' : 'im Rezept'} ${z.text}`, z.eig, erinnere('ponname', {})[z.id] && `in Pon: ${ponName(z)}`].filter(Boolean).join(' · ') || 'ohne Menge'; };
   const merkeArt = () => merke('packung', { ...erinnere('packung', {}), [z.id]: z.art });
   const feld = (name, wert, platz, tu, mehr = {}) => {
     const i = el('input', { type: 'text', value: wert, placeholder: platz, autocomplete: 'off', enterkeyhint: 'done', maxlength: 60, ...mehr });
@@ -1896,6 +1904,9 @@ function korbZeile(z) {
   const was = el('button', { class: 'was', 'aria-expanded': String(z.offen), klick: () => { z.offen = !z.offen; felder.hidden = !z.offen; was.setAttribute('aria-expanded', String(z.offen)); } }, el('span', {}, el('b', { text: z.name }), unter), ikon('vor'));
   const wohin = el('div', { class: 'seg', role: 'group', 'aria-label': 'Einordnen' });
   segment(wohin, [['Fehlt noch', 'kauf'], ['Hab ich', 'da'], ['Meist im Haus', 'haus']], z.teil, t => ordneEin(z, t, true));
+  const ponFeld = feld('Name in Pon', ponName(z), ponVorschlag(z.name), v => merkePonName(z, v));
+  // leer gemacht: wieder der Vorschlag der App
+  $$('input', ponFeld)[0].addEventListener('blur', e => { e.target.value = ponName(z); });
   felder.append(wohin,
     feld('Größe', zahlText(z.wert), 'z. B. 200', v => {
       const n = parseFloat(v.replace(',', '.')); z.wert = n > 0 ? n : null;
@@ -1904,12 +1915,12 @@ function korbZeile(z) {
     }, { inputmode: 'decimal', maxlength: 7 }),
     el('label', {}, 'Packungsart', art),
     feld('Eigenschaften', z.eig, 'z. B. in Scheiben, light', v => { z.eig = v; merkeKorb(z, { eig: v }); }),
+    ponFeld,
     el('p', { text: `Größe und Eigenschaften gelten nur für ${imWagen ? 'diesen Einkauf' : korbFuer.length > 1 ? 'diese Rezepte' : 'dieses Rezept'}, der Rest für alle.` }));
   male();
   const imHaus = z.teil === 'haus';
-  const knopf = el('button', { class: imHaus ? 'haus zurueck' : 'haus', 'aria-label': `${z.name}: ${imHaus ? 'Fehlt noch' : 'Meist im Haus'}` }, el('span', {}, ikon(imHaus ? 'korb' : 'haus'), imHaus ? 'Fehlt noch' : 'Meist da'));
-  const zug = el('div', { class: 'zug' }, hak, was, knopf);
-  wischbar(zug, knopf, () => ordneEin(z, imHaus ? 'kauf' : 'haus'));
+  const haus = ikon('haus'), zug = el('div', { class: 'zug' }, hak, was, el('span', { class: 'hausfeld' }, haus));
+  hauswischen(zug, haus, imHaus, () => ordneEin(z, imHaus ? 'kauf' : 'haus'));
   return el('div', { class: 'art', 'data-id': z.id }, zug, felder);
 }
 function zaehleKorb() {
@@ -1917,7 +1928,7 @@ function zaehleKorb() {
   $('anPon').textContent = n ? `${n} an Pon senden` : 'Nichts ausgewählt'; $('anPon').disabled = !n;
 }
 function zeichneKorb() {
-  gewischt = null; $('einkaufListe').classList.remove('wandert');
+  gewischt = false; $('einkaufListe').classList.remove('wandert');
   const teil = (titel, l) => l.length ? [el('h3', { text: titel }), el('div', { class: 'box' }, ...l.map(korbZeile))] : [];
   $('einkaufListe').replaceChildren(...teil('Fehlt noch', korb.filter(z => z.teil === 'kauf')), ...teil('Hast du schon', korb.filter(z => z.teil === 'da')), ...teil('Meist im Haus', korb.filter(z => z.teil === 'haus')));
   zaehleKorb();
@@ -2003,9 +2014,24 @@ async function legeWeg(r) {
   if (da()) d.close();
   lauf.cancel();
 }
+// Pon führt viele Zutaten in der Mehrzahl. Gilt für das letzte Wort, auch zusammengesetzt (Rote Zwiebel, Kirschtomate)
+const MEHRZAHL = [[/^ei$/i, 'Eier'], [/apfel$/, 'äpfel'], [/^Apfel$/, 'Äpfel'], [/(avocado|kiwi|mango|tortilla)$/i, '$1s'],
+  [/(zwiebel|kartoffel|nudel|dattel|feige|schalotte|tomate|karotte|möhre|banane|zitrone|limette|orange|mandarine|birne|traube|gurke|aubergine|olive|erbse|bohne|linse|mandel|beere|kirsche|pflaume|zwetschge|aprikose|chilischote|zuckerschote|garnele)$/i, '$1n']];
+const ponVorschlag = name => name.replace(/\S+$/, w => { const m = MEHRZAHL.find(([r]) => r.test(w)); return m ? w.replace(...m) : w; });
+// Von Hand eingetragene Namen (z. B. Quark als Magerquark) gelten für alle Rezepte
+const ponName = z => erinnere('ponname', {})[z.id] || ponVorschlag(z.name);
+function merkePonName(z, name) {
+  const e = { ...erinnere('ponname', {}) };
+  if (name && name !== ponVorschlag(z.name)) e[z.id] = name; else delete e[z.id];
+  merke('ponname', e);
+}
+// Ohne Eigenschaften setzt Pon die zuletzt benutzten ein, auch bei einem Leerzeichen. Ein unsichtbares Zeichen ohne Breite, das nicht als Leerraum gilt, hält das Feld leer.
+// Auch ein „-“, das jemand als Platzhalter eingetippt hat, zählt als leer
+const PON_LEER = '\u2060';
+const ponEigenschaften = eig => /^[\s\-–—]*$/.test(eig || '') ? PON_LEER : eig;
 function sendeAnPon(liste) {
-  // leere Angaben weglassen, dann nimmt Pon die zuletzt benutzten
-  const zeilen = liste.filter(z => z.an).map(z => JSON.stringify({ produkt: z.name, ...(z.wert ? { groesse: z.wert, art: z.art || 'Stück' } : {}), ...(z.eig ? { eigenschaften: z.eig } : {}) }));
+  // ohne Größe bleiben Packungsgröße und Packungsart weg, dann nimmt Pon die zuletzt benutzten
+  const zeilen = liste.filter(z => z.an).map(z => JSON.stringify({ produkt: ponName(z), ...(z.wert ? { groesse: z.wert, art: z.art || 'Stück' } : {}), eigenschaften: ponEigenschaften(z.eig) }));
   if (!$('dEinkauf').classList.contains('seite')) $('dEinkauf').close();
   location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(KURZBEFEHL)}&input=text&text=${encodeURIComponent(zeilen.join('\n'))}`;
 }
@@ -2023,7 +2049,7 @@ function passeAn(px = .5, py = .5) {
     const v = c.width / c.height, ganz = Math.min(w, h * v), breite = weit ? Math.max(ganz * 2, 900) : ganz;
     c.style.width = breite + 'px'; c.style.height = breite / v + 'px';
   }
-  $('zoom').textContent = weit ? 'Ganze Karte' : 'Größer';
+  $('zoom').setAttribute('aria-label', weit ? 'Ganze Karte' : 'Größer'); $('zoom').classList.toggle('klein', weit);
   // ganze Karte: ein Finger zieht die Karte weg, statt zu rollen
   b.classList.toggle('ganz', !weit && b.scrollHeight <= b.clientHeight + 1);
   b.scrollLeft = b.scrollWidth * px - b.clientWidth / 2;

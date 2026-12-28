@@ -1,11 +1,10 @@
-// Rezepte – Version 2.81
+// Rezepte – Version 2.86
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
 import { dropbox } from './dropbox.js';
 import { uhren } from './zeit.js';
 import { auswertung } from './auswertung.js';
-import { hilfe } from './hilfe.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
 
 const $ = id => document.getElementById(id);
@@ -13,8 +12,8 @@ const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const NS = 'http://www.w3.org/2000/svg';
 const GAENGE = ['Frühstück', 'Hauptgang', 'Dessert', 'Backen', 'Snack'];
 const ERN = ['Vegan', 'Vegetarisch', 'Fleisch', 'Fisch'];
-const ZUB = ['Ofen', 'Herd', 'Airfryer', 'Ohne Kochen'];
-const ZUB_BILD = { Ofen: 'ofen', Herd: 'herd', Airfryer: 'airfryer', 'Ohne Kochen': 'kalt' };
+const ZUB = ['Ofen', 'Herd', 'Airfryer', 'Küchenmaschine', 'Nutriblender', 'Ohne Kochen'];
+const ZUB_BILD = { Ofen: 'ofen', Herd: 'herd', Airfryer: 'airfryer', Küchenmaschine: 'maschine', Nutriblender: 'blender', 'Ohne Kochen': 'kalt' };
 const kurz = e => e === 'Vegetarisch' ? 'Veggie' : e; // Name im Filter
 
 function el(tag, eig = {}, ...kinder) {
@@ -281,7 +280,7 @@ function gekocht() {
 const FARBEN = {
   oben: ['#74bdf5', '#f3dcb8', '#ffe04a'],
   unten: ['#6fd088', '#f3dcb8', '#fcfaf4', '#bd5f49'],
-  geraet: { Ofen: '#ff6f4d', Airfryer: '#4a4b52', Herd: '#d0d4d9' },
+  geraet: { Ofen: '#ff6f4d', Airfryer: '#4a4b52', Herd: '#d0d4d9', Küchenmaschine: '#ffffff', Nutriblender: '#cbb084' },
 };
 // Gemischt wird in OKLab, dort entstehen zwischen zwei Farben keine grauen, matschigen Töne
 function zuLab(hex) {
@@ -470,7 +469,7 @@ function verteile(wo, passt, hoechstens) {
   const setze = d => wo.style.setProperty('--d', d.toFixed(3));
   setze(hoechstens); if (passt()) return true;
   let eng = 0, weit = hoechstens;
-  for (let i = 0; i < 7; i++) { const d = (eng + weit) / 2; setze(d); if (passt()) eng = d; else weit = d; }
+  for (let i = 0; i < 10; i++) { const d = (eng + weit) / 2; setze(d); if (passt()) eng = d; else weit = d; }
   setze(eng); return eng > 0 || passt();
 }
 function filterHoehe() {
@@ -692,16 +691,6 @@ $('dZutat').addEventListener('close', () => { const n = bekannteZutaten().find(z
 
 /* ---------- Was koche ich? ---------- */
 let reihe = [], stelle = 0;
-// Los für das Würfeln, das kleinste gewinnt. Zufall, aber was lange nicht dran war, hat bessere Chancen:
-// Sie steigen mit jedem Tag seit dem letzten Kochen, bis nach zwei Monaten. Nie Gekochtes hat die besten
-const LANGE = 60, WENIG = .06;
-function lose() {
-  const wie = gekocht(), heute = new Date(tagName(new Date()));
-  return r => {
-    const zuletzt = wie.get(r.k.datei)?.zuletzt, tage = zuletzt ? Math.round((heute - new Date(zuletzt)) / 864e5) : LANGE;
-    return -Math.log(1 - Math.random()) / Math.max(WENIG, Math.min(1, tage / LANGE));
-  };
-}
 const kPasst = () => R.filter(r => gangPasst(r, K.gang) && wahlPasst(r, K));
 const kNeu = () => { merkeKochen(); zeichneFragen(); };
 // Der Vorrat bleibt beim Zurücksetzen stehen, er ist kein Filter
@@ -721,9 +710,8 @@ function vergleiche(r) {
 }
 function losGehts() {
   if (K.drei) { kombi = TEILE.map(t => zieheTeil(t)); zeichneKombi(); return rolleKombi(); }
-  const los = lose();
-  reihe = kPasst().map(r => ({ ...vergleiche(r), zufall: los(r) }));
-  // mit Vorrat: am wenigsten fehlt zuerst, sonst entscheidet das Los
+  reihe = kPasst().map(r => ({ ...vergleiche(r), zufall: Math.random() }));
+  // mit Vorrat: am wenigsten fehlt zuerst, sonst gemischt
   reihe.sort((a, b) => (K.vorrat.length ? nachVorrat(a, b) : 0) || a.zufall - b.zufall);
   stelle = 0; zeichneVorschlag(); rolleVorschlag();
 }
@@ -782,7 +770,7 @@ function zeichneVorschlag() {
   const { r, da, fehlt } = v, mit = K.vorrat.length > 0;
   const punkt = (ja, t, u) => el('div', { class: 'hab' + (ja ? ' ja' : '') }, ikon(ja ? 'ok' : 'plus'), el('div', {}, t, el('span', { text: u })));
   $('vorschlag').replaceChildren(
-    el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück zu den Fragen', klick: zuFragen }, ikon('zurueck')), el('b', { text: `Vorschlag ${stelle + 1} von ${reihe.length}`, role: 'status' }), birne('vorschlag')),
+    el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück zu den Fragen', klick: zuFragen }, ikon('zurueck')), el('b', { text: `Vorschlag ${stelle + 1} von ${reihe.length}`, role: 'status' }), el('span', { style: 'width:44px' })),
     el('div', { class: 'vor' }, vorKopf(r),
       mit && da.length ? punkt(true, da.join(', '), 'hast du da') : null,
       mit && fehlt.length ? punkt(false, fehlt.join(', '), 'fehlt noch') : null,
@@ -831,9 +819,9 @@ let kombi = [];
 const teilGang = r => gangPasst(r, K.gang) || (K.gang.has('Hauptgang') && (r.k.datei in eigeneTeile || !r.gang.some(g => GAENGE.includes(g))));
 const teilPasst = t => R.filter(r => teilVon(r) === t && teilGang(r) && wahlPasst(r, K, t));
 const teilDa = t => R.some(r => teilVon(r) === t);
-// Ausgelost, mit Vorrat zuerst das, wofür am wenigsten fehlt; "nicht" möglichst vermeiden
+// Zufällig, mit Vorrat zuerst das, wofür am wenigsten fehlt; "nicht" möglichst vermeiden
 function zieheTeil(t, nicht = null) {
-  const los = lose(), l = teilPasst(t), andere = l.filter(r => r !== nicht), wahl = (andere.length ? andere : l).map(r => ({ r, f: K.vorrat.length && !nicht ? vergleiche(r).fehlt.length : 0, z: los(r) }));
+  const l = teilPasst(t), andere = l.filter(r => r !== nicht), wahl = (andere.length ? andere : l).map(r => ({ r, f: K.vorrat.length && !nicht ? vergleiche(r).fehlt.length : 0, z: Math.random() }));
   return wahl.sort((a, b) => a.f - b.f || a.z - b.z)[0]?.r ?? null;
 }
 // Fehlt ein Baustein, führt der Knopf trotzdem weiter: dort lässt sich ein Rezept zuordnen
@@ -849,8 +837,7 @@ function fehltKachel(i) {
 const kombiKachel = (r, i, tausch) => !r ? fehltKachel(i) : el('div', { class: 'teil' },
   el('button', { class: 'auf', klick: e => zeige(r, e.currentTarget.closest('.teil')) }, bildVon(r), el('div', {}, el('small', { text: TEILE[i] }), el('b', { text: r.name }), el('span', { class: 'zt' }, ernIkon(r.ern), proteinIkon(r), ohneAngaben(r) || zeitPaar(r)))),
   tausch ? el('button', { class: 'tausch', 'aria-label': `${TEILE[i]} tauschen`, klick: () => tausche(i) }, ikon('tausch'), el('span', { text: 'Tauschen' })) : null);
-const birne = seite => el('button', { class: 'rund birne', 'data-birne': seite, 'aria-label': 'Diese Seite erklären' }, ikon('birne'));
-const kombiKopf = (titel, nach) => el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück', klick: nach }, ikon('zurueck')), el('b', { text: titel, role: 'status' }), birne('vorschlag'));
+const kombiKopf = (titel, nach) => el('div', { class: 'kopf' }, el('button', { class: 'rund', 'aria-label': 'Zurück', klick: nach }, ikon('zurueck')), el('b', { text: titel, role: 'status' }), el('span', { style: 'width:44px' }));
 // Alle drei zusammen, von jedem eine Portion: ein gemeinsames Bild und die Summe der Nährwerte
 function zusammen() {
   const teile = kombi.map(r => ({ r, w: proPortion(r.k.daten) })), da = teile.filter(t => t.w).map(t => t.w), ohne = teile.filter(t => !t.w).map(t => t.r.name);
@@ -910,15 +897,15 @@ addEventListener('pointerdown', () => document.documentElement.classList.remove(
 // filter: „Rezepte“ zeigt Filter, Favoriten und Suche. Ist etwas gefiltert, bleibt sie stehen und ihre Pille geht am Filterknopf zur Seite über und schließt die Tags ein
 // kalender: der Kalender zeigt die Auswertung
 // wagen: der Einkaufswagen zeigt Leeren und An Pon senden
-// einst: die Einstellungen zeigen die Hilfe
+// einst: die Einstellungen zeigen „Ordner neu einlesen“
 // kopf: Höhe des obersten Kreises über dem Knopf, tempo ist die Geschwindigkeit
 // ROHR: Länge dieses Ausläufers ab Mitte Filterknopf, WEG: Abstand des Knopfs „Zurücksetzen“ davon
-const RAUPEN = { filter: { huelle: $('rFilter'), perlen: ['mFilter', 'mFav'], kopf: 0, tempo: 0 }, kalender: { huelle: $('rKalender'), perlen: ['mAus'], kopf: 0, tempo: 0 }, wagen: { huelle: $('rWagen'), perlen: ['mLeer', 'mPon'], kopf: 0, tempo: 0 }, einst: { huelle: $('rEinst'), perlen: ['mHilfe'], kopf: 0, tempo: 0 } };
+const RAUPEN = { filter: { huelle: $('rFilter'), perlen: ['mFilter', 'mFav'], kopf: 0, tempo: 0 }, kalender: { huelle: $('rKalender'), perlen: ['mAus'], kopf: 0, tempo: 0 }, wagen: { huelle: $('rWagen'), perlen: ['mLeer', 'mPon'], kopf: 0, tempo: 0 }, einst: { huelle: $('rEinst'), perlen: ['mOrdner'], kopf: 0, tempo: 0 } };
 const ROHR = { lang: 0, tempo: 0 }, WEG = { lang: 0, tempo: 0 }, LAUF = { an: false, zeit: 0 };
 let menue = null; // welche Raupe gerade zur Auswahl offen ist
 let ort = ''; // wo man bei „Rezepte“ zuletzt war: 'favoriten', 'filter' (das Fenster) oder '' für die Liste. Bleibt beim Wechsel in andere Bereiche
-const NEBEN = { kalender: 'auswertung', einst: 'hilfe' }; // zweite Ansicht eines Bereichs, erreichbar über seine Raupe
-const zuletzt = { kalender: 'kalender', einst: 'einst' }; // welche der beiden zuletzt offen war. Bleibt wie ort beim Wechsel in andere Bereiche
+const NEBEN = { kalender: 'auswertung' }; // zweite Ansicht eines Bereichs, erreichbar über seine Raupe
+const zuletzt = { kalender: 'kalender' }; // welche der beiden zuletzt offen war. Bleibt wie ort beim Wechsel in andere Bereiche
 const KEHLE = 14;
 const hoch = () => 2 * ($('unten').clientHeight - 2); // Höhe des zweiten Kreises über dem Knopf, wenn offen
 // Fenster, die über der Leiste enden: die Leiste bleibt sichtbar und bedienbar. fenster() ist das vorderste
@@ -1035,9 +1022,7 @@ function stupse() {
   // Kleines Herz oder Filterzeichen am Knopf „Rezepte“. In der gefilterten Liste steht die Raupe offen, dort braucht es keins
   const zeichen = ort || (filterZahl() && !inRezepten() ? 'filter' : '');
   $('rFilter').dataset.ort = zeichen; $('rezepteKnopf').setAttribute('aria-label', { favoriten: 'Rezepte, Favoriten', filter: 'Rezepte, Filter' }[zeichen] || 'Rezepte');
-  for (const [b, huelle, knopf, name, zusatz] of [['kalender', 'rKalender', 'kalenderKnopf', 'Kalender', 'Auswertung'], ['einst', 'rEinst', 'einstKnopf', 'Einstellungen', 'Hilfe']]) {
-    const da = zuletzt[b] !== b; $(huelle).dataset.ort = da ? NEBEN[b] : ''; $(knopf).setAttribute('aria-label', da ? `${name}, ${zusatz}` : name);
-  }
+  const aus = zuletzt.kalender === 'auswertung'; $('rKalender').dataset.ort = aus ? 'auswertung' : ''; $('kalenderKnopf').setAttribute('aria-label', aus ? 'Kalender, Auswertung' : 'Kalender');
   $('suchleiste').inert = !raupeAuf('filter') && !document.body.classList.contains('suchend');
   if (!LAUF.an) { LAUF.an = true; LAUF.zeit = performance.now(); requestAnimationFrame(bewegeRaupen); }
 }
@@ -1072,7 +1057,7 @@ function tippRezepte() {
   if (da) return oeffneRaupe('filter');
   const war = ort; geheZu(war === 'favoriten' ? war : 'rezepte'); if (war === 'filter') oeffneFilter(true);
 }
-// Genauso Kalender und Einstellungen: Der Knopf führt zur zuletzt offenen Ansicht zurück. Ist man schon da, öffnet er die Raupe. Nochmal antippen führt zur ersten Ansicht
+// Genauso der Kalender: Der Knopf führt zur zuletzt offenen Ansicht zurück. Ist man schon da, öffnet er die Raupe. Nochmal antippen führt zur ersten Ansicht
 function tippBereich(welche) {
   if (menue === welche) return Z.tab === welche && $('anzeige').hidden ? menueOffen(null) : geheZu(welche);
   Z.tab === zuletzt[welche] && $('anzeige').hidden && !fenster() && !suchtGerade() ? oeffneRaupe(welche) : geheZu(zuletzt[welche]);
@@ -1293,8 +1278,8 @@ function geheZu(neu) {
   for (const b in NEBEN) if (neu === b || neu === NEBEN[b]) zuletzt[b] = neu;
   // Offene Fenster zuerst schließen
   for (let d; (d = fenster());) d.close();
-  // Nochmal auf den Einkaufswagen (für die anderen siehe tippRezepte und tippBereich): die Raupe zeigen oder wieder einklappen
-  if (neu === 'wagen' && (menue === neu || Z.tab === neu && $('anzeige').hidden)) return menueOffen(menue ? null : neu);
+  // Nochmal auf den Einkaufswagen oder die Einstellungen (für „Rezepte“ und den Kalender siehe tippRezepte und tippBereich): die Raupe zeigen oder wieder einklappen
+  if (['wagen', 'einst'].includes(neu) && (menue === neu || Z.tab === neu && $('anzeige').hidden)) return menueOffen(menue ? null : neu);
   menueOffen(null); sucheZu(); $('dbToast').hidden = true;
   if (!$('anzeige').hidden) {
     schliesse?.();
@@ -1304,11 +1289,10 @@ function geheZu(neu) {
   // Bleibt der Bereich derselbe, rührt sich im Hintergrund nichts
   if (Z.tab === neu) { if (neu === 'kochen' && !$('vorschlag').hidden) { zuFragen(); zeichne(); scrollTo(0, 0); } return; }
   STAND[Z.tab] = scrollY; Z.tab = neu; geleert = {};
-  for (const id of ['dEinkauf', 'dEinlesen', 'dHilfe']) if ($(id).open) $(id).close();
+  for (const id of ['dEinkauf', 'dEinlesen']) if ($(id).open) $(id).close();
   zeichne();
   if (neu === 'wagen') zeigeEinkauf(wagen(), true);
   if (neu === 'einst') { melde(''); zaehle(0, 0); $('dEinlesen').show(); }
-  if (neu === 'hilfe') $('dHilfe').show();
   scrollTo(0, STAND[neu] || 0);
 }
 for (const b of $$('[data-tab]:not(#rezepteKnopf,#kalenderKnopf,#wagenKnopf,#einstKnopf)')) b.addEventListener('click', () => geheZu(b.dataset.tab));
@@ -1538,6 +1522,8 @@ async function einlesen(dateien, ordner) {
   const t = (gut ? 'Fertig.' : 'Nichts eingelesen.') + (fort.length ? ` ${anzahl(fort.length)} entfernt.` : '');
   schlecht.length ? melde(`${t} Nicht lesbar: ${schlecht.join(', ')}`, true) : melde(t);
 }
+// „Ordner neu einlesen“ aus der Raupe öffnet direkt die Ordnerauswahl. Der Fortschritt steht dann in den Einstellungen
+$('mOrdner').addEventListener('click', () => { menueOffen(null); $('ordner').click(); });
 for (const id of ['ordner', 'dateien']) $(id).addEventListener('change', async e => {
   const f = [...e.target.files]; if (f.length && Z.tab !== 'einst') geheZu('einst');
   liest = true;
@@ -1779,6 +1765,8 @@ function hauswischen(zug, bild, da, tu) {
     if (los && fertig && zug.isConnected) tu();
   };
   zug.addEventListener('pointerup', ende); zug.addEventListener('pointercancel', ende);
+  // Verschwindet die Zeile mitten im Wischen, kommt kein Loslassen mehr an. Vom Knopf darin kommt das Ereignis auch, wenn die Zeile den Finger übernimmt
+  zug.addEventListener('lostpointercapture', e => { if (e.target === zug) ende(e); });
   // der Finger hat gewischt, nicht getippt
   zug.addEventListener('click', e => { if (performance.now() < klickWeg) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
@@ -1894,7 +1882,7 @@ function merkeHaus(z) {
 }
 function korbZeile(z) {
   const unter = el('small'), felder = el('div', { class: 'felder', hidden: !z.offen });
-  const male = () => { const kauf = mengeText(z.wert, z.art); unter.textContent = [kauf, z.text && z.text !== kauf && `${korbFuer.length > 1 ? 'in den Rezepten' : 'im Rezept'} ${z.text}`, z.eig].filter(Boolean).join(' · ') || 'ohne Menge'; };
+  const male = () => { const kauf = mengeText(z.wert, z.art); unter.textContent = [kauf, z.text && z.text !== kauf && `${korbFuer.length > 1 ? 'in den Rezepten' : 'im Rezept'} ${z.text}`, z.eig, erinnere('ponname', {})[z.id] && `in Pon: ${ponName(z)}`].filter(Boolean).join(' · ') || 'ohne Menge'; };
   const merkeArt = () => merke('packung', { ...erinnere('packung', {}), [z.id]: z.art });
   const feld = (name, wert, platz, tu, mehr = {}) => {
     const i = el('input', { type: 'text', value: wert, placeholder: platz, autocomplete: 'off', enterkeyhint: 'done', maxlength: 60, ...mehr });
@@ -1916,6 +1904,9 @@ function korbZeile(z) {
   const was = el('button', { class: 'was', 'aria-expanded': String(z.offen), klick: () => { z.offen = !z.offen; felder.hidden = !z.offen; was.setAttribute('aria-expanded', String(z.offen)); } }, el('span', {}, el('b', { text: z.name }), unter), ikon('vor'));
   const wohin = el('div', { class: 'seg', role: 'group', 'aria-label': 'Einordnen' });
   segment(wohin, [['Fehlt noch', 'kauf'], ['Hab ich', 'da'], ['Meist im Haus', 'haus']], z.teil, t => ordneEin(z, t, true));
+  const ponFeld = feld('Name in Pon', ponName(z), ponVorschlag(z.name), v => merkePonName(z, v));
+  // leer gemacht: wieder der Vorschlag der App
+  $$('input', ponFeld)[0].addEventListener('blur', e => { e.target.value = ponName(z); });
   felder.append(wohin,
     feld('Größe', zahlText(z.wert), 'z. B. 200', v => {
       const n = parseFloat(v.replace(',', '.')); z.wert = n > 0 ? n : null;
@@ -1924,6 +1915,7 @@ function korbZeile(z) {
     }, { inputmode: 'decimal', maxlength: 7 }),
     el('label', {}, 'Packungsart', art),
     feld('Eigenschaften', z.eig, 'z. B. in Scheiben, light', v => { z.eig = v; merkeKorb(z, { eig: v }); }),
+    ponFeld,
     el('p', { text: `Größe und Eigenschaften gelten nur für ${imWagen ? 'diesen Einkauf' : korbFuer.length > 1 ? 'diese Rezepte' : 'dieses Rezept'}, der Rest für alle.` }));
   male();
   const imHaus = z.teil === 'haus';
@@ -2022,9 +2014,24 @@ async function legeWeg(r) {
   if (da()) d.close();
   lauf.cancel();
 }
+// Pon führt viele Zutaten in der Mehrzahl. Gilt für das letzte Wort, auch zusammengesetzt (Rote Zwiebel, Kirschtomate)
+const MEHRZAHL = [[/^ei$/i, 'Eier'], [/apfel$/, 'äpfel'], [/^Apfel$/, 'Äpfel'], [/(avocado|kiwi|mango|tortilla)$/i, '$1s'],
+  [/(zwiebel|kartoffel|nudel|dattel|feige|schalotte|tomate|karotte|möhre|banane|zitrone|limette|orange|mandarine|birne|traube|gurke|aubergine|olive|erbse|bohne|linse|mandel|beere|kirsche|pflaume|zwetschge|aprikose|chilischote|zuckerschote|garnele)$/i, '$1n']];
+const ponVorschlag = name => name.replace(/\S+$/, w => { const m = MEHRZAHL.find(([r]) => r.test(w)); return m ? w.replace(...m) : w; });
+// Von Hand eingetragene Namen (z. B. Quark als Magerquark) gelten für alle Rezepte
+const ponName = z => erinnere('ponname', {})[z.id] || ponVorschlag(z.name);
+function merkePonName(z, name) {
+  const e = { ...erinnere('ponname', {}) };
+  if (name && name !== ponVorschlag(z.name)) e[z.id] = name; else delete e[z.id];
+  merke('ponname', e);
+}
+// Ohne Eigenschaften setzt Pon die zuletzt benutzten ein, auch bei einem Leerzeichen. Ein unsichtbares Zeichen ohne Breite, das nicht als Leerraum gilt, hält das Feld leer.
+// Auch ein „-“, das jemand als Platzhalter eingetippt hat, zählt als leer
+const PON_LEER = '\u2060';
+const ponEigenschaften = eig => /^[\s\-–—]*$/.test(eig || '') ? PON_LEER : eig;
 function sendeAnPon(liste) {
-  // leere Angaben weglassen, dann nimmt Pon die zuletzt benutzten
-  const zeilen = liste.filter(z => z.an).map(z => JSON.stringify({ produkt: z.name, ...(z.wert ? { groesse: z.wert, art: z.art || 'Stück' } : {}), ...(z.eig ? { eigenschaften: z.eig } : {}) }));
+  // ohne Größe bleiben Packungsgröße und Packungsart weg, dann nimmt Pon die zuletzt benutzten
+  const zeilen = liste.filter(z => z.an).map(z => JSON.stringify({ produkt: ponName(z), ...(z.wert ? { groesse: z.wert, art: z.art || 'Stück' } : {}), eigenschaften: ponEigenschaften(z.eig) }));
   if (!$('dEinkauf').classList.contains('seite')) $('dEinkauf').close();
   location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(KURZBEFEHL)}&input=text&text=${encodeURIComponent(zeilen.join('\n'))}`;
 }
@@ -2600,22 +2607,17 @@ for (const art of ['touchend', 'touchcancel']) document.addEventListener(art, as
   setTimeout(() => { ziehe = null; zugWeg(); }, 700);
 }, { passive: true });
 
-/* ---------- Rundgang und Hilfe ---------- */
-const RUNDGANG = hilfe({ el, ikon, FARBEN, bildVon, geheZu, menueOffen, merke, erinnere, balken: () => Z.balken, zeige: r => zeige(r), schliesseRezept: () => { schliesse?.(); if (!$('anzeige').hidden) zurueck(false); },
-  // am liebsten das erste, das gerade in der Liste steht
-  rezept: () => auswahl()[0] || R[0] });
-
 /* ---------- Start ---------- */
 const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const alsApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 for (const h of $$('[data-installieren]')) h.hidden = !iPhone || alsApp;
 
-lade().then(ergaenze).then(starteDropbox).then(() => { if (!iPhone || alsApp) RUNDGANG.erstesMal(); }).catch(e => { console.error(e); zeichne(); melde('Der Speicher auf diesem Gerät ist nicht verfügbar.', true); });
+lade().then(ergaenze).then(starteDropbox).catch(e => { console.error(e); zeichne(); melde('Der Speicher auf diesem Gerät ist nicht verfügbar.', true); });
 
 if ('serviceWorker' in navigator && isSecureContext) {
   const hatteAlte = !!navigator.serviceWorker.controller;
   // Die neue Version meldet sich über die ganze Seite. Nicht beim Kochen, Suchen, Filtern oder Einlesen: dann wartet sie, bis das vorbei ist
-  const stoert = () => liest || DB.laeuft() || RUNDGANG.laeuft() || UHREN.timer() || !$('anzeige').hidden || suchtGerade() || !!menue || !!TAGE.rezept || !!$$('dialog[open]:not(.seite)').length;
+  const stoert = () => liest || DB.laeuft() || UHREN.timer() || !$('anzeige').hidden || suchtGerade() || !!menue || !!TAGE.rezept || !!$$('dialog[open]:not(.seite)').length;
   let uhr = 0;
   const zeigeNeu = async () => {
     if (document.hidden || stoert() || !$('neu').hidden) return;
