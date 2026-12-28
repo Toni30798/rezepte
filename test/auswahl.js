@@ -7,7 +7,7 @@ import { packe, ladeLink } from './teilen.js';
 const MONATE = 3; // so lange bleibt etwas im Papierkorb
 const abgelaufen = z => { const d = new Date(z); d.setMonth(d.getMonth() + MONATE); return d <= new Date(); };
 
-export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, bild, modell, lies, merke, erinnere, anzahl, kachelListe, oeffneFenster, offenesRezept, schliesseRezept, wartePdf, lade, sage, zuEinstellungen, stupse, inOrdner }) {
+export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, bild, modell, lies, merke, erinnere, anzahl, kachelListe, oeffneFenster, offenesRezept, schliesseRezept, wartePdf, lade, sage, zuEinstellungen, stupse, inOrdner, glatt, neu: zeichneListe }) {
   /* ---------- Papierkorb: Speicher ---------- */
   const db = new Promise((ok, nein) => {
     const r = indexedDB.open(NAME + '-papierkorb', 1);
@@ -107,7 +107,11 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
   let an = false; const gewaehlt = new Set(), REZEPTE = { liste: kachelListe, rezepte, sichtbar, kopf: $('hRezepte'), alle: $('wahlAlle'), zu: $('wahlZu'), an: $('wahlAn'), titel: 'Rezepte' };
   let W = REZEPTE;
   const gewaehlte = () => W.rezepte().filter(r => gewaehlt.has(r.k.datei));
-  function setze(neu) { if (an === neu) return; an = neu; gewaehlt.clear(); zeichne(); if (!neu && W !== REZEPTE) { W = REZEPTE; zeichne(); } stupse(); }
+  // Beim Füllen eines Ordners steht unten links ein Suchfeld: Es filtert die Liste nach Namen, die Auswahl bleibt
+  let text = '';
+  const sucht = r => !text || text.split(/\s+/).every(w => glatt(r.name).includes(w));
+  $('wahlSuche').addEventListener('input', () => { text = glatt($('wahlSuche').value.trim()); zeichneListe(); });
+  function setze(neu) { if (an === neu) return; an = neu; text = $('wahlSuche').value = ''; $('wahlSuche').nextElementSibling.hidden = true; gewaehlt.clear(); zeichne(); if (!neu && W !== REZEPTE) { W = REZEPTE; zeichne(); } stupse(); }
   function starte(auftrag) { setze(false); W = { ...REZEPTE, ...auftrag }; an = true; for (const d of W.vorher || []) gewaehlt.add(d); zeichne(); stupse(); }
   // Nach jedem Zeichnen der Liste: Haken setzen, Kopf und Leiste anpassen
   function zeichne() {
@@ -119,8 +123,8 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
     W.kopf.textContent = !an || W.vorher ? W.titel : n ? `${n} gewählt` : 'Auswählen';
     W.alle.textContent = l.length && l.every(r => gewaehlt.has(r.k.datei)) ? 'Keine' : 'Alle'; W.alle.disabled = !l.length;
     // Mit Auftrag steht unten statt „Ordner“ und „Löschen“ der eine große Knopf
-    const auf = an && W.knopf; $('wahlFertig').hidden = !auf; $('wahlTeilen').hidden = !!auf && !!W.vorher; $('wahlOrdner').hidden = $('wahlWeg').hidden = !!auf;
-    if (auf) { const b = W.knopf(n, gewaehlt); $('wahlFertig').lastChild.textContent = b.text; $('wahlFertig').disabled = b.aus; }
+    const auf = an && W.knopf; $('wahlFertig').hidden = !auf; $('wahlTeilen').hidden = !!auf && !!W.vorher; $('wahlOrdner').hidden = $('wahlWeg').hidden = !!auf; $('wahlSuchfeld').hidden = !(auf && W.vorher); $('wahlLeiste').classList.toggle('fuellt', !$('wahlSuchfeld').hidden);
+    if (auf) { const b = W.knopf(n, gewaehlt); $('wahlFertig').lastChild.textContent = b.text; $('wahlFertig').disabled = b.aus; b.sagt ? $('wahlFertig').setAttribute('aria-label', b.sagt) : $('wahlFertig').removeAttribute('aria-label'); }
     $('wahlTeilen').disabled = $('wahlOrdner').disabled = $('wahlWeg').disabled = !n;
     for (const k of $$('.kachel', liste)) {
       const h = k.parentElement, ja = an && gewaehlt.has(k.rezept.k.datei); let z = $$('.w-h', h)[0];
@@ -259,5 +263,5 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
     $('linkDazu').disabled = false;
   });
 
-  return { zeichne, teile: r => oeffneTeilen([r]), loesche: r => loescheMitFrage([r]), uebernimm, starte, frage, an: () => an, aus: () => setze(false), weglegen, raeume: () => raeume().catch(e => console.error(e)), linkZu };
+  return { sucht, fuellt: () => an && !!W.vorher, zeichne, teile: r => oeffneTeilen([r]), loesche: r => loescheMitFrage([r]), uebernimm, starte, frage, an: () => an, aus: () => setze(false), weglegen, raeume: () => raeume().catch(e => console.error(e)), linkZu };
 }

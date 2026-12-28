@@ -1,4 +1,4 @@
-// Rezepte – Version 2.95
+// Rezepte – Version 2.96
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -239,7 +239,7 @@ const gangPasst = (r, wahl) => !wahl.size || r.gang.some(g => wahl.has(g));
 // Gewählte Zeitspanne als Text, leer ohne Grenze
 const zeitSpanne = ({ von, zeit }) => von && zeit ? `${von} bis ${zeit} min` : von ? `ab ${von} min` : zeit ? `bis ${zeit} min` : '';
 // Ohne den Gang: der ist in der Leiste oben immer zu sehen
-const filterZahl = () => F.ern.size + F.protein.size + (zeitSpanne(F) ? 1 : 0) + F.zub.size + mitGilt().length + F.ohne.length;
+const filterZahl = () => Z.gang.size + F.ern.size + F.protein.size + (zeitSpanne(F) ? 1 : 0) + F.zub.size + mitGilt().length + F.ohne.length;
 // In "Mit" stehen Zutaten und freie Suchwörter. Ein Wort, das keine bekannte Zutat ist (Quiche, Suppe), sucht auch im Namen
 const zutatSchluessel = z => worte(z).map(stamm).join(' ');
 let zutatenVon = null, zutatenSatz = null;
@@ -259,6 +259,8 @@ function nachKochen(l, oft) {
 const sortiert = l => Z.sort === 'vorrat' ? l.map(vergleiche).sort((a, b) => nachVorrat(a, b) || SORT.name(a.r, b.r)).map(v => v.r) : ['oft', 'selten'].includes(Z.sort) ? nachKochen(l, Z.sort === 'oft') : l.sort(SORT[Z.sort]);
 const SORTNAME = { name: 'A bis Z', zurueck: 'Z bis A', zeit: 'Schnellste zuerst', oft: 'Am häufigsten gekocht', selten: 'Am seltensten gekocht', vorrat: 'Vorhandenes zuerst' };
 const auswahl = () => sortiert(R.filter(r => filterPasst(r) && gangPasst(r, Z.gang)));
+// Beim Füllen eines Ordners stehen alle Rezepte zur Wahl, auch wenn noch Filter gesetzt sind
+const inListe = () => WAHL.fuellt() ? sortiert(R.filter(r => WAHL.sucht(r))) : auswahl();
 const anzahl = (n, e = 'Rezept', m = 'Rezepte') => `${n} ${n === 1 ? e : m}`;
 
 /* ---------- Kochkalender ---------- */
@@ -334,7 +336,7 @@ const AUSWERTUNG = auswertung({ rezepte: () => R, kalender, tagName, merke, erin
 
 /* ---------- Auswählen, Teilen, Löschen, Papierkorb (auswahl.js) ---------- */
 const sageKurz = t => { $$('span', $('dbToast'))[0].textContent = t; $('dbToast').classList.add('tief'); $('dbToast').hidden = false; clearTimeout(sageKurz.uhr); sageKurz.uhr = setTimeout(() => { $('dbToast').hidden = true; $('dbToast').classList.remove('tief'); }, 4500); };
-const WAHL = waehlen({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte: () => R, sichtbar: () => Z.tab === 'rezepte' ? auswahl().filter(r => WAHL.sucht(r)) : [], glatt, neu: () => zeichne(), bild: r => bildVon(r), modell, lies: lesePdf, merke, erinnere, anzahl: (...x) => anzahl(...x), kachelListe: $('l-rezepte'),
+const WAHL = waehlen({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte: () => R, sichtbar: () => Z.tab === 'rezepte' ? inListe() : [], glatt, neu: () => zeichne(), bild: r => bildVon(r), modell, lies: lesePdf, merke, erinnere, anzahl: (...x) => anzahl(...x), kachelListe: $('l-rezepte'),
   oeffneFenster: d => { menueOffen(null); $('dbToast').hidden = true; oeffneFenster(d); }, offenesRezept: () => $('anzeige').hidden ? null : offen, schliesseRezept: () => { if (!$('anzeige').hidden) { zurueck(false); schliesse?.(); } }, wartePdf: () => schreibt, lade: () => lade(), sage: sageKurz, zuEinstellungen: () => geheZu('einst'), stupse: () => stupse(), inOrdner: (...x) => ORDNER.inOrdner(...x) });
 
 /* ---------- Ordner und Mitlesen (ordner.js) ---------- */
@@ -456,7 +458,7 @@ function keineFavoriten() {
 }
 function leer() {
   if (!R.length) return el('div', { class: 'leer' }, el('b', { text: 'Noch keine Rezepte' }), 'Verbinde deine Dropbox oder lies Rezeptkarten ein, dann erscheinen sie hier.', el('button', { class: 'gross', text: 'Zu den Einstellungen', klick: () => geheZu('einst') }));
-  if (filterZahl()) return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), 'Mit diesen Filtern passt kein Rezept.', el('button', { class: 'gross hell', text: 'Filter zurücksetzen', klick: () => filterZuruecksetzen(true) }));
+  if (filterZahl()) return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), 'Mit diesen Filtern passt kein Rezept.', el('button', { class: 'gross hell', text: 'Filter zurücksetzen', klick: () => filterZuruecksetzen() }));
   return el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), Z.gang.size ? `Für „${[...Z.gang].join(' oder ')}“ gibt es noch kein Rezept.` : 'Versuche einen anderen Namen oder eine Zutat.');
 }
 
@@ -466,6 +468,7 @@ function zeigeKacheln(id, l, sonst = leer) { auge.disconnect(); $(id).className 
 function filterMarken() {
   const marke = (t, weg) => el('button', { class: 'marke', 'aria-label': `${t} entfernen`, klick: () => entferneFilter(weg) }, el('span', { text: t }));
   return [
+    ...[...Z.gang].map(g => marke(g, () => Z.gang.delete(g))),
     ...[...F.ern].map(e => marke(kurz(e), () => F.ern.delete(e))),
     ...PROTEIN.filter(p => F.protein.has(p.wert)).map(p => marke(p.wert, () => F.protein.delete(p.wert))),
     ...(zeitSpanne(F) ? [marke(zeitSpanne(F), () => { F.von = F.zeit = null; })] : []),
@@ -491,7 +494,7 @@ function zeichne() {
   for (const b of $$('[data-sort]')) { b.replaceChildren(SORTNAME[Z.sort], ikon('ab')); b.setAttribute('aria-label', `Sortierung: ${SORTNAME[Z.sort]}`); }
   for (const b of $$('[data-ansicht]')) { b.replaceChildren(ikon(Z.balken ? 'kacheln' : 'balken')); b.setAttribute('aria-label', Z.balken ? 'Als Kacheln zeigen' : 'Als Balken zeigen'); }
   if (Z.tab === 'rezepte') {
-    const l = auswahl().filter(r => WAHL.sucht(r));
+    const l = inListe();
     $('z-rezepte').textContent = anzahl(l.length); zeigeKacheln('l-rezepte', l); WAHL.zeichne();
   } else if (Z.tab === 'favoriten') {
     const l = sortiert(R.filter(istFavorit));
@@ -499,7 +502,7 @@ function zeichne() {
     for (const b of $$('#s-favoriten [data-sort],#s-favoriten [data-ansicht]')) b.hidden = !l.length;
   } else if (Z.tab === 'ordner') ORDNER.zeichne(); else if (Z.tab === 'kochen') { zeichneFragen(); vorschlagHoehe(); } else if (Z.tab === 'kalender') zeichneKalender(); else if (Z.tab === 'auswertung') AUSWERTUNG.zeichne();
   if ($('dFilter').open) zeichneFilter();
-  messeKopf();
+  messeKopf(); if (Z.tab !== 'kochen') haltStill(['kalender', 'auswertung'].includes(Z.tab) && innerHeight >= 500);
 }
 // Wie hoch der feste Kopf reicht, bestimmt, wo die Rezepte darunter verschwinden
 function messeKopf() {
@@ -518,7 +521,7 @@ function entferneFilter(weg) {
   clearTimeout(RUECK.uhr); RUECK.holt = false; weg(); zeichne();
   if (!filterZahl()) { RUECK.stand = stand; RUECK.phase = 'weg'; stupse(); }
 }
-const filterZuruecksetzen = auchGang => entferneFilter(auchGang ? allesWeg : filterWeg);
+const filterZuruecksetzen = () => entferneFilter(allesWeg);
 function filterHolen() {
   const { stand } = RUECK; if (!stand) return;
   clearTimeout(RUECK.uhr); RUECK.stand = null; RUECK.holt = true; Object.assign(F, stand.f); Z.gang = stand.gang; if (F.art === 'hab' && K.vorrat.length) Z.sort = 'vorrat'; zeichne();
@@ -543,16 +546,22 @@ function fragenHoehe() {
   const f = $('fragen'); if (!f.offsetHeight) return;
   const platz = $('kFrei').getBoundingClientRect().top - 12 - f.getBoundingClientRect().top - scrollY;
   f.style.height = '';
-  if (verteile(f, () => f.offsetHeight <= platz, innerWidth >= 700 ? 2.4 : 1.6)) f.style.height = platz + 'px';
+  const passt = verteile(f, () => f.offsetHeight <= platz, innerWidth >= 700 ? 2.4 : 1.6); if (passt) f.style.height = platz + 'px';
+  haltStill(passt || f.offsetHeight < platz + 6);
 }
 // Der Vorschlag reicht bis über die Knöpfe: Bild und Abstände nehmen sich den Platz, den der Text übrig lässt
 function vorschlagHoehe() {
   const v = $('vorschlag'); if (!v.offsetHeight) return;
   const platz = ($('kFrei').hidden ? $('unten') : $('kFrei')).getBoundingClientRect().top - 12 - v.getBoundingClientRect().top - scrollY;
   v.style.setProperty('--breit', v.offsetWidth + 'px');
-  verteile(v, () => v.offsetHeight <= platz, 1);
+  haltStill(verteile(v, () => v.offsetHeight <= platz, 1));
 }
-addEventListener('resize', () => { beendeRollen(); filterHoehe(); fragenHoehe(); vorschlagHoehe(); });
+// Kalender, Auswertung und „Was koche ich?“ passen auf eine Seite und rollen nicht. Reicht der Bildschirm nicht (iPhone quer), rollt sie wie gewohnt
+function haltStill(passt) {
+  const h = document.documentElement; if (passt && !h.classList.contains('still')) scrollTo(0, 0);
+  h.classList.toggle('still', passt);
+}
+addEventListener('resize', () => { beendeRollen(); filterHoehe(); fragenHoehe(); vorschlagHoehe(); if (['kalender', 'auswertung'].includes(Z.tab)) haltStill(innerHeight >= 500); });
 // "Mit" und "Ohne" dürfen sich im Filter nicht widersprechen: mit Basmatireis geht nicht zusammen mit ohne Reis.
 // Bei "Was koche ich?" gilt das nicht, dort darf man ausschließen, was man zu Hause hat
 const gesperrt = (W, art, z) => W === F && (art === 'mit' ? F.ohne.some(o => enthaelt(o, z)) : art === 'ohne' && mitGilt().some(m => enthaelt(z, m)));
@@ -597,7 +606,7 @@ function zeichneWahl(v, W, gang, mit, neu) {
 }
 // Was gerade gewählt ist, als Zeile unter der Überschrift
 function filterText() {
-  const l = [...Z.gang, ...filterMarken().map(m => m.textContent)];
+  const l = [...filterMarken().map(m => m.textContent)];
   return l.length ? l.join(' · ') : 'Alle Rezepte';
 }
 function zeichneFilter() {
@@ -607,7 +616,7 @@ function zeichneFilter() {
   for (const [id, was] of [['fMitPlus', 'Zutat hinzufügen'], ['fMitLeer', 'alle Zutaten löschen'], ['fMitVor', 'Zutat auswählen']]) $(id).setAttribute('aria-label', `${hab ? 'Hab ich' : 'Mit'}: ${was}`);
   const n = auswahl().length;
   $('fStand').firstChild.textContent = filterText();
-  $('fWeg').disabled = !Z.gang.size && !filterZahl() && !hab;
+  $('fWeg').disabled = !filterZahl() && !hab;
   $('fLos').textContent = n ? `${anzahl(n)} anzeigen` : 'Kein Rezept passt';
   filterHoehe(); stelleWalze();
 }
@@ -964,6 +973,10 @@ addEventListener('pointerdown', () => document.documentElement.classList.remove(
 // kopf: Höhe des obersten Kreises über dem Knopf, tempo ist die Geschwindigkeit
 // ROHR: Länge dieses Ausläufers ab Mitte Filterknopf, WEG: Abstand des Knopfs „Zurücksetzen“ davon
 const RAUPEN = { filter: { huelle: $('rFilter'), perlen: ['mFilter', 'mFav', 'mOrdn'], kopf: 0, tempo: 0 }, kalender: { huelle: $('rKalender'), perlen: ['mAus'], kopf: 0, tempo: 0 }, wagen: { huelle: $('rWagen'), perlen: ['mLeer', 'mPon'], kopf: 0, tempo: 0 }, einst: { huelle: $('rEinst'), perlen: ['mOrdner'], kopf: 0, tempo: 0 } };
+// SCHMAL: „Rezepte“ zieht sich beim Runterrollen zusammen (wert 0 bis 100): Favoriten und Ordner rutschen hinter die Lupe, der Filter mit seinen Tags bleibt
+const SCHMAL = { an: false, wert: 0, tempo: 0 };
+const schmal = () => SCHMAL.an && menue !== 'filter';
+const hoehen = n => { const s = RAUPEN[n].kopf / stufen(n), m = n === 'filter' ? Math.min(1, SCHMAL.wert / 100) : 0; return [0, s, 2 * s, 3 * s - m * s, 4 * s - 2 * m * s].slice(0, stufen(n) + 1); };
 const ROHR = { lang: 0, tempo: 0 }, WEG = { lang: 0, tempo: 0 }, LAUF = { an: false, zeit: 0 };
 let menue = null; // welche Raupe gerade zur Auswahl offen ist
 let ort = ''; // wo man bei „Rezepte“ zuletzt war: 'favoriten', 'ordner', 'filter' (das Fenster) oder '' für die Liste. Bleibt beim Wechsel in andere Bereiche
@@ -996,9 +1009,9 @@ function letztes(a, q, voll) {
 function stelleRaupen() {
   const H = $('unten').clientHeight || 68, klein = H / 2 - 6;
   for (const n in RAUPEN) {
-    const { huelle, perlen, kopf } = RAUPEN[n], zahl = stufen(n), auf = Math.min(1, kopf / hochVon(n)), r = klein + 4 * auf, x = 71, s = kopf / zahl, k = r + KEHLE;
+    const { huelle, perlen, kopf } = RAUPEN[n], zahl = stufen(n), auf = Math.min(1, kopf / hochVon(n)), r = klein + 4 * auf, x = 71, s = kopf / zahl, k = r + KEHLE, hh = hoehen(n);
     // Zwischen zwei Kreisen liegt links und rechts je ein Bogen, der beide berührt: so entsteht die Verengung
-    const h = Math.min(s / 2, k - 9), b = r / k * Math.sqrt(k * k - h * h), v = r / k * h, u = 299, m = u - s, o = u - zahl * s;
+    const bogen = i => { const h = Math.min((hh[i + 1] - hh[i]) / 2, k - 9); return [r / k * Math.sqrt(k * k - h * h), r / k * h]; }, u = 299, m = u - s, o = u - hh[zahl];
     const pille = () => {
       const B = (rad, dreh, px, py, ry = rad) => `A${rad.toFixed(2)} ${ry.toFixed(2)} 0 0 ${dreh} ${px.toFixed(2)} ${py.toFixed(2)}`;
       // Ausläufer am Filterknopf: weich angesetzt, halb so hoch wie der Kreis, rund am Ende
@@ -1009,19 +1022,22 @@ function stelleRaupen() {
       const arm = n === 'filter' && rx > .5 && kopf > hochVon(n) * .6
         ? B(r, 0, x + ab * t, m + (a + q) * t) + B(q, 1, x + ab, m + a) + `H${(x + ende - rx).toFixed(2)}` + spitze + `H${(x + ab).toFixed(2)}` + B(q, 1, x + ab * t, m - (a + q) * t) : '';
       let d = `M${x} ${u + r}`;
-      for (let i = 0; i < zahl; i++) { const y = u - i * s; d += B(r, 0, x + b, y - v) + B(KEHLE, 1, x + b, y - s + v) + (i ? '' : arm); }
+      for (let i = 0; i < zahl; i++) { const [b, v] = bogen(i); d += B(r, 0, x + b, u - hh[i] - v) + B(KEHLE, 1, x + b, u - hh[i + 1] + v) + (i ? '' : arm); }
       d += B(r, 0, x + r, o) + B(r, 0, x, o - r) + B(r, 0, x - r, o);
-      for (let i = zahl; i > 0; i--) { const y = u - i * s; d += B(r, 0, x - b, y + v) + B(KEHLE, 1, x - b, y + s - v); }
+      for (let i = zahl; i > 0; i--) { const [b, v] = bogen(i - 1); d += B(r, 0, x - b, u - hh[i] + v) + B(KEHLE, 1, x - b, u - hh[i - 1] - v); }
       return d + B(r, 0, x, u + r) + 'Z';
     };
     const [glas, rand] = $$('.haut>*', huelle), d = pille();
     rand.firstChild.setAttribute('d', d); glas.style.clipPath = $$('.menue', huelle)[0].style.clipPath = `path("${d}")`;
     // Die Symbole wandern mit ihren Kreisen nach oben und werden dabei von blass zu kräftig
-    perlen.forEach((id, i) => { $(id).style.transform = `translateY(${(-s * (i + 1)).toFixed(2)}px)`; $(id).style.opacity = (auf ** 1.5).toFixed(3); });
+    perlen.forEach((id, i) => {
+      const da = n === 'filter' && i ? Math.max(0, 1 - SCHMAL.wert / 55) : 1; // beim Zusammenziehen verblassen Favoriten und Ordner, bevor die Lupe sie erreicht
+      $(id).style.transform = `translateY(${(-hh[i + 1]).toFixed(2)}px)`; $(id).style.opacity = (auf ** 1.5 * da).toFixed(3); $(id).style.visibility = da ? '' : 'hidden';
+    });
   }
   // Die Lupe ist der oberste Kreis
   const { kopf } = RAUPEN.filter, l = $('suchleiste'), beimFilter = (-kopf / stufen('filter')).toFixed(2), y = `translateY(${beimFilter}px)`;
-  l.style.setProperty('--y', (H + 2 - kopf).toFixed(2) + 'px'); l.style.setProperty('--sicht', (Math.min(1, kopf / hochVon('filter')) ** 1.5).toFixed(3));
+  l.style.setProperty('--y', (H + 2 - hoehen('filter').at(-1)).toFixed(2) + 'px'); l.style.setProperty('--sicht', (Math.min(1, kopf / hochVon('filter')) ** 1.5).toFixed(3));
   // Im Ausläufer liegen die Tags oder der Pfeil zum Wiederherstellen. Beim Einfahren rutschen sie hinter den Filterknopf
   const pfeil = RUECK.holt || !filterZahl() && RUECK.stand && RUECK.phase !== 'weg', knapp = ROHR.lang > H / 2;
   for (const [id, da] of [['gewaehlt', !pfeil], ['gRueck', pfeil]]) {
@@ -1043,23 +1059,27 @@ function stelleSockel(H) {
   const z = x => x.toFixed(2), A = (rx, ry, dreh, x, y) => `A${z(rx)} ${z(ry)} 0 0 ${dreh} ${z(x)} ${z(y)}`, K = (rad, dreh, x, y) => A(rad, rad, dreh, x, y), W = x => 'H' + z(x), S = y => 'V' + z(y);
   // Ein Turm über der Mitte c. auf und ab zeichnen seine linke und rechte Seite (s = -1 oder 1) vom Kreis unten bis zum obersten.
   // Solange er wächst, ist er glatt. Erst wenn die Kreise fast frei stehen, zieht er sich dazwischen zusammen
-  const turm = (c, kopf, zahl) => {
-    const schritt = kopf / zahl, m = i => o + R - i * schritt, eng = Math.min(1, Math.max(0, (schritt - R - 16) / (H - 2 - R - 16)));
-    const h = schritt / 2, b = R * (1 - TAILLE * eng), f = eng > .02 ? (b * b + h * h - R * R) / (2 * (R - b)) : 0, t = R / (R + f), bx = (b + f) * t, by = h * t;
+  const turm = (c, n) => {
+    const hh = hoehen(n), zahl = hh.length - 1, kopf = hh[zahl], m = i => o + R - hh[i];
+    // Taille zwischen Kreis i und i + 1: f ist der Halbmesser ihrer Kehle, 0 heißt glatt
+    const taille = i => {
+      const schritt = hh[i + 1] - hh[i], eng = Math.min(1, Math.max(0, (schritt - R - 16) / (H - 2 - R - 16))), h = schritt / 2, b = R * (1 - TAILLE * eng);
+      const f = eng > .02 ? (b * b + h * h - R * R) / (2 * (R - b)) : 0, t = R / (R + f); return { eng, f, bx: (b + f) * t, by: h * t };
+    };
+    const { f, eng } = taille(0);
     // Übergang zur Leiste: Kehle mit Halbmesser k, die den untersten Kreis und die Oberkante der Leiste berührt
     const kehle = k => { const glatt = !f, my = glatt ? m(zahl) : m(1), dy = glatt ? Math.min(0, kopf - R - k) : o - k - my, dx = Math.sqrt(Math.max(0, (R + k) ** 2 - dy * dy)), q = R / (R + k); return { k, dx, tx: dx * q, ty: my + dy * q, gerade: glatt && kopf > R + k }; };
     const glied = (s, i, hoch) => { // vom Kreis i zum Kreis i + 1 oder zurück
-      if (!f) return hoch ? S(m(i + 1)) : S(m(i));
-      const von = hoch ? m(i) - by : m(i + 1) + by, nach = hoch ? m(i + 1) + by : m(i) - by;
-      return K(R, 1, c + s * bx, von) + K(f, 0, c + s * bx, nach);
+      const T = taille(i), von = hoch ? m(i) : m(i + 1), nach = hoch ? m(i + 1) : m(i), v = hoch ? -T.by : T.by;
+      return T.f ? K(R, 1, c + s * T.bx, von + v) + K(T.f, 0, c + s * T.bx, nach - v) : K(R, 1, c + s * R, von) + S(nach);
     };
-    const reihe = (s, von, hoch) => { const n = [...Array(zahl - von).keys()].map(i => i + von); return (hoch ? n : n.reverse()).map(i => glied(s, i, hoch)).join(''); };
+    const reihe = (s, von, hoch) => { const l = [...Array(zahl - von).keys()].map(i => i + von); return (hoch ? l : l.reverse()).map(i => glied(s, i, hoch)).join(''); };
     return { m, f, eng, kehle, reihe };
   };
   const unten = V => 16 - 7 * V.eng;
   let d = `M${l + R} ${u}` + K(R, 1, l, u - R);
   // links: Turm über „Rezepte“, bei gewählten Filtern mit Arm
-  const kf = RAUPEN.filter.kopf, x = l + R, T = turm(x, kf, stufen('filter')), y = T.m(1), ende = x + ROHR.lang + 4, arm = T.f && ROHR.lang > 1 && ende > x + R + 1;
+  const kf = RAUPEN.filter.kopf, x = l + R, T = turm(x, 'filter'), y = T.m(1), ende = x + ROHR.lang + 4, arm = T.f && ROHR.lang > 1 && ende > x + R + 1;
   const top = T.m(stufen('filter'));
   if (kf <= .1) d += S(o + R) + K(R, 1, x, o);
   else d += T.f ? T.reihe(-1, 0, true) + K(R, 1, x, top - R) : S(top) + K(R, 1, x, top - R);
@@ -1085,13 +1105,13 @@ function stelleSockel(H) {
   const ke = RAUPEN.einst.kopf;
   const links = (c, V, k) => { const G = V.kehle(k); return W(c - G.dx) + K(k, 0, c - G.tx, G.gerade ? o - k : G.ty); };
   for (const [n, { kopf: kw, huelle }] of Object.entries(RAUPEN)) if (['kalender', 'wagen'].includes(n) && kw > .1) {
-    const c = l + huelle.offsetLeft + huelle.offsetWidth / 2, zahl = stufen(n), V = turm(c, kw, zahl), k = unten(V), G = V.kehle(k), t = V.m(zahl);
+    const c = l + huelle.offsetLeft + huelle.offsetWidth / 2, zahl = stufen(n), V = turm(c, n), k = unten(V), G = V.kehle(k), t = V.m(zahl);
     d += links(c, V, k) + (V.f ? V.reihe(-1, 1, true) : G.gerade ? S(t) : '') + K(R, 1, c, t - R);
     d += V.f ? V.reihe(1, 1, false) + K(R, 1, c + G.tx, G.ty) : G.gerade ? K(R, 1, c + R, t) + S(o - k) : K(R, 1, c + G.tx, G.ty);
     d += K(k, 0, c + G.dx, o);
   }
   if (ke > .1) {
-    const c = w - R, zahl = stufen('einst'), V = turm(c, ke, zahl), k = unten(V), t = V.m(zahl);
+    const c = w - R, zahl = stufen('einst'), V = turm(c, 'einst'), k = unten(V), t = V.m(zahl);
     d += links(c, V, k) + (V.f ? V.reihe(-1, 1, true) : V.kehle(k).gerade ? S(t) : '') + K(R, 1, c, t - R) + (V.f ? V.reihe(1, 0, false) + K(R, 1, w, o + R) : K(R, 1, w, t) + S(o + R));
   } else d += W(w - R) + K(R, 1, w, o + R);
   d += K(R, 1, w - R, u) + 'Z';
@@ -1114,6 +1134,7 @@ function bewegeRaupen(jetzt) {
   const frei = { filter: RAUPEN.kalender.kopf < 6, kalender: RAUPEN.filter.kopf < 6 };
   for (const n in RAUPEN) { const auf = raupeAuf(n) && frei[n] !== false || n === 'filter' && ROHR.lang > hoch() / 3 && !document.body.classList.contains('suchend'); weiter = feder(RAUPEN[n], 'kopf', auf ? hochVon(n) : 0, auf ? 16 : 19, auf && !still ? .74 : 1) || weiter; }
   weiter = feder(ROHR, 'lang', rohrZiel(), 14, 1) || weiter; weiter = feder(WEG, 'lang', wegZiel(), 14, 1) || weiter;
+  weiter = feder(SCHMAL, 'wert', schmal() ? 100 : 0, 15, 1) || weiter;
   if (RUECK.holt && ROHR.lang < hoch() / 4) { RUECK.holt = false; weiter = true; }
   // Zurückgesetzt: Sind die Tags hinter dem Knopf, kommt der Pfeil, nach 6 Sekunden fährt er wieder ein
   if (RUECK.stand && RUECK.phase !== 'da' && ROHR.lang < hoch() / 4) {
@@ -1136,19 +1157,33 @@ function stupse() {
     const da = rezeptOffen(tab), k = $(id); k.classList.toggle('mitkarte', da);
     k.setAttribute('aria-label', (k.getAttribute('aria-label') || '').replace(', Rezept offen', '') + (da ? ', Rezept offen' : ''));
   }
+  for (const id of ['mFav', 'mOrdn']) $(id).inert = schmal();
   $('suchleiste').inert = !raupeAuf('filter') && !document.body.classList.contains('suchend');
   if (!LAUF.an) { LAUF.an = true; LAUF.zeit = performance.now(); requestAnimationFrame(bewegeRaupen); }
 }
 const sperreSeite = () => { $('main').inert = !!menue || !$('anzeige').hidden && !$('anzeige').classList.contains('schliesst') || suchtGerade() || !!fenster() || !!TAGE.rezept && !TAGE.druck; $('dFilter').inert = $('dZutat').open; };
 function menueOffen(welche) {
   if (welche === menue) return;
-  const vorher = menue; menue = welche;
+  const vorher = menue; menue = welche; ROLL.finger = false;
   if (welche === 'wagen') for (const id of ['mPon', 'mLeer']) $(id).disabled = !wagen().length;
   $('unten').classList.toggle('offen', !!welche); sperreSeite();
   stupse();
   // Den Fokus nur bei Bedienung mit Tasten mitnehmen: in Safari kann er sonst die Seite verschieben
   if (document.documentElement.classList.contains('tasten')) { const { huelle, perlen } = RAUPEN[welche || vorher], p = welche && perlen.map($).find(x => !x.disabled); (p || $$('.kreis', huelle)[0]).focus({ preventScroll: true }); }
 }
+// Runterrollen macht Platz: Eine nur zur Auswahl offene Raupe und der Pfeil zum Wiederherstellen gehen zu, mit Filtern zieht sie sich zusammen. Ganz oben ist sie wieder vollständig
+const ROLL = { y: 0, finger: false }; // y: höchste Stelle seit dem letzten Runterrollen, finger: seit dem Öffnen der Raupe berührt (Nachlaufen zählt nicht)
+for (const art of ['touchstart', 'wheel']) addEventListener(art, () => { ROLL.finger = true; }, { passive: true, capture: true });
+addEventListener('scroll', () => {
+  const y = Math.min(Math.max(0, scrollY), Math.max(0, document.documentElement.scrollHeight - innerHeight));
+  if (y < 8 && SCHMAL.an) { SCHMAL.an = false; stupse(); }
+  if (y - ROLL.y < 24) { ROLL.y = Math.min(ROLL.y, y); return; }
+  ROLL.y = y;
+  if (menue && ROLL.finger && !druck) menueOffen(null);
+  if (!inRezepten()) return;
+  if (RUECK.stand && RUECK.phase !== 'ab') { clearTimeout(RUECK.uhr); RUECK.phase = 'ab'; stupse(); }
+  if (filterZahl() && !SCHMAL.an && !menue) { SCHMAL.an = true; stupse(); }
+}, { passive: true });
 // Rezept auf oder zu: die Raupe zieht sich zurück oder kommt wieder
 new MutationObserver(stupse).observe($('anzeige'), { attributes: true, attributeFilter: ['hidden', 'class'] });
 // Kurz antippen öffnet den Bereich, lange drücken zeigt erst nur die Raupe, der Bereich darunter bleibt.
@@ -1166,6 +1201,7 @@ function zuRezepten() {
 // Ist man schon da, öffnet er die Raupe. Nochmal antippen führt zu allen Rezepten
 function tippRezepte() {
   const da = ['rezepte', 'favoriten', 'ordner'].includes(Z.tab) && $('anzeige').hidden && !suchtGerade() && (!fenster() || $('dFilter').open);
+  if (schmal() && raupeAuf('filter')) { SCHMAL.an = false; return stupse(); } // zusammengezogen: erst wieder ganz zeigen
   if (menue === 'filter' || inRezepten() && filterZahl()) return alleRezepte();
   if (da) return oeffneRaupe('filter');
   const war = ort; geheZu(['favoriten', 'ordner'].includes(war) ? war : 'rezepte', true); if (war === 'filter') oeffneFilter(true);
@@ -1179,7 +1215,7 @@ function tippBereich(welche) {
 function alleRezepte() {
   if (inRezepten() && !filterZahl()) return menueOffen(null);
   const gefiltert = filterZahl(); geheZu('rezepte'); schliesse?.();
-  if (gefiltert) filterZuruecksetzen(true); else if (Z.gang.size) { Z.gang.clear(); zeichne(); }
+  if (gefiltert) filterZuruecksetzen();
 }
 // sofort: beim Wechsel aus einem anderen Bereich ohne Einblenden, sonst blitzt die Liste auf
 function oeffneFilter(sofort = false) { document.body.classList.toggle('sofort', sofort); ort = 'filter'; oeffneFenster($('dFilter')); zeichneFilter(); }
@@ -1352,41 +1388,50 @@ addEventListener('keydown', e => { if (e.key === 'Escape') schliesseTage(); });
 // Suche: Die Seite bleibt stehen, nur die Suchleiste gleitet über die Bildschirmtastatur.
 // Safari meldet die Tastatur erst spät, deshalb fährt die Leiste sofort zur zuletzt gemessenen Höhe (beim ersten Mal geschätzt)
 const TAST = { bis: 0, start: 0, hoehen: erinnere('tastatur', {}) };
+const SUCHFELDER = { suche: 'suchleiste', wahlSuche: 'wahlLeiste', oSuche: 'oSuchleiste' }; // jedes Suchfeld mit seiner Leiste
 const tastSchluessel = () => innerWidth + 'x' + innerHeight;
 const tastErwartet = () => TAST.hoehen[tastSchluessel()] || Math.round(innerHeight * (innerWidth > innerHeight ? .52 : innerWidth > 700 ? .34 : .4));
 function setzeSuche() {
-  const v = window.visualViewport, aktiv = document.activeElement === $('suche'), jetzt = performance.now();
+  const v = window.visualViewport, feld = document.activeElement?.id, aktiv = feld in SUCHFELDER, jetzt = performance.now();
   const h = !v || v.scale > 1.01 ? 0 : Math.round(innerHeight - v.height - v.offsetTop);
   let hoehe = 0;
   if (aktiv && h > 80) { hoehe = h; if (v.offsetTop < 1) { TAST.hoehen[tastSchluessel()] = h; merke('tastatur', TAST.hoehen); } }
   else if (aktiv && jetzt < TAST.bis) hoehe = tastErwartet();
-  $('suchleiste').classList.toggle('tastatur', hoehe > 0); $('suchleiste').style.setProperty('--tast', hoehe + 'px'); if (aktiv) kuerzeVorschlaege();
+  for (const id in SUCHFELDER) { const l = $(SUCHFELDER[id]), h = id === feld ? hoehe : 0; l.classList.toggle('tastatur', h > 0); l.style.setProperty('--tast', h + 'px'); }
+  if (feld === 'suche') kuerzeVorschlaege();
 }
 // Safari schiebt beim Antippen gern die ganze Seite hoch: solange die Tastatur aufgeht, zurück an die alte Stelle
 function halteSeite() {
-  if (performance.now() < TAST.bis && document.activeElement === $('suche') && (Math.abs(scrollY - TAST.start) > 1 || window.visualViewport?.offsetTop > 1)) scrollTo(0, TAST.start);
+  if (performance.now() < TAST.bis && document.activeElement?.id in SUCHFELDER && (Math.abs(scrollY - TAST.start) > 1 || window.visualViewport?.offsetTop > 1)) scrollTo(0, TAST.start);
 }
 if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.addEventListener(e, () => { halteSeite(); setzeSuche(); });
 addEventListener('scroll', halteSeite, { passive: true });
-for (const e of ['focus', 'blur']) $('suche').addEventListener(e, setzeSuche);
+for (const id in SUCHFELDER) for (const e of ['focus', 'blur']) $(id).addEventListener(e, setzeSuche);
 $('suche').addEventListener('focus', sucheAuf);
 // Beim Antippen steht das Feld für einen Moment unsichtbar oben, wo keine Tastatur hinkommt: dann hat Safari keinen Grund, die Seite zu verschieben
-let suchTipp = null;
-const suchFeld = $('suche').closest('.such');
-suchFeld.addEventListener('touchstart', e => { const t = e.touches[0]; suchTipp = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true });
-suchFeld.addEventListener('touchend', e => {
-  const t = e.changedTouches[0], ein = $('suche');
-  if (!suchTipp || Math.hypot(t.clientX - suchTipp[0], t.clientY - suchTipp[1]) > 12 || document.activeElement === ein || e.target.closest('#sucheWeg')) return;
-  e.preventDefault(); oeffneSuche();
-}, { passive: false });
-function oeffneSuche() {
-  zuRezepten();
-  const ein = $('suche');
+for (const id in SUCHFELDER) {
+  const ein = $(id), feld = ein.closest('.such'); let tipp = null;
+  feld.addEventListener('touchstart', e => { const t = e.touches[0]; tipp = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true });
+  feld.addEventListener('touchend', e => {
+    const t = e.changedTouches[0];
+    if (!tipp || Math.hypot(t.clientX - tipp[0], t.clientY - tipp[1]) > 12 || document.activeElement === ein || e.target.closest('button')) return;
+    e.preventDefault(); if (id === 'suche') zuRezepten(); oeffneTastatur(ein);
+  }, { passive: false });
+}
+function oeffneTastatur(ein) {
   TAST.start = scrollY; TAST.bis = performance.now() + 900;
   ein.style.opacity = 0; ein.style.transform = `translateY(${Math.round(90 - ein.getBoundingClientRect().top)}px)`;
   ein.focus({ preventScroll: true });
   requestAnimationFrame(() => requestAnimationFrame(() => { ein.style.opacity = ein.style.transform = ''; }));
   setTimeout(setzeSuche, 950);
+}
+const oeffneSuche = () => { zuRezepten(); oeffneTastatur($('suche')); };
+// Einfache Suche nach Namen: x leert das Feld, die Eingabetaste schließt nur die Tastatur, neue Treffer beginnen oben
+for (const id of ['wahlSuche', 'oSuche']) {
+  const ein = $(id), weg = ein.nextElementSibling;
+  ein.addEventListener('input', () => { weg.hidden = !ein.value; TAST.start = 0; scrollTo(0, 0); });
+  weg.addEventListener('click', () => { ein.value = ''; ein.dispatchEvent(new Event('input')); });
+  ein.addEventListener('keydown', e => { if (e.key === 'Enter') ein.blur(); });
 }
 const STAND = {}; // so weit war jeder Bereich gerollt
 // Die Leiste ist immer da: sie führt aus dem Rezept, der Suche und jeder Seite direkt in den gewählten Bereich
@@ -1423,7 +1468,7 @@ function geheZu(neu, wieder = false) {
   zeichne();
   if (neu === 'wagen') zeigeEinkauf(wagen(), true);
   if (neu === 'einst') { melde(''); zaehle(0, 0); teilePille(false); WAHL.linkZu(); WAHL.raeume(); $('dEinlesen').show(); }
-  scrollTo(0, STAND[neu] || 0);
+  scrollTo(0, STAND[neu] || 0); ROLL.y = scrollY; SCHMAL.an = false;
   const liegt = LIEGT[neu]; LIEGT[neu] = null;
   if (liegt && wieder) holeRezept(liegt);
   stupse();
@@ -1492,7 +1537,7 @@ function zeitRegler(v, W, neu) {
 zeitRegler('f', F, zeichne); zeitRegler('k', K, kNeu);
 $('kWeg').addEventListener('click', kWeg);
 $('gHol').addEventListener('click', filterHolen);
-$('gWeg').addEventListener('click', () => filterZuruecksetzen(false));
+$('gWeg').addEventListener('click', () => filterZuruecksetzen());
 // Jedes Fenster lässt sich nach unten wegwischen. In einer Liste erst, wenn sie ganz oben steht
 for (const d of $$('dialog')) {
   let z = null;
@@ -2640,7 +2685,7 @@ function zeichneKalender() {
   for (let n = 1; n <= new Date(KAL.jahr, KAL.monat + 1, 0).getDate(); n++) {
     const d = new Date(KAL.jahr, KAL.monat, n), tag = tagName(d), l = Object.entries(gerichteAm(tag, k)), b = el('button', {
       class: 'kt' + (l.length ? ' voll' : '') + (tag === heute ? ' heute' : '') + (tag > heute ? ' plan' : ''), 'data-tag': tag, 'aria-pressed': String(tag === KAL.tag),
-      'aria-label': [d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), ...l.map(([x, y]) => name(x, y))].join(', '), klick: () => { KAL.tag = tag; zeichneKalender(); },
+      'aria-label': [d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), ...l.map(([x, y]) => name(x, y))].join(', '), klick: () => { KAL.tag = tag; zeichneKalender(); $('kalTag').scrollTop = 0; },
     }, l.length > 0 && el('div', { class: 'kb' }, ...l.slice(0, 3).map(([x]) => bild(x))), el('i', { text: n }));
     if (n === 1) b.style.gridColumnStart = (d.getDay() + 6) % 7 + 1;
     tage.push(b);

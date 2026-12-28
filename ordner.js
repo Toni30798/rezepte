@@ -120,8 +120,9 @@ export function ordner({ glatt, $, $$, el, ikon, NAME, DB, WAHL, KARTEN, rezepte
   /* ---------- Anzeige: Übersicht und offener Ordner ---------- */
   let auf = null, rolle = 0; // auf: { id } eigener Ordner, { link } Ordner von Freunden
   const offen = () => !auf ? null : auf.id ? mein(auf.id) : freunde().find(f => f.link === auf.link) || null;
-  function oeffne(was) { rolle = scrollY; auf = was; zeichneAlles(); scrollTo(0, 0); }
-  function zu(sprung = true) { if (!auf) return; WAHL.aus(); auf = null; zeichneAlles(); if (sprung) scrollTo(0, rolle); }
+  const sucheLeer = () => { $('oSuche').value = ''; $('oSuche').nextElementSibling.hidden = true; };
+  function oeffne(was) { rolle = scrollY; auf = was; sucheLeer(); zeichneAlles(); scrollTo(0, 0); }
+  function zu(sprung = true) { if (!auf) return; WAHL.aus(); auf = null; sucheLeer(); zeichneAlles(); if (sprung) scrollTo(0, rolle); }
   const streifen = l => el('span', { class: 'o-s', 'aria-hidden': 'true' }, ...[0, 1, 2].map(i => l[i] ? bild(l[i], true) : el('i')));
   const ordnerKachel = (o, l, klick, leute, text) => el('button', { class: 'o-k', klick }, streifen(l), el('b', { text: o.name }), el('small', {}, leute && ikon('leute'), text || anzahl(l.length)));
   const plusKachel = (zeichen, text, klick) => el('button', { class: 'o-k o-n', klick }, ikon(zeichen), text);
@@ -150,7 +151,8 @@ export function ordner({ glatt, $, $$, el, ikon, NAME, DB, WAHL, KARTEN, rezepte
     for (const b of $$('[data-sort],[data-ansicht]', $('o-auf'))) b.hidden = !l.length;
     const s = glatt($('oSuche').value.trim()), t = l.filter(r => glatt(r.name).includes(s));
     $('oSuchleiste').hidden = !l.length || WAHL.an(); $('oTreffer').textContent = t.length; $('oTreffer').setAttribute('aria-label', anzahl(t.length));
-    kacheln('l-ordner', t, () => leer(o));
+    $('z-ordner').textContent = t.length ? anzahl(t.length) : '';
+    kacheln('l-ordner', t, () => l.length ? el('div', { class: 'leer' }, el('b', { text: 'Nichts gefunden' }), 'Kein Rezept in diesem Ordner heißt so.') : leer(o));
     if (WAHL.an()) WAHL.zeichne();
   }
   $('oSuche').addEventListener('input', () => zeichneAlles());

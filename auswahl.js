@@ -111,7 +111,7 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
   let text = '';
   const sucht = r => !text || text.split(/\s+/).every(w => glatt(r.name).includes(w));
   $('wahlSuche').addEventListener('input', () => { text = glatt($('wahlSuche').value.trim()); zeichneListe(); });
-  function setze(neu) { if (an === neu) return; an = neu; text = $('wahlSuche').value = ''; gewaehlt.clear(); zeichne(); if (!neu && W !== REZEPTE) { W = REZEPTE; zeichne(); } stupse(); }
+  function setze(neu) { if (an === neu) return; an = neu; text = $('wahlSuche').value = ''; $('wahlSuche').nextElementSibling.hidden = true; gewaehlt.clear(); zeichne(); if (!neu && W !== REZEPTE) { W = REZEPTE; zeichne(); } stupse(); }
   function starte(auftrag) { setze(false); W = { ...REZEPTE, ...auftrag }; an = true; for (const d of W.vorher || []) gewaehlt.add(d); zeichne(); stupse(); }
   // Nach jedem Zeichnen der Liste: Haken setzen, Kopf und Leiste anpassen
   function zeichne() {
@@ -263,5 +263,5 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
     $('linkDazu').disabled = false;
   });
 
-  return { sucht, zeichne, teile: r => oeffneTeilen([r]), loesche: r => loescheMitFrage([r]), uebernimm, starte, frage, an: () => an, aus: () => setze(false), weglegen, raeume: () => raeume().catch(e => console.error(e)), linkZu };
+  return { sucht, fuellt: () => an && !!W.vorher, zeichne, teile: r => oeffneTeilen([r]), loesche: r => loescheMitFrage([r]), uebernimm, starte, frage, an: () => an, aus: () => setze(false), weglegen, raeume: () => raeume().catch(e => console.error(e)), linkZu };
 }
