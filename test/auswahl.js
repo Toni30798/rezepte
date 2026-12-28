@@ -85,13 +85,13 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
 
   /* ---------- Nachfrage ---------- */
   let antwort = null;
-  function frage(titel, text, ja) {
-    antwort?.(false); $('tFrage').textContent = titel; $('fText').textContent = text; $('fJa').textContent = ja;
+  function frage(titel, text, ja, auch = '') {
+    antwort?.(false); $('tFrage').textContent = titel; $('fText').textContent = text; $('fJa').textContent = ja; $('fAuch').textContent = auch; $('fAuch').hidden = !auch;
     if (!$('dFrage').open) $('dFrage').showModal();
     return new Promise(ok => { antwort = ok; });
   }
   const antworte = w => { const a = antwort; antwort = null; if ($('dFrage').open) $('dFrage').close(); a?.(w); };
-  $('fJa').addEventListener('click', () => antworte(true)); $('fNein').addEventListener('click', () => antworte(false));
+  $('fJa').addEventListener('click', () => antworte(true)); $('fNein').addEventListener('click', () => antworte(false)); $('fAuch').addEventListener('click', () => antworte('auch'));
   $('dFrage').addEventListener('close', () => antworte(false));
   const frageLoeschen = l => frage(l.length === 1 ? 'Rezept löschen?' : `${l.length} Rezepte löschen?`, l.length === 1 ? `Du kannst „${l[0].name}“ im Papierkorb wiederherstellen.` : 'Du kannst sie im Papierkorb wiederherstellen.', 'Löschen');
   async function loescheMitFrage(l, vorher) {
@@ -193,19 +193,33 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
   $('teilen').addEventListener('click', () => { const r = offenesRezept(); if (r) oeffneTeilen([r]); });
 
   /* ---------- Rezepte von Freunden übernehmen ---------- */
-  // Eigene Kopien. Gleiche Karten gibt es danach nicht doppelt. Eine andere Fassung mit gleichem Dateinamen wird nur nach Rückfrage ersetzt und kommt dann in den Papierkorb
+  // Neue Karten ablegen. Gibt es den Dateinamen schon mit anderem Inhalt, entscheidet der Mensch: ersetzen (die alte Fassung kommt in den Papierkorb), daneben als (2) oder gar nicht
+  async function legeAb(neu) {
+    const da = new Map((await KARTEN.alle()).map(k => [k.datei, k])), anders = neu.filter(k => da.has(k.datei)); let wahl = 'auch';
+    if (anders.length) {
+      const eins = anders.length === 1;
+      wahl = await frage(eins ? 'Rezept gibt es schon' : `${anders.length} Rezepte gibt es schon`, eins ? `Du hast „${modell(da.get(anders[0].datei)).name}“ in einer anderen Fassung. Beim Ersetzen kommt deine in den Papierkorb.` : 'Du hast sie in einer anderen Fassung. Beim Ersetzen kommen deine in den Papierkorb.', 'Ersetzen', eins ? 'Als (2) übernehmen' : 'Alle als (2) übernehmen');
+      if (!wahl) return false;
+    }
+    const belegt = new Set(da.keys()), weg = {}, ziel = [];
+    for (const k of neu) {
+      const alt = da.get(k.datei), ersetzt = alt && wahl === true;
+      if (ersetzt) { da.delete(k.datei); const summe = alt.summe || await pruefsumme(alt.inhalt); await korb('readwrite', x => x.put({ ...alt, summe })); weg[summe] = { d: k.datei, n: modell(alt).name, z: Date.now() }; }
+      const datei = ersetzt ? k.datei : frei(k.datei, belegt); belegt.add(datei); ziel.push({ ...k, datei });
+    }
+    if (Object.keys(weg).length) merke('papierkorb', { ...erinnere('papierkorb', {}), ...weg });
+    for (const k of ziel) await KARTEN.sichern(k);
+    navigator.storage?.persist?.().catch(() => {});
+    DB.karten([]); await lade(); return true;
+  }
+  // Eigene Kopien von Rezepten aus Ordnern von Freunden. Gleiche Karten gibt es danach nicht doppelt
   async function uebernimm(l) {
     await wartePdf();
-    const da = new Map(), summen = new Set(); for (const k of await KARTEN.alle()) { const s = k.summe || await pruefsumme(k.inhalt); da.set(k.datei, { k, s }); summen.add(s); }
-    const neu = l.map(r => r.k).filter(k => !summen.has(k.summe)), anders = neu.filter(k => da.has(k.eigen));
+    const summen = new Set(); for (const k of await KARTEN.alle()) summen.add(k.summe || await pruefsumme(k.inhalt));
+    const neu = l.map(r => r.k).filter(k => !summen.has(k.summe)).map(({ eigen, daten, bild, inhalt, summe }) => ({ datei: eigen, daten, bild, inhalt, summe, ordner: false }));
     if (!neu.length) { sage(l.length === 1 ? 'Dieses Rezept hast du schon.' : 'Diese Rezepte hast du schon.'); return true; }
-    if (anders.length && !await frage(anders.length === 1 ? 'Rezept ersetzen?' : `${anders.length} Rezepte ersetzen?`, anders.length === 1 ? `Du hast „${modell(da.get(anders[0].eigen).k).name}“ schon in einer anderen Fassung. Deine kommt in den Papierkorb.` : 'Du hast sie schon in einer anderen Fassung. Deine kommen in den Papierkorb.', 'Ersetzen')) return false;
-    const alt = {};
-    for (const { eigen } of anders) { const { k, s } = da.get(eigen); await korb('readwrite', x => x.put({ ...k, summe: s })); alt[s] = { d: eigen, n: modell(k).name, z: Date.now() }; }
-    if (anders.length) merke('papierkorb', { ...erinnere('papierkorb', {}), ...alt });
-    for (const { eigen, daten, bild, inhalt, summe } of neu) await KARTEN.sichern({ datei: eigen, daten, bild, inhalt, summe, ordner: false });
-    navigator.storage?.persist?.().catch(() => {});
-    DB.karten([]); await lade(); sage(`${anzahl(neu.length)} übernommen.`); return true;
+    if (!await legeAb(neu)) return false;
+    sage(`${anzahl(neu.length)} übernommen.`); return true;
   }
 
   /* ---------- Rezepte aus einem Link ---------- */
@@ -214,7 +228,7 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
   function zeichneFund() {
     const neu = fund.filter(f => !f.da);
     $('linkListe').hidden = !fund.length; $('linkDazu').hidden = !neu.length; $('linkDazu').textContent = `${anzahl(neu.length)} hinzufügen`;
-    $('linkListe').replaceChildren(...fund.map(f => el('div', { class: 't-z' }, bild(f.r), el('b', { text: f.r.name }), f.da ? el('small', { text: 'Schon da' }) : null)));
+    $('linkListe').replaceChildren(...fund.map(f => el('div', { class: 't-z' }, bild(f.r), el('b', { text: f.r.name }), f.da || f.anders ? el('small', { text: f.da ? 'Schon da' : 'Andere Fassung' }) : null)));
   }
   function linkZu() { holt++; fund = []; zeichneFund(); linkText(''); $('linkEin').value = ''; $('linkForm').hidden = true; $('linkAuf').hidden = false; }
   $('linkAuf').addEventListener('click', () => { linkZu(); $('linkAuf').hidden = true; $('linkForm').hidden = false; $('linkEin').focus(); });
@@ -222,12 +236,12 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
     const text = $('linkEin').value.trim(), nr = ++holt; fund = []; zeichneFund(); if (!text) return linkText('');
     linkText('Lade …');
     try {
-      const l = await ladeLink(text, url => DB.verbunden() ? DB.ladeGeteiltes(url) : Promise.reject(new Error('ohne Dropbox'))), da = await KARTEN.alle(), summen = new Set(), neu = []; let schlecht = 0;
+      const l = await ladeLink(text, url => DB.verbunden() ? DB.ladeGeteiltes(url) : Promise.reject(new Error('ohne Dropbox'))), da = await KARTEN.alle(), summen = new Set(), namen = new Set(da.map(k => k.datei)), neu = []; let schlecht = 0;
       for (const k of da) summen.add(k.summe || await pruefsumme(k.inhalt));
       for (const d of l) {
         let gelesen; try { gelesen = await lies(d.inhalt); } catch (e) { console.warn(d.name, e); schlecht++; continue; }
         const summe = await pruefsumme(d.inhalt), k = { datei: d.name, inhalt: d.inhalt, ...gelesen, ordner: false, summe };
-        neu.push({ k, r: modell(k), da: summen.has(summe) }); summen.add(summe);
+        neu.push({ k, r: modell(k), da: summen.has(summe), anders: namen.has(d.name) }); summen.add(summe);
       }
       if (nr !== holt) return;
       fund = neu; zeichneFund(); $('linkEin').blur();
@@ -240,10 +254,7 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
   $('linkDazu').addEventListener('click', async () => {
     const l = fund.filter(f => !f.da); $('linkDazu').disabled = true;
     try {
-      const belegt = new Set((await KARTEN.alle()).map(k => k.datei));
-      for (const f of l) { const datei = frei(f.k.datei, belegt); belegt.add(datei); await KARTEN.sichern({ ...f.k, datei }); }
-      navigator.storage?.persist?.().catch(() => {});
-      DB.karten([]); await lade(); linkZu(); linkText(`${anzahl(l.length)} hinzugefügt.`);
+      if (await legeAb(l.map(f => f.k))) { linkZu(); linkText(`${anzahl(l.length)} hinzugefügt.`); }
     } catch (e) { console.error(e); linkText('Speichern hat nicht geklappt.', true); }
     $('linkDazu').disabled = false;
   });

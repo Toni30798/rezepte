@@ -528,7 +528,7 @@ body.wahl .raster.balken .kachel{padding-right:48px}
 #papier{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;border-radius:27px;padding:0 18px;background:var(--fu);font-weight:600;font-size:17.500px;margin:14px 0 2px}#papier span{margin-left:auto;color:var(--le);font-weight:500}#papier .ic{width:22px;height:22px}#papier .ic:last-child{width:16px;height:16px;color:var(--le)}
 .blatt-kurz #pListe{padding:4px 6px 4px 16px}.p-z{display:flex;align-items:center;gap:2px;min-height:60px}.p-z+.p-z{border-top:1px solid var(--li)}.p-z div{flex:1;min-width:0}.p-z :is(b,small){display:block;white-space:nowrap;overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 30px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 30px),transparent)}.p-z b{font-weight:500}.p-z small{color:var(--le);font-size:13.500px}.p-z button{width:44px;height:44px;display:grid;place-items:center}.p-z .ic{width:22px;height:22px}.p-z .gr{color:var(--ja)}
 #pNichts{margin:0;padding:22px}#pText,.p-monate{margin:8px 6px 0;color:var(--le);font-size:13px;line-height:1.3;text-align:center}#pText{color:var(--tx);font-size:14.500px}#pText:empty{display:none}
-#dFrage{margin:auto;width:min(calc(100% - 48px),340px);border-radius:34px}#dFrage .innen{padding:24px 20px 18px;text-align:center}#dFrage b{font-size:20px}#dFrage p{margin:8px 0 18px;color:var(--le);font-size:15px;line-height:1.4;overflow-wrap:anywhere}#fJa{background:#c8261b}#dFrage[open]{animation:blendet .18s}
+#dFrage{margin:auto;width:min(calc(100% - 48px),340px);border-radius:34px}#dFrage .innen{padding:24px 20px 18px;text-align:center}#dFrage b{font-size:20px}#dFrage p{margin:8px 0 18px;color:var(--le);font-size:15px;line-height:1.4;overflow-wrap:anywhere}#fJa{background:#c8261b}#dFrage:has(#fAuch:not([hidden])) #fJa{background:var(--akf)}#dFrage[open]{animation:blendet .18s}
 @media (max-height:700px){.t-w button{padding:11px 8px 9px}.t-w i{width:44px;height:44px;margin-bottom:3px}.blatt-kurz .innen{padding-block:8px}}
 @media (min-width:700px) and (min-height:600px){.blatt-kurz{margin:auto!important}}
 @media (prefers-reduced-motion:reduce){.sel .w-h,.blatt-kurz[open],#dFrage[open],#wahlLeiste{animation:none}}
@@ -779,7 +779,7 @@ body.wahl .raster.balken .kachel{padding-right:48px}
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   <button id="papier"><svg class="ic"><use href="#i-muell"/></svg>Papierkorb<span id="pZahl"></span><svg class="ic"><use href="#i-vor"/></svg></button>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Testversion 2.93</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Testversion 2.94</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
@@ -828,7 +828,7 @@ body.wahl .raster.balken .kachel{padding-right:48px}
   <div class="fuss"><button class="gross hell rot" id="pLeeren">Papierkorb leeren</button><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
 </div></dialog>
 
-<dialog id="dFrage" role="alertdialog" aria-labelledby="tFrage" aria-describedby="fText"><div class="innen"><b id="tFrage"></b><p id="fText"></p><button class="gross" id="fJa"></button><button class="gross hell" id="fNein" autofocus>Abbrechen</button></div></dialog>
+<dialog id="dFrage" role="alertdialog" aria-labelledby="tFrage" aria-describedby="fText"><div class="innen"><b id="tFrage"></b><p id="fText"></p><button class="gross" id="fJa"></button><button class="gross hell" id="fAuch" hidden></button><button class="gross hell" id="fNein" autofocus>Abbrechen</button></div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
   <div class="leiste"><button class="rund" id="zurueck" aria-label="Zurück"><svg class="ic"><use href="#i-zurueck"/></svg></button><b id="titel"></b><span class="rechts"><button class="rund" id="koche" aria-label="Das koche ich: in den Kalender eintragen"><svg class="ic"><use href="#i-kalender"/></svg></button><button class="rund" id="korb" aria-label="Einkaufen"><svg class="ic"><use href="#i-korb"/></svg></button><button class="rund" id="stift" aria-label="Angaben ändern"><svg class="ic"><use href="#i-stift"/></svg></button><button class="rund" id="teilen" aria-label="Teilen"><svg class="ic"><use href="#i-teilen"/></svg></button><button class="rund" id="inOrdner" aria-label="In Ordner legen"><svg class="ic"><use href="#i-ordnerplus"/></svg></button><button class="rund" id="nimm" aria-label="Zu meinen Rezepten übernehmen"><svg class="ic"><use href="#i-nimm"/></svg></button><button class="rund" id="zoom" aria-label="Größer"><svg class="ic"><use href="#i-groesser"/></svg></button><button class="rund rot" id="muell" aria-label="Rezept löschen"><svg class="ic"><use href="#i-muell"/></svg></button></span></div>
