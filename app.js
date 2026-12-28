@@ -1,4 +1,4 @@
-// Rezepte – Version 2.88
+// Rezepte – Version 2.89
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -947,6 +947,8 @@ const ROHR = { lang: 0, tempo: 0 }, WEG = { lang: 0, tempo: 0 }, LAUF = { an: fa
 let menue = null; // welche Raupe gerade zur Auswahl offen ist
 let ort = ''; // wo man bei „Rezepte“ zuletzt war: 'favoriten', 'filter' (das Fenster) oder '' für die Liste. Bleibt beim Wechsel in andere Bereiche
 const NEBEN = { kalender: 'auswertung' }; // zweite Ansicht eines Bereichs, erreichbar über seine Raupe
+const LIEGT = {}; // offen gelassenes Rezept je Bereich, siehe legeRezeptWeg
+const rezeptOffen = tab => Z.tab === tab ? !$('anzeige').hidden && !$('anzeige').classList.contains('schliesst') : !!LIEGT[tab] && R.some(r => r.k.datei === LIEGT[tab].datei);
 const zuletzt = { kalender: 'kalender' }; // welche der beiden zuletzt offen war. Bleibt wie ort beim Wechsel in andere Bereiche
 const KEHLE = 14;
 const hoch = () => 2 * ($('unten').clientHeight - 2); // Höhe des zweiten Kreises über dem Knopf, wenn offen
@@ -1065,6 +1067,11 @@ function stupse() {
   const zeichen = ort || (filterZahl() && !inRezepten() ? 'filter' : '');
   $('rFilter').dataset.ort = zeichen; $('rezepteKnopf').setAttribute('aria-label', { favoriten: 'Rezepte, Favoriten', filter: 'Rezepte, Filter' }[zeichen] || 'Rezepte');
   const aus = zuletzt.kalender === 'auswertung'; $('rKalender').dataset.ort = aus ? 'auswertung' : ''; $('kalenderKnopf').setAttribute('aria-label', aus ? 'Kalender, Auswertung' : 'Kalender');
+  // Kleine Karte am Knopf: In diesem Bereich ist noch ein Rezept offen. Sie geht vor Herz und Filterzeichen
+  for (const [id, tab] of [['rezepteKnopf', ort === 'favoriten' ? ort : 'rezepte'], ['kalenderKnopf', zuletzt.kalender], ['kochenKnopf', 'kochen'], ['wagenKnopf', 'wagen']]) {
+    const da = rezeptOffen(tab), k = $(id); k.classList.toggle('mitkarte', da);
+    k.setAttribute('aria-label', k.getAttribute('aria-label').replace(', Rezept offen', '') + (da ? ', Rezept offen' : ''));
+  }
   $('suchleiste').inert = !raupeAuf('filter') && !document.body.classList.contains('suchend');
   if (!LAUF.an) { LAUF.an = true; LAUF.zeit = performance.now(); requestAnimationFrame(bewegeRaupen); }
 }
@@ -1318,7 +1325,6 @@ const STAND = {}; // so weit war jeder Bereich gerollt
 // Die Leiste ist immer da: sie führt aus dem Rezept, der Suche und jeder Seite direkt in den gewählten Bereich
 // Ein offenes Rezept bleibt für seinen Bereich offen: Wer mit dem Knopf des Bereichs zurückkommt, sieht es wieder. Nochmal antippen schließt es.
 // Andere Wege (Filter, Favoriten, Suche, Alle Rezepte) führen immer zur Liste
-const LIEGT = {};
 function legeRezeptWeg() {
   LIEGT[Z.tab] = { datei: offen.k.datei, r: offen, quelle, weit, seiten: gemalt === lauf ? [...$('seiten').children] : null, x: $('blatt').scrollLeft, y: $('blatt').scrollTop };
 }
@@ -1352,6 +1358,7 @@ function geheZu(neu, wieder = false) {
   scrollTo(0, STAND[neu] || 0);
   const liegt = LIEGT[neu]; LIEGT[neu] = null;
   if (liegt && wieder) holeRezept(liegt);
+  stupse();
 }
 for (const b of $$('[data-tab]:not(#rezepteKnopf,#kalenderKnopf,#wagenKnopf,#einstKnopf)')) b.addEventListener('click', () => geheZu(b.dataset.tab, b.classList.contains('kreis')));
 stelleRaupen();
@@ -2005,7 +2012,7 @@ function zeichneWagenKnopf() {
   for (const k of $$('.wz>.kachel')) zeigeKorb(k);
   for (const k of $$('.kz')) zeigeTipps(k);
   const n = wagen().length, b = $('wagenKnopf');
-  b.replaceChildren(ikon('korb'), ...(n ? [el('u', { text: n })] : [])); b.setAttribute('aria-label', n ? `Einkaufswagen, ${anzahl(n)}` : 'Einkaufswagen, leer');
+  b.replaceChildren(ikon('korb'), $$('.eck', b)[0], ...(n ? [el('u', { text: n })] : [])); b.setAttribute('aria-label', n ? `Einkaufswagen, ${anzahl(n)}` : 'Einkaufswagen, leer');
 }
 function zeigeEinkauf(rezepte, alsWagen) {
   // Bleibt der Wagen offen, gleitet alles an seinen neuen Platz
