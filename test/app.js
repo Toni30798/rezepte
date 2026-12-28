@@ -1,4 +1,4 @@
-// Rezepte – Version 2.87
+// Rezepte – Version 2.88
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -1097,12 +1097,12 @@ function tippRezepte() {
   const da = ['rezepte', 'favoriten'].includes(Z.tab) && $('anzeige').hidden && !suchtGerade() && (!fenster() || $('dFilter').open);
   if (menue === 'filter' || inRezepten() && filterZahl()) return alleRezepte();
   if (da) return oeffneRaupe('filter');
-  const war = ort; geheZu(war === 'favoriten' ? war : 'rezepte'); if (war === 'filter') oeffneFilter(true);
+  const war = ort; geheZu(war === 'favoriten' ? war : 'rezepte', true); if (war === 'filter') oeffneFilter(true);
 }
 // Genauso der Kalender: Der Knopf führt zur zuletzt offenen Ansicht zurück. Ist man schon da, öffnet er die Raupe. Nochmal antippen führt zur ersten Ansicht
 function tippBereich(welche) {
   if (menue === welche) return Z.tab === welche && $('anzeige').hidden ? menueOffen(null) : geheZu(welche);
-  Z.tab === zuletzt[welche] && $('anzeige').hidden && !fenster() && !suchtGerade() ? oeffneRaupe(welche) : geheZu(zuletzt[welche]);
+  Z.tab === zuletzt[welche] && $('anzeige').hidden && !fenster() && !suchtGerade() ? oeffneRaupe(welche) : geheZu(zuletzt[welche], true);
 }
 // Gewählte Filter lassen sich danach wie beim Zurücksetzen ein paar Sekunden lang zurückholen. Wer schon bei allen ist, klappt nur die Raupe ein
 function alleRezepte() {
@@ -1142,7 +1142,7 @@ for (const [id, welche] of [['rezepteKnopf', 'filter'], ['kalenderKnopf', 'kalen
   });
   // Safari öffnet Tastatur und Dateien nur direkt beim Abheben des Fingers
   knopf.addEventListener('touchend', e => { const tu = nachTouch; if (tu) { nachTouch = null; e.preventDefault(); tu(); } }, { passive: false });
-  knopf.addEventListener('click', () => { if (performance.now() > klickAus) welche === 'filter' ? tippRezepte() : welche in NEBEN ? tippBereich(welche) : geheZu(knopf.dataset.tab); });
+  knopf.addEventListener('click', () => { if (performance.now() > klickAus) welche === 'filter' ? tippRezepte() : welche in NEBEN ? tippBereich(welche) : geheZu(knopf.dataset.tab, true); });
   knopf.addEventListener('keydown', e => { if (e.key === 'ArrowUp') { e.preventDefault(); oeffneRaupe(welche); } });
 }
 for (const x of $$('.raupe')) x.addEventListener('contextmenu', e => e.preventDefault());
@@ -1316,7 +1316,19 @@ function oeffneSuche() {
 }
 const STAND = {}; // so weit war jeder Bereich gerollt
 // Die Leiste ist immer da: sie führt aus dem Rezept, der Suche und jeder Seite direkt in den gewählten Bereich
-function geheZu(neu) {
+// Ein offenes Rezept bleibt für seinen Bereich offen: Wer mit dem Knopf des Bereichs zurückkommt, sieht es wieder. Nochmal antippen schließt es.
+// Andere Wege (Filter, Favoriten, Suche, Alle Rezepte) führen immer zur Liste
+const LIEGT = {};
+function legeRezeptWeg() {
+  LIEGT[Z.tab] = { datei: offen.k.datei, r: offen, quelle, weit, seiten: gemalt === lauf ? [...$('seiten').children] : null, x: $('blatt').scrollLeft, y: $('blatt').scrollTop };
+}
+function holeRezept(w) {
+  const r = R.find(x => x === w.r) || R.find(x => x.k.datei === w.datei); if (!r) return; // inzwischen gelöscht
+  const von = w.quelle?.isConnected ? w.quelle : w.quelle && $$('.kachel').find(k => k.rezept === r && k.offsetHeight) || null;
+  zeige(r, von, { ...w, seiten: r === w.r ? w.seiten : null }); // aus der Dropbox kam eine neue Fassung: neu zeichnen
+}
+// wieder: ein dort offen gelassenes Rezept wieder zeigen
+function geheZu(neu, wieder = false) {
   schliesseTage();
   if (neu === 'favoriten') ort = neu; else if (neu === 'rezepte') ort = '';
   for (const b in NEBEN) if (neu === b || neu === NEBEN[b]) zuletzt[b] = neu;
@@ -1327,7 +1339,7 @@ function geheZu(neu) {
   menueOffen(null); sucheZu(); $('dbToast').hidden = true;
   if (!$('anzeige').hidden) {
     schliesse?.();
-    if (!$('anzeige').hidden) zurueck(Z.tab === neu);
+    if (!$('anzeige').hidden) { if (Z.tab !== neu) legeRezeptWeg(); zurueck(Z.tab === neu); }
     if (Z.tab === neu) return;
   }
   // Bleibt der Bereich derselbe, rührt sich im Hintergrund nichts
@@ -1338,8 +1350,10 @@ function geheZu(neu) {
   if (neu === 'wagen') zeigeEinkauf(wagen(), true);
   if (neu === 'einst') { melde(''); zaehle(0, 0); $('dEinlesen').show(); }
   scrollTo(0, STAND[neu] || 0);
+  const liegt = LIEGT[neu]; LIEGT[neu] = null;
+  if (liegt && wieder) holeRezept(liegt);
 }
-for (const b of $$('[data-tab]:not(#rezepteKnopf,#kalenderKnopf,#wagenKnopf,#einstKnopf)')) b.addEventListener('click', () => geheZu(b.dataset.tab));
+for (const b of $$('[data-tab]:not(#rezepteKnopf,#kalenderKnopf,#wagenKnopf,#einstKnopf)')) b.addEventListener('click', () => geheZu(b.dataset.tab, b.classList.contains('kreis')));
 stelleRaupen();
 for (const b of $$('[data-tu=filter]')) b.addEventListener('click', () => {
   if ($('dFilter').open) { if ($('dZutat').open) $('dZutat').close(); return menueOffen(null); } // steht schon darunter
@@ -2132,6 +2146,7 @@ async function maleVor() {
 // Weicher Übergang: die angetippte Kachel (quelle) wächst zum Rezept auf. Dabei blendet ihr schematisches Bild in die echte Karte über.
 // Beim Schließen läuft alles rückwärts. Bewegt sich wie das Raupen-Menü auch bei „Bewegung reduzieren“
 const FLUG = { auf: 480, zu: 420, kurve: 'cubic-bezier(.35,.1,.15,1)', nachher: 350 };
+let gemalt = 0; // welches Öffnen (lauf) fertig gezeichnet ist
 let quelle = null, offen = null, flug = null, schliesse = null; // schliesse: beendet das laufende Schließen sofort
 function raeumeFlug() {
   if (!flug) return;
@@ -2189,12 +2204,15 @@ function blende(auf) {
   flug = { stuecke: [], teile: [t], mitKarte: false };
   return Promise.allSettled([t.finished]);
 }
-async function zeige(r, von = null) {
+// wieder: Es lag schon offen (legeRezeptWeg) und steht sofort wieder da, ohne Bewegung
+async function zeige(r, von = null, wieder = null) {
   schliesse?.(); raeumeFlug(); beendeRollen(); quelle = von; offen = r;
   const nr = ++lauf; weit = false; zurueckZu = document.activeElement;
   korbRezept = r; $('korb').hidden = !r.zutaten.length; $('stift').hidden = !ANGABEN.geht(r);
   $('titel').textContent = r.name; $('seiten').replaceChildren(); $('anzeige').classList.remove('weit', 'ohneuhr'); $('anzeige').hidden = false; wach(); UHREN.oeffne(r.k.datei, r.name, r.zeit); $('main').inert = true; $('zurueck').focus({ preventScroll: true });
-  const gelandet = von ? fliege(true) : blende(true);
+  if (wieder) weit = wieder.weit;
+  if (wieder?.seiten) { $('seiten').append(...wieder.seiten); gemalt = nr; passeAn(); $('blatt').scrollTo(wieder.x, wieder.y); return; }
+  const gelandet = wieder ? null : von ? fliege(true) : blende(true);
   let pdf;
   try {
     pdf = await oeffnePdf(r.k.inhalt);
@@ -2210,6 +2228,7 @@ async function zeige(r, von = null) {
         fertig.then(() => { if (flug === f && !schliesse) raeumeFlug(); }, () => {});
       }
     }
+    if (nr === lauf) gemalt = nr;
   } catch (e) {
     console.error(e);
     if (nr === lauf) raeumeFlug();
