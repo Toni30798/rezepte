@@ -1,5 +1,5 @@
 // Macht das Tool offline nutzbar. Bei jeder neuen Version die Nummer erhöhen.
-const VERSION = 'rezepte-tool-2-93';
+const VERSION = 'rezepte-tool-2-94';
 const DATEIEN = ['./', './index.html', './app.js', './naehrwerte.js', './dropbox.js', './zeit.js', './auswertung.js', './angaben.js', './auswahl.js', './ordner.js', './teilen.js', './pdfdaten.js', './pdf.js', './pdf.worker.js', './manifest.json', './icon.png'];
 
 self.addEventListener('install', e => {
