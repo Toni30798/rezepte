@@ -138,13 +138,20 @@ export function ordner({ glatt, $, $$, el, ikon, NAME, DB, WAHL, KARTEN, rezepte
     if (o.link && !o.id) return el('div', { class: 'leer' }, o.geladen ? 'In diesem Ordner sind noch keine Rezepte.' : 'Der Ordner wird geladen, sobald du Internet hast.');
     return el('div', { class: 'leer' }, el('b', { text: 'Noch leer' }), rezepte().length ? 'Wähle aus, welche Rezepte in diesen Ordner sollen.' : 'Lies zuerst Rezepte ein.', rezepte().length ? el('button', { class: 'gross', text: 'Rezepte hinzufügen', klick: fuelle }) : null);
   }
+  // Ein längerer Name wird etwas kleiner. Reicht das nicht, läuft er rechts weich aus
+  function passeName() {
+    const n = $('oName'); n.style.fontSize = ''; n.classList.remove('lang');
+    for (let g = parseFloat(getComputedStyle(n).fontSize); n.scrollWidth > n.clientWidth && g > 21; g--) n.style.fontSize = g - 1 + 'px';
+    n.classList.toggle('lang', n.scrollWidth > n.clientWidth);
+  }
+  addEventListener('resize', () => { if (offen()) passeName(); });
   function zeichne() {
     const o = offen(); if (auf && !o) auf = null; // auf einem anderen Gerät gelöscht
     $('o-liste').hidden = !!o; $('o-auf').hidden = !o;
     if (!o) { $('oSuchleiste').hidden = true; return zeichneListe(); }
     const eigen = !!o.id, l = sortiert(eigen ? inhaltVon(o) : [...o.r]);
     if (!WAHL.an()) { $('oName').textContent = o.name; $('oWahlAn').hidden = eigen || !l.length; }
-    $('oLeute').hidden = $('oPlus').hidden = !eigen; $('oLeute').classList.toggle('frei', eigen && !!o.link);
+    $('oLeute').hidden = $('oPlus').hidden = !eigen; passeName(); $('oLeute').classList.toggle('frei', eigen && !!o.link);
     $('oStand').replaceChildren(...(eigen ? o.link ? [ikon('leute'), 'Zum Mitlesen freigegeben'] : ['Nur für dich'] : [ikon('leute'), o.ende ? 'Nicht mehr freigegeben' : 'Von Freunden, nur zum Lesen']));
     $('oTun').textContent = eigen ? 'Bearbeiten' : 'Entfernen';
     $('z-ordner').textContent = l.length ? anzahl(l.length) : '';
