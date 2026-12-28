@@ -220,5 +220,5 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
     $('linkDazu').disabled = false;
   });
 
-  return { zeichne, an: () => an, aus: () => setze(false), weglegen, raeume: () => raeume().catch(e => console.error(e)), linkZu };
+  return { zeichne, teile: r => oeffneTeilen([r]), loesche: r => loescheMitFrage([r]), an: () => an, aus: () => setze(false), weglegen, raeume: () => raeume().catch(e => console.error(e)), linkZu };
 }

@@ -396,7 +396,8 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 :is(#tageMenue,#sortMenue) .ic{width:19px;height:19px;stroke-width:2.6;color:var(--ak)}#tageMenue span{display:flex;align-items:center;gap:4px}
 /* Tagesauswahl: drei Tage nebeneinander, rechts der Kalender. Auch hier sind die Striche so lang wie die gerade Seite der Auswahl */
 #tageMenue{display:flex;width:min(340px,calc(100vw - 20px))}#tageMenue button{flex:1 1 0;flex-direction:column;justify-content:center;gap:1px;height:62px;padding:0 2px;font-size:16.500px}#tageMenue small{font-size:13px;white-space:nowrap}#tageMenue .mehr{flex:0 0 58px}#tageMenue .mehr .ic{width:25px;height:25px;stroke-width:2}#tageMenue span .ic{width:15px;height:15px;stroke-width:3}
-#tageMenue{flex-wrap:wrap}#tageMenue .stift{flex:1 0 100%;flex-direction:row;justify-content:space-between;height:50px;padding:0 18px}#tageMenue .stift .ic{width:21px;height:21px;stroke-width:2}#tageMenue .stift::before{left:18px!important;right:18px!important;top:0!important;bottom:auto!important;width:auto!important;height:1px!important}
+#tageMenue{flex-wrap:wrap}#tageMenue .tun{flex:1 0 30%;gap:4px;height:64px;font-size:14px}#tageMenue .tun .ic{width:23px;height:23px;stroke-width:2}#tageMenue .weg,#tageMenue .weg .ic{color:var(--rot)}
+#tageMenue .tun:after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--li)}#tageMenue .erst:after{left:14px}#tageMenue .weg:after{right:14px}#tageMenue .erst:before{display:none}
 #tageMenue button+button{margin:0 0 0 -1px}#tageMenue button+button::before{left:0;right:auto;top:22px;bottom:22px;width:1px;height:auto}
 /* Anderer Tag: schwebendes Fenster in der Mitte wie eine Mitteilung */
 #tagFenster{position:absolute;left:50%;width:min(360px,calc(100vw - 28px));padding:16px 14px 14px;display:flex;flex-direction:column;border-radius:32px;background:var(--blatt);border:1px solid var(--rand);box-shadow:0 18px 60px var(--schatten);transform:translate(-50%,-50%) scale(1.12);opacity:0;visibility:hidden;transition:opacity .2s,transform .28s cubic-bezier(.2,.9,.3,1),visibility 0s .2s}
@@ -745,7 +746,7 @@ body.wahl #l-rezepte.balken .kachel{padding-right:48px}
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   <button id="papier"><svg class="ic"><use href="#i-muell"/></svg>Papierkorb<span id="pZahl"></span><svg class="ic"><use href="#i-vor"/></svg></button>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.91</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.92</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
