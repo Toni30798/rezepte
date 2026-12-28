@@ -289,6 +289,17 @@ dialog#dFilter{max-width:none;padding-inline:max(32px,calc((100% - 1100px)/2))}
 .leiste .fbtn{padding:0 16px}
 .blatt{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;padding:8px max(8px,env(safe-area-inset-right)) calc(var(--unten) + var(--h) + 8px) max(8px,env(safe-area-inset-left))}
 .leiste .rechts{display:flex;gap:8px}
+/* Angaben ändern (angaben.js) */
+#dAngaben{height:fit-content;margin:auto auto 0;max-height:calc(100dvh - env(safe-area-inset-top) - 22px - var(--unten) - var(--h))}#dAngaben[open]{animation:ausauf .28s cubic-bezier(.2,.8,.2,1)}body:has(#dAngaben[open]) #fensterGrund{animation:blendet .28s}
+#dAngaben .innen{padding:10px 14px 14px}#dAngaben .box{margin:0}#dAngaben .fuss{padding-top:10px}.n-kopf{text-align:center;margin:2px 10px 10px}.n-kopf b{display:block;font-size:18px}.n-kopf span{display:block;color:var(--le);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dAngaben .fr>b i{font-style:normal;font-weight:500;font-size:13px;line-height:1;color:var(--ak);opacity:0;transition:opacity .2s}#dAngaben .fr>b i.da{opacity:1}#dAngaben .fr>b{display:flex;justify-content:space-between;align-items:baseline}#nErn{grid-template-columns:repeat(4,1fr)}#nZub{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}#dAngaben .chip{transition:background .18s,color .18s}
+.n-zeiten{display:grid;grid-template-columns:1fr 1fr;gap:10px}.n-zeiten .fr{margin:0!important;min-width:0}.n-zeit{display:flex;align-items:center;justify-content:space-between;background:var(--fu);border-radius:18px;padding:4px}.n-zeit output{font-size:clamp(14px,4.200vw,17px);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.n-zeit button{flex:none;width:clamp(34px,10.500vw,42px);height:44px;border-radius:14px;display:grid;place-items:center;background:var(--daumen);color:var(--ak);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.n-zeit button:active{opacity:.55}.n-zeit button[disabled]{opacity:.35}.n-zeit .ic{width:19px;height:19px;stroke-width:2.6}
+#dAngaben .fuss p{flex:1;margin:0 4px;color:var(--le);font-size:13px;line-height:1.3}#dAngaben .fuss .rund{width:50px;height:50px;margin-left:auto}/* neben „Vorbereitung“ ist für das Wort kein Platz */
+#dAngaben .n-zeiten .fr>b i{font-size:0;align-self:center;width:8px;height:8px;border-radius:50%;background:var(--ak);margin-right:4px}@media (max-width:350px){.n-zeit output{font-size:13px}}
+#nOriginal{height:50px;border-radius:25px;padding:0 18px;background:var(--fu);color:var(--ak);font-weight:600}
+@media (max-height:700px){#dAngaben{--d:.2}#dAngaben .innen{padding-block:8px}.n-kopf{margin-block:0 6px}#dAngaben .fuss{padding-top:7px}#dAngaben .fuss :is(.rund,#nOriginal){height:44px}#dAngaben .fuss .rund{width:44px}.n-zeit button{height:36px}}
+@media (min-width:700px) and (min-height:600px){#dAngaben{margin:auto}}
 #dEinlesen h3{font-size:15px;color:var(--le);font-weight:600;margin:0 6px 8px}#dEinlesen .dbtitel{margin-top:26px}
 /* Dropbox in den Einstellungen und Herunterziehen */
 .dbtext{padding:14px 16px;margin-bottom:12px;line-height:1.4}.dbstand{display:flex;gap:12px;align-items:center;padding:14px 16px;margin-bottom:12px}.dbstand b,.dbstand small{display:block}.dbstand b{font-weight:600}.dbstand small{color:var(--le);font-size:14px;margin-top:1px}
@@ -382,6 +393,7 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 :is(#tageMenue,#sortMenue) .ic{width:19px;height:19px;stroke-width:2.6;color:var(--ak)}#tageMenue span{display:flex;align-items:center;gap:4px}
 /* Tagesauswahl: drei Tage nebeneinander, rechts der Kalender. Auch hier sind die Striche so lang wie die gerade Seite der Auswahl */
 #tageMenue{display:flex;width:min(340px,calc(100vw - 20px))}#tageMenue button{flex:1 1 0;flex-direction:column;justify-content:center;gap:1px;height:62px;padding:0 2px;font-size:16.500px}#tageMenue small{font-size:13px;white-space:nowrap}#tageMenue .mehr{flex:0 0 58px}#tageMenue .mehr .ic{width:25px;height:25px;stroke-width:2}#tageMenue span .ic{width:15px;height:15px;stroke-width:3}
+#tageMenue{flex-wrap:wrap}#tageMenue .stift{flex:1 0 100%;flex-direction:row;justify-content:space-between;height:50px;padding:0 18px}#tageMenue .stift .ic{width:21px;height:21px;stroke-width:2}#tageMenue .stift::before{left:18px!important;right:18px!important;top:0!important;bottom:auto!important;width:auto!important;height:1px!important}
 #tageMenue button+button{margin:0 0 0 -1px}#tageMenue button+button::before{left:0;right:auto;top:22px;bottom:22px;width:1px;height:auto}
 /* Anderer Tag: schwebendes Fenster in der Mitte wie eine Mitteilung */
 #tagFenster{position:absolute;left:50%;width:min(360px,calc(100vw - 28px));padding:16px 14px 14px;display:flex;flex-direction:column;border-radius:32px;background:var(--blatt);border:1px solid var(--rand);box-shadow:0 18px 60px var(--schatten);transform:translate(-50%,-50%) scale(1.12);opacity:0;visibility:hidden;transition:opacity .2s,transform .28s cubic-bezier(.2,.9,.3,1),visibility 0s .2s}
@@ -541,6 +553,8 @@ main:has(#s-auswertung:not([hidden])){padding-inline:max(12px,env(safe-area-inse
 <symbol id="i-stopp" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="2.400"/></symbol>
 <symbol id="i-hin" viewBox="0 0 14 24"><path d="M2 12h9.500M7.500 7.500 12 12l-4.500 4.500"/></symbol>
 <symbol id="i-haus" viewBox="0 0 24 24"><path d="M4 11.500 12 4.500l8 7M6 10v9.500h4.500V14.500h3v5H18V10"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-stift" viewBox="0 0 24 24"><path d="M4.500 19.500l1-4.300L16.200 4.500a2 2 0 0 1 2.800 0l.5.5a2 2 0 0 1 0 2.800L8.800 18.500l-4.300 1ZM14 6.700l3.300 3.300"/></symbol>
 <symbol id="i-leer" viewBox="0 0 24 24"></symbol>
 </defs></svg>
 <div class="grund"></div>
@@ -697,8 +711,19 @@ main:has(#s-auswertung:not([hidden])){padding-inline:max(12px,env(safe-area-inse
   <div class="fuss" id="kWagen"><button class="rund" id="inWagen"></button><button class="gross" id="anPon"></button><button class="kreis glas" id="wagenLeer" aria-label="Einkaufswagen leeren"><svg class="ic"><use href="#i-bombe"/></svg></button><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
 </div></dialog>
 
+<dialog id="dAngaben" class="kurz auswahl" aria-labelledby="tAngaben"><div class="innen"><div class="griff"></div>
+  <div class="n-kopf"><b id="tAngaben">Angaben ändern</b><span id="nName"></span></div>
+  <div class="rollt"><div class="box">
+    <div class="fr"><b>Ernährung<i id="nErnM">geändert</i></b><div class="reihe symbole" id="nErn" role="group" aria-label="Ernährung"></div></div>
+    <div class="fr"><b>Gang<i id="nGangM">geändert</i></b><div class="reihe fuenf" id="nGang" role="group" aria-label="Gang, mehrere möglich"></div></div>
+    <div class="fr"><b>Zubereitung<i id="nZubM">geändert</i></b><div class="reihe symbole" id="nZub" role="group" aria-label="Zubereitung, mehrere möglich"></div></div>
+    <div class="fr n-zeiten" id="nZeiten"><div class="fr"><b>Vorbereitung<i id="nArbeitM">geändert</i></b><div class="n-zeit" role="group" aria-label="Vorbereitung"><button id="nArbeitWeniger" aria-label="Vorbereitung kürzer"><svg class="ic"><use href="#i-minus"/></svg></button><output id="nArbeit"></output><button id="nArbeitMehr" aria-label="Vorbereitung länger"><svg class="ic"><use href="#i-plus"/></svg></button></div></div><div class="fr"><b>Gesamtzeit<i id="nZeitM">geändert</i></b><div class="n-zeit" role="group" aria-label="Gesamtzeit"><button id="nZeitWeniger" aria-label="Gesamtzeit kürzer"><svg class="ic"><use href="#i-minus"/></svg></button><output id="nZeit"></output><button id="nZeitMehr" aria-label="Gesamtzeit länger"><svg class="ic"><use href="#i-plus"/></svg></button></div></div></div>
+  </div></div>
+  <div class="fuss"><p id="nText">Gilt nur in der App. Deine PDF bleibt, wie sie ist.</p><button id="nOriginal" hidden></button><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+</div></dialog>
+
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
-  <div class="leiste"><button class="rund" id="zurueck" aria-label="Zurück"><svg class="ic"><use href="#i-zurueck"/></svg></button><b id="titel"></b><span class="rechts"><button class="rund" id="koche" aria-label="Das koche ich: in den Kalender eintragen"><svg class="ic"><use href="#i-kalender"/></svg></button><button class="rund" id="korb" aria-label="Einkaufen"><svg class="ic"><use href="#i-korb"/></svg></button><button class="fbtn" id="zoom">Größer</button></span></div>
+  <div class="leiste"><button class="rund" id="zurueck" aria-label="Zurück"><svg class="ic"><use href="#i-zurueck"/></svg></button><b id="titel"></b><span class="rechts"><button class="rund" id="koche" aria-label="Das koche ich: in den Kalender eintragen"><svg class="ic"><use href="#i-kalender"/></svg></button><button class="rund" id="korb" aria-label="Einkaufen"><svg class="ic"><use href="#i-korb"/></svg></button><button class="rund" id="stift" aria-label="Angaben ändern"><svg class="ic"><use href="#i-stift"/></svg></button><button class="fbtn" id="zoom">Größer</button></span></div>
   <div class="blatt" id="blatt"><div id="seiten"></div></div>
   <section id="uhr" aria-label="Stoppuhr und Timer">
   <div id="u-rad" role="slider" tabindex="0" aria-label="Timer in Minuten" aria-valuemin="0" aria-valuemax="240"><svg viewBox="0 0 300 300" aria-hidden="true"><circle class="u-bahn" cx="150" cy="150" r="132"/><g id="u-striche"></g><g id="u-marken"></g><g class="u-ringe" id="u-ringe"></g><g id="u-griff"><circle id="u-griffp" r="22"/><circle id="u-griffp2" r="6"/><path id="u-griffx" d="M-6 -6 6 6M6 -6-6 6"/></g></svg>

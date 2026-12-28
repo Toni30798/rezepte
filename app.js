@@ -4,6 +4,7 @@ import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
 import { dropbox } from './dropbox.js';
 import { uhren } from './zeit.js';
+import { angaben } from './angaben.js';
 import { auswertung } from './auswertung.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
 
@@ -93,8 +94,9 @@ const zahl = v => Number.isFinite(v) && v > 0 ? v : null;
 const listeVon = v => (Array.isArray(v) ? v : v ? [v] : []).map(txt).filter(Boolean);
 const gross = s => s.charAt(0).toUpperCase() + s.slice(1);
 
-function modell(k) {
-  const d = k.daten || {}, tags = listeVon(d.tags).map(t => t.toLowerCase());
+// Eigene Änderungen (angaben.js) gehen vor, außer für den Vergleich mit dem Original
+function modell(k, original = false) {
+  const d = original === true ? k.daten || {} : ANGABEN.daten(k), tags = listeVon(d.tags).map(t => t.toLowerCase());
   const ern = ERN.find(e => e.toLowerCase() === txt(d.ernaehrung).toLowerCase()) || ERN.find(e => tags.includes(e.toLowerCase())) || '';
   const summe = (zahl(d.arbeitszeit_min) || 0) + (zahl(d.backzeit_min) || 0);
   return {
@@ -324,6 +326,22 @@ function bildVon(r, quer = false) {
 }
 
 const AUSWERTUNG = auswertung({ rezepte: () => R, kalender, tagName, merke, erinnere, bild: r => bildVon(r), verlauf, FARBEN, trageEin, zeige: r => zeige(r), oeffne: d => oeffneFenster(d), segment, zuRezepten: () => geheZu('rezepte') });
+
+/* ---------- Angaben eines Rezepts ändern (angaben.js) ---------- */
+const ANGABEN = angaben({ $, el, ikon, chip: (...x) => chip(...x), symbolChip: (...x) => symbolChip(...x), merke, erinnere, original: k => modell(k, true), geaendert: frischeRezept, fertig: nachAngaben, oeffneFenster: d => oeffneFenster(d), GAENGE, ERN, ZUB, ZUB_BILD });
+// Das Rezept bleibt dasselbe Objekt, so stimmen auch offene Karte, Einkaufswagen und Vorschlag
+function frischeRezept(r) { Object.assign(r, modell(r.k)); if (offen === r) UHREN.kartenzeit(r.zeit); }
+function nachAngaben() {
+  AUSWERTUNG.ergaenze();
+  if (Z.tab === 'kochen' && !$('vorschlag').hidden) {
+    const v = $('vorschlag'), kopf = $$('.vk', v)[0];
+    if (kopf && reihe[stelle]) kopf.replaceWith(vorKopf(reihe[stelle].r));
+    $$('.teile>.teil', v).forEach((t, i) => { if (!kombi[i]) return; const n = kombiKachel(kombi[i], i, !!t.querySelector('.tausch')); t.replaceWith(n); if (quelle === t) quelle = n; });
+  } else { const y = scrollY; zeichne(); if (Z.tab !== 'kochen') scrollTo(0, y); }
+  // Die Kachel, in die das offene Rezept zurückfliegt, ist jetzt eine andere. Passt es nicht mehr zum Filter, wird ausgeblendet
+  if (quelle && !quelle.isConnected) quelle = $$('.kachel').find(k => k.rezept === offen && k.offsetHeight) || null;
+}
+$('stift').addEventListener('click', () => { if (offen) ANGABEN.oeffne(offen); });
 
 /* ---------- Bausteine ---------- */
 const chip = (t, an, klick) => el('button', { class: 'chip' + (an ? ' an' : ''), 'aria-pressed': String(!!an), text: t, klick });
@@ -909,7 +927,7 @@ const zuletzt = { kalender: 'kalender' }; // welche der beiden zuletzt offen war
 const KEHLE = 14;
 const hoch = () => 2 * ($('unten').clientHeight - 2); // Höhe des zweiten Kreises über dem Knopf, wenn offen
 // Fenster, die über der Leiste enden: die Leiste bleibt sichtbar und bedienbar. fenster() ist das vorderste
-const FENSTER = ['dZutat', 'dFilter', 'dEinkauf', 'dAus'];
+const FENSTER = ['dZutat', 'dFilter', 'dEinkauf', 'dAus', 'dAngaben'];
 const fenster = () => FENSTER.map($).find(d => d.open && !d.classList.contains('seite'));
 function oeffneFenster(d) { if (!d.open) d.show(); zeichneFrei(); sperreSeite(); stupse(); }
 for (const id of FENSTER) $(id).addEventListener('close', () => { zeichneFrei(); sperreSeite(); stupse(); });
@@ -1140,7 +1158,9 @@ function fuelleTage(r) {
   $('tageMenue').replaceChildren(...[-1, 0, 1].map(plus => {
     const d = tagPlus(plus), an = r.k.datei in gerichteAm(tagName(d));
     return el('button', { 'aria-pressed': String(an), klick: () => { if (performance.now() > TAGE.klickAus) waehleTag(d, r); } }, el('span', {}, gross(tagWort(d)), an && ikon('ok')), el('small', { text: d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }) }));
-  }), el('button', { class: 'mehr', 'aria-label': 'Anderen Tag wählen', klick: () => { if (performance.now() > TAGE.klickAus) oeffneTagFenster(r); } }, ikon('kalender')));
+  }), el('button', { class: 'mehr', 'aria-label': 'Anderen Tag wählen', klick: () => { if (performance.now() > TAGE.klickAus) oeffneTagFenster(r); } }, ikon('kalender')),
+    // beim langen Drücken auf eine Kachel, im offenen Rezept gibt es dafür den Stift oben
+    TAGE.huelle && el('button', { class: 'stift', klick: () => { if (performance.now() > TAGE.klickAus) { schliesseTage(); ANGABEN.oeffne(r); } } }, el('span', { text: 'Angaben ändern' }), ikon('stift')));
 }
 const tagWort = d => ['gestern', 'heute', 'morgen'][[-1, 0, 1].findIndex(p => tagName(tagPlus(p)) === tagName(d))] || d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
 function waehleTag(d, r) {
@@ -1531,7 +1551,7 @@ for (const id of ['ordner', 'dateien']) $(id).addEventListener('change', async e
   liest = false; e.target.value = '';
 });
 async function lade() {
-  R = (await alle()).map(modell); AUSWERTUNG.ergaenze();
+  R = (await alle()).map(k => modell(k)); AUSWERTUNG.ergaenze();
   for (const k of [...VORSCHAU.bilder.keys()]) vergissVorschau(k);
   $('zahlen').hidden = !R.length; $('zAlle').textContent = R.length;
   zuFragen(); zeichne();
@@ -2526,8 +2546,9 @@ function uebernimm(listen, karten) {
   if (listen.has('favoriten')) { favoriten.clear(); for (const n of listeVon(erinnere('favoriten', []))) favoriten.add(n); }
   if (listen.has('bausteine')) { for (const n of Object.keys(eigeneTeile)) delete eigeneTeile[n]; Object.assign(eigeneTeile, erinnere('bausteine', {})); }
   if (listen.has('kochen') && Z.tab !== 'kochen') { const n = erinnere('kochen', {}); K.drei = n.drei === true; K.vorrat = listeVon(n.vorrat); }
+  if (listen.has('angaben')) { ANGABEN.neu(); for (const r of R) Object.assign(r, modell(r.k)); }
   if (listen.has('zeiten')) UHREN.neu();
-  if (listen.has('kalender')) AUSWERTUNG.ergaenze();
+  if (listen.has('kalender') || listen.has('angaben')) AUSWERTUNG.ergaenze();
   if (karten) frisch = 'karten'; else frisch ||= 'listen';
   frische();
 }

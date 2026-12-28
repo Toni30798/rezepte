@@ -257,6 +257,7 @@ return {
     const u = document.getElementById('uhr'); u.classList.add('u-still'); ersteAnzeige = true; zeichne(); zeichneMale(); requestAnimationFrame(() => requestAnimationFrame(() => u.classList.remove('u-still')));
   },
   neu() { if (!zu() && datei) zeichneMale(); }, // Zeiten kamen von einem anderen Gerät
+  kartenzeit(minuten) { karte = minuten; if (!zu() && datei) zeichneMale(); }, // Zeit des Rezepts wurde geändert
   timer: laufend,
 };
 }
