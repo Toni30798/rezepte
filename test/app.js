@@ -1,4 +1,4 @@
-// Rezepte – Version 2.84
+// Rezepte – Version 2.85
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -12,8 +12,8 @@ const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const NS = 'http://www.w3.org/2000/svg';
 const GAENGE = ['Frühstück', 'Hauptgang', 'Dessert', 'Backen', 'Snack'];
 const ERN = ['Vegan', 'Vegetarisch', 'Fleisch', 'Fisch'];
-const ZUB = ['Ofen', 'Herd', 'Airfryer', 'Ohne Kochen'];
-const ZUB_BILD = { Ofen: 'ofen', Herd: 'herd', Airfryer: 'airfryer', 'Ohne Kochen': 'kalt' };
+const ZUB = ['Ofen', 'Herd', 'Airfryer', 'Küchenmaschine', 'Nutriblender', 'Ohne Kochen'];
+const ZUB_BILD = { Ofen: 'ofen', Herd: 'herd', Airfryer: 'airfryer', Küchenmaschine: 'maschine', Nutriblender: 'blender', 'Ohne Kochen': 'kalt' };
 const kurz = e => e === 'Vegetarisch' ? 'Veggie' : e; // Name im Filter
 
 function el(tag, eig = {}, ...kinder) {
@@ -280,7 +280,7 @@ function gekocht() {
 const FARBEN = {
   oben: ['#74bdf5', '#f3dcb8', '#ffe04a'],
   unten: ['#6fd088', '#f3dcb8', '#fcfaf4', '#bd5f49'],
-  geraet: { Ofen: '#ff6f4d', Airfryer: '#4a4b52', Herd: '#d0d4d9' },
+  geraet: { Ofen: '#ff6f4d', Airfryer: '#4a4b52', Herd: '#d0d4d9', Küchenmaschine: '#ffffff', Nutriblender: '#cbb084' },
 };
 // Gemischt wird in OKLab, dort entstehen zwischen zwei Farben keine grauen, matschigen Töne
 function zuLab(hex) {
@@ -469,7 +469,7 @@ function verteile(wo, passt, hoechstens) {
   const setze = d => wo.style.setProperty('--d', d.toFixed(3));
   setze(hoechstens); if (passt()) return true;
   let eng = 0, weit = hoechstens;
-  for (let i = 0; i < 7; i++) { const d = (eng + weit) / 2; setze(d); if (passt()) eng = d; else weit = d; }
+  for (let i = 0; i < 10; i++) { const d = (eng + weit) / 2; setze(d); if (passt()) eng = d; else weit = d; }
   setze(eng); return eng > 0 || passt();
 }
 function filterHoehe() {
