@@ -1,4 +1,4 @@
-// Rezepte – Version 2.90
+// Rezepte – Version 2.91
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -970,7 +970,7 @@ const inRezepten = () => Z.tab === 'rezepte' && !fenster() && ($('anzeige').hidd
 const raupeAuf = n => menue === n || n === 'filter' && menue !== 'kalender' && inRezepten() && (filterZahl() > 0 || !!RUECK.stand);
 const rohrOffen = () => raupeAuf('filter') && inRezepten() && (!menue || menue === 'filter') && RAUPEN.filter.kopf > hochVon('filter') * .75;
 const rohrZiel = () => !rohrOffen() || RUECK.holt ? 0 : filterZahl() ? $('gewaehlt').offsetWidth : RUECK.stand && RUECK.phase === 'da' ? $('gRueck').offsetWidth : 0;
-const wegZiel = () => rohrOffen() && !RUECK.holt && filterZahl() ? $('unten').clientWidth - $('unten').clientHeight : 0; // bis über das letzte Symbol der Leiste
+const wegZiel = () => rohrOffen() && !RUECK.holt && filterZahl() ? Math.min(rohrZiel() + 30, $('unten').clientWidth - $('unten').clientHeight) : 0; // direkt hinter den Tags, höchstens bis über das letzte Symbol der Leiste
 function stelleRaupen() {
   const H = $('unten').clientHeight || 68, klein = H / 2 - 6;
   for (const n in RAUPEN) {
@@ -1361,7 +1361,7 @@ function geheZu(neu, wieder = false) {
   for (const id of ['dEinkauf', 'dEinlesen']) if ($(id).open) $(id).close();
   zeichne();
   if (neu === 'wagen') zeigeEinkauf(wagen(), true);
-  if (neu === 'einst') { melde(''); zaehle(0, 0); WAHL.linkZu(); WAHL.raeume(); $('dEinlesen').show(); }
+  if (neu === 'einst') { melde(''); zaehle(0, 0); teilePille(false); WAHL.linkZu(); WAHL.raeume(); $('dEinlesen').show(); }
   scrollTo(0, STAND[neu] || 0);
   const liegt = LIEGT[neu]; LIEGT[neu] = null;
   if (liegt && wieder) holeRezept(liegt);
@@ -1596,7 +1596,11 @@ async function einlesen(dateien, ordner) {
 }
 // „Ordner neu einlesen“ aus der Raupe öffnet direkt die Ordnerauswahl. Der Fortschritt steht dann in den Einstellungen
 $('mOrdner').addEventListener('click', () => { menueOffen(null); $('ordner').click(); });
+// Eine Pille für beides: Antippen teilt sie in „PDFs“ und „Ordner“, denn das iPhone kann nicht beides im selben Fenster auswählen
+function teilePille(auf) { $('einPille').classList.toggle('auf', auf); $('einAuf').inert = auf; for (const id of ['ordner', 'dateien']) $(id).tabIndex = auf ? 0 : -1; }
+teilePille(false); $('einAuf').addEventListener('click', () => { teilePille(true); $('dateien').focus({ preventScroll: true }); });
 for (const id of ['ordner', 'dateien']) $(id).addEventListener('change', async e => {
+  teilePille(false);
   const f = [...e.target.files]; if (f.length && Z.tab !== 'einst') geheZu('einst');
   liest = true;
   try { await einlesen(f, id === 'ordner'); } catch (x) { console.error(x); melde('Speichern hat nicht geklappt: ' + (x?.message || x), true); }

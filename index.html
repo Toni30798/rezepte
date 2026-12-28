@@ -126,7 +126,7 @@ body:has(:is(#rWagen,#rEinst).aktiv) #suchleiste>*{opacity:.45;pointer-events:no
 .marke{flex:none;height:100%;display:flex;align-items:center;font-size:15px;font-weight:500;white-space:nowrap}.marke:active span{opacity:.5}
 .marke+.marke::before{content:"•";padding:0 7px;color:var(--le)}
 #gHol{width:46px;height:44px;display:grid;place-items:center;color:var(--ak)}#gHol .ic{width:21px;height:21px}
-/* Zurücksetzen: eigener Knopf ganz außen. Ausgangspunkt ist der Filterknopf, dahinter verschwindet er auch wieder */
+/* Zurücksetzen: eigener Knopf direkt hinter den Tags. Ausgangspunkt ist der Filterknopf, dahinter verschwindet er auch wieder */
 .unten>#gWeg{position:absolute;left:calc(6px + var(--k)/2 - 22px);bottom:calc(var(--h)/2 - 22px);width:44px;height:44px;color:var(--ak);visibility:hidden}#gWeg .ic{width:21px;height:21px}
 /* Leiste: verschwommene Pille hinter den Knöpfen. Mit den Raupen wächst sie nach oben, mit den gewählten Filtern zur Seite. Beide Umrisse zeichnet app.js (stelleRaupe) */
 #sockel{position:absolute;z-index:0;left:-40px;right:-40px;bottom:-40px;height:370px;pointer-events:none}
@@ -506,6 +506,9 @@ main:has(#s-auswertung:not([hidden])){padding-inline:max(12px,env(safe-area-inse
 /* Auswählen, Teilen, Löschen, Papierkorb (auswahl.js) */
 :root{--rot:#c8261b}@media (prefers-color-scheme:dark){:root{--rot:#ff7a6e}}.rot{color:var(--rot)}
 .w-r{display:flex;gap:8px;flex:none}.w-r .rund{background:var(--fl)}.w-t{height:44px;border-radius:22px;padding:0 18px;background:var(--fl);border:1px solid var(--rand);font-weight:600}.w-t[disabled]{opacity:.4}#hRezepte{white-space:nowrap}
+/* Beim Auswählen bleibt der Kopf mit „Alle“ und X beim Scrollen genau dort stehen, wo er ohnehin sitzt */
+body.wahl #s-rezepte>.kopf{position:sticky;top:calc(var(--oben) + 2px);z-index:4}body.wahl #s-rezepte>.kopf:before{content:"";position:absolute;inset:-4px -40px -14px;z-index:-1;background:linear-gradient(var(--bg) calc(100% - 14px),transparent);pointer-events:none}
+@media (max-width:350px){body.wahl #hRezepte{font-size:28px}}
 body.wahl #unten{opacity:0;visibility:hidden;pointer-events:none}body.wahl #unten *{visibility:hidden!important}
 #wahlLeiste{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:var(--unten);width:min(calc(100% - 24px),420px);height:var(--h);padding:6px;display:flex;gap:6px;border-radius:calc(var(--h)/2);animation:blendet .2s}
 #wahlLeiste button{flex:1;border-radius:99px;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:600;font-size:16.500px;background:var(--fl)}#wahlLeiste .ic{width:23px;height:23px}#wahlLeiste [disabled]{opacity:.4}
@@ -519,6 +522,7 @@ body.wahl #l-rezepte.balken .kachel{padding-right:48px}
 .blatt-kurz{height:fit-content;margin:auto auto 0!important;max-height:calc(100dvh - env(safe-area-inset-top) - 22px - var(--unten) - var(--h))!important}.blatt-kurz[open]{animation:ausauf .28s cubic-bezier(.2,.8,.2,1)}.blatt-kurz .innen{padding:10px 14px 14px}.blatt-kurz .box{margin:0;padding:4px 14px}.blatt-kurz .fuss .rund{width:50px;height:50px;margin-left:auto}.blatt-kurz .fuss .gross{min-height:50px}.blatt-kurz .fuss p{flex:1;margin:0 4px;color:var(--le);font-size:13px;line-height:1.3}
 .t-z{display:flex;align-items:center;gap:12px;min-height:56px}.t-z+.t-z{border-top:1px solid var(--li)}.t-z .bild{width:58px;height:40px;flex:none;aspect-ratio:auto;border-radius:10px;grid-template-rows:100%;overflow:hidden}.t-z .bild :is(.mix,img){height:100%;aspect-ratio:auto;object-fit:cover}.t-z .bild.ohne svg{width:20px;height:20px}.t-z b{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t-z small{color:var(--le);font-size:13.500px}.t-z button{width:44px;height:44px;margin-right:-12px;display:grid;place-items:center;color:var(--le)}.t-z button .ic{width:18px;height:18px}
 .t-w{display:grid;grid-template-columns:1fr 1fr;gap:10px}#tListe:not([hidden])+.t-w{margin-top:12px}.t-w button{border-radius:26px;background:var(--box);border:1px solid var(--rand);padding:16px 8px 14px;display:grid;justify-items:center;align-content:start;gap:3px;text-align:center;opacity:1}.t-w i{width:52px;height:52px;border-radius:50%;background:var(--fu);display:grid;place-items:center;margin-bottom:6px;transition:background .2s}.t-w b{font-size:16.500px}.t-w small{color:var(--le);font-size:13px;line-height:1.3;max-width:130px;min-height:2.6em}.t-w .fertig i{background:var(--akf);color:#fff}
+#einPille{display:grid;grid-template-columns:1fr 1fr;gap:10px}#einPille>*{grid-row:1;margin:0!important;transition:opacity .2s}#einPille>#einAuf{grid-column:1/-1;z-index:1}#einPille>label:nth-child(2){grid-column:1}#einPille>label:nth-child(3){grid-column:2}#einPille:not(.auf) label,#einPille.auf #einAuf{opacity:0}#einPille.auf #einAuf{pointer-events:none}
 #linkAuf{margin-top:10px}#linkForm{height:54px;border-radius:27px;margin-top:10px;padding-right:7px}#linkForm button{width:40px;height:40px;border-radius:50%;background:var(--akf);color:#fff}#linkText{margin:10px 6px 0;min-height:0}#linkListe{margin:10px 0 0;padding:4px 14px}#linkDazu{margin-top:10px}#dEinlesen .such{margin-bottom:0}
 #papier{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;border-radius:27px;padding:0 18px;background:var(--fu);font-weight:600;font-size:17.500px;margin:14px 0 2px}#papier span{margin-left:auto;color:var(--le);font-weight:500}#papier .ic{width:22px;height:22px}#papier .ic:last-child{width:16px;height:16px;color:var(--le)}
 .blatt-kurz #pListe{padding:4px 6px 4px 16px}.p-z{display:flex;align-items:center;gap:2px;min-height:60px}.p-z+.p-z{border-top:1px solid var(--li)}.p-z div{flex:1;min-width:0}.p-z :is(b,small){display:block;white-space:nowrap;overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 30px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 30px),transparent)}.p-z b{font-weight:500}.p-z small{color:var(--le);font-size:13.500px}.p-z button{width:44px;height:44px;display:grid;place-items:center}.p-z .ic{width:22px;height:22px}.p-z .gr{color:var(--ja)}
@@ -655,7 +659,7 @@ body.wahl #l-rezepte.balken .kachel{padding-right:48px}
 <div class="unten" id="unten">
   <div id="sockel" aria-hidden="true"><div class="hs"><svg><path/></svg></div><div class="hg"></div><svg class="hr"><path/></svg></div>
   <button class="kreis glas" id="gWeg" aria-label="Alle Filter zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button>
-  <div id="kFrei"><button class="kreis glas" id="kAlle" hidden></button><button class="gross" id="kLos" hidden></button><button class="gross" id="fLos" hidden></button><button class="gross" id="kAuf" hidden></button><button class="kreis glas" id="kWeg" aria-label="Zutaten und Filter zurücksetzen"><svg class="ic"><use href="#i-neustart"/></svg></button><button class="kreis glas" id="fWeg" aria-label="Alle Filter zurücksetzen" hidden><svg class="ic"><use href="#i-neustart"/></svg></button><button class="kreis glas" id="kWurf" hidden><svg class="ic"><use href="#i-wurf"/></svg></button></div>
+  <div id="kFrei"><button class="kreis glas" id="kAlle" hidden></button><button class="gross" id="kLos" hidden></button><button class="gross" id="fLos" hidden></button><button class="gross" id="kAuf" hidden></button><button class="kreis glas" id="kWeg" aria-label="Zutaten und Filter zurücksetzen"><svg class="ic"><use href="#i-filterweg"/></svg></button><button class="kreis glas" id="fWeg" aria-label="Alle Filter zurücksetzen" hidden><svg class="ic"><use href="#i-filterweg"/></svg></button><button class="kreis glas" id="kWurf" hidden><svg class="ic"><use href="#i-wurf"/></svg></button></div>
   <div class="raupe" id="rFilter">
     <div class="haut" aria-hidden="true"><div class="hg"></div><svg class="hr"><path/></svg></div>
     <div class="rohr" id="gewaehlt"><div id="gMarken" role="group" aria-label="Gewählte Filter"></div></div>
@@ -731,8 +735,7 @@ body.wahl #l-rezepte.balken .kachel{padding-right:48px}
   <h3>Dropbox</h3>
   <div id="dbInhalt"></div>
   <h3 class="dbtitel">Rezepte hinzufügen</h3>
-  <label class="gross hell">Einzelne PDFs auswählen<input type="file" id="dateien" accept="application/pdf,.pdf" multiple></label>
-  <label class="gross hell">Ganzen Ordner einlesen<input type="file" id="ordner" webkitdirectory multiple></label>
+  <div id="einPille"><button class="gross hell" id="einAuf">PDF/Ordner einlesen</button><label class="gross hell">PDFs<input type="file" id="dateien" accept="application/pdf,.pdf" multiple aria-label="Einzelne PDFs auswählen"></label><label class="gross hell">Ordner<input type="file" id="ordner" webkitdirectory multiple aria-label="Ganzen Ordner einlesen"></label></div>
   <button class="gross hell" id="linkAuf">Link einfügen</button>
   <form class="such" id="linkForm" hidden><svg class="ic"><use href="#i-link"/></svg><input id="linkEin" type="text" inputmode="url" placeholder="Link hier einfügen" aria-label="Link zu geteilten Rezepten" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button aria-label="Rezepte laden"><svg class="ic"><use href="#i-ok"/></svg></button></form>
   <p class="meldung" id="linkText" role="status" hidden></p>
@@ -742,7 +745,7 @@ body.wahl #l-rezepte.balken .kachel{padding-right:48px}
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   <button id="papier"><svg class="ic"><use href="#i-muell"/></svg>Papierkorb<span id="pZahl"></span><svg class="ic"><use href="#i-vor"/></svg></button>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.90</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.91</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
