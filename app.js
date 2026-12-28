@@ -1,4 +1,4 @@
-// Rezepte – Version 2.82
+// Rezepte – Version 2.83
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -1548,7 +1548,7 @@ async function ergaenze() {
 /* ---------- Bildschirm anlassen, solange ein Rezept offen ist ---------- */
 const WACH_MAX = 2 * 60 * 60 * 1000; // so lange ohne Berührung, dann darf er wieder ausgehen
 let sperre = null, holt = false, wachBis = 0, wachUhr = 0;
-const sollWach = () => !document.hidden && (UHREN.timer() || !$('anzeige').hidden && Date.now() < wachBis); // ein laufender Timer klingelt nur bei offener App
+const sollWach = () => !document.hidden && (UHREN.klingelt() || !$('anzeige').hidden && Date.now() < wachBis); // ein laufender Timer klingelt nur bei offener App
 async function pruefeWach() {
   if (!sollWach()) { const s = sperre; sperre = null; s?.release().catch(() => {}); return; }
   if (sperre || holt || !navigator.wakeLock) return;
@@ -1574,7 +1574,7 @@ function fertigGekocht(datei) {
   setze(true, 'Für heute im Kalender eingetragen.');
   return () => setze(false, 'Wieder aus dem Kalender genommen.');
 }
-const UHREN = uhren({ merke, erinnere, wach: () => pruefeWach(), gekocht: fertigGekocht });
+const UHREN = uhren({ merke, erinnere, wach: () => pruefeWach(), gekocht: fertigGekocht, melde: text => { zeigeRueckgaengig(text, null, 4500); $('geleertToast').classList.add('hoch'); } });
 pruefeWach();
 $('anzeige').addEventListener('pointerdown', wach);
 

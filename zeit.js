@@ -4,11 +4,14 @@
 const $ = i => document.getElementById('u-' + i), zwei = n => String(n).padStart(2, '0');
 const RUNDE = 30, HOECHST = 240, KLINGELT = 60e3; // Minuten je Umdrehung, längster Timer, so lange klingelt er höchstens
 const uhr = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}:${zwei(m)}:${zwei(s % 60)}` : `${m}:${zwei(s % 60)}`; };
-const leerS = () => ({ start: 0, summe: 0 }), leerT = () => ({ ende: 0, dauer: 0 });
+const leerS = () => ({ start: 0, summe: 0 }), leerT = () => ({ ende: 0, dauer: 0 }); // T.fern: Der Timer der Uhr klingelt, die App zeigt nur die Zeit
+
+// Die Uhr klingelt auch bei gesperrtem Gerät: Der Kurzbefehl „Rezept-Timer“ bekommt die Minuten als Text und stellt damit ihren Timer
+const KURZBEFEHL = 'Rezept-Timer';
 
 // merke, erinnere: Speicher der App. wach: der Bildschirm soll neu entscheiden, ob er an bleibt
 // gekocht(datei): das Rezept ist gekocht. Gibt zurück, wie sich das rückgängig machen lässt, oder null
-export function uhren({ merke: lege, erinnere, wach, gekocht }) {
+export function uhren({ merke: lege, erinnere, wach, gekocht, melde }) {
 const alle = erinnere('stoppuhr', {}), anzeige = document.getElementById('anzeige'), zu = () => anzeige.hidden;
 for (const [d, x] of Object.entries(alle)) if (!x?.S || !x?.T) delete alle[d];
 let datei = '', name = '', karte = null, S = leerS(), T = leerT(), davor = null, neueste = '', rueckUhr = 0;
@@ -16,7 +19,7 @@ function merke() {
   if (S.start || S.summe || T.ende) alle[datei] = { S, T, name }; else delete alle[datei];
   lege('stoppuhr', alle); wach();
 }
-const laufend = () => Object.values(alle).some(x => x.T.ende);
+const laufend = () => Object.values(alle).some(x => x.T.ende), klingelnd = () => Object.values(alle).some(x => x.T.ende && !x.T.fern);
 
 /* ---------- Weiche Wechsel ---------- */
 // Bewegt sich wie die App auch bei „Bewegung reduzieren“
@@ -77,8 +80,12 @@ const los = e => { if (!zieht || e.pointerId !== zieht.id) return; const { tipp,
 $('rad').addEventListener('pointerup', los); $('rad').addEventListener('pointercancel', los);
 $('rad').addEventListener('keydown', e => { if (e.key === 'Home' && !T.ende) { e.preventDefault(); gleite(0); } const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key]; if (d && !T.ende) { e.preventDefault(); setze(wert + d); } });
 $('tLos').addEventListener('click', () => { if (!T.ende && wert) { T = { ende: Date.now() + wert * 6e4, dauer: wert }; tonAn(); } fertig = false; merke(); zeichne(); });
+$('tUhr').addEventListener('click', () => {
+  if (T.ende || !wert) return; const min = wert; T = { ende: Date.now() + min * 6e4, dauer: min, fern: true }; fertig = false; merke(); zeichne();
+  location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(KURZBEFEHL)}&input=text&text=${min}`;
+});
 // Das x in der Mitte gibt es nur, während der Timer läuft: beendet ihn und stellt auf 0
-$('tWeg').addEventListener('click', () => { if (T.ende) { roh = (T.ende - Date.now()) / 6e4; T = leerT(); merke(); tonAus(); } gleite(0); });
+$('tWeg').addEventListener('click', () => { if (T.ende) { const { fern } = T; roh = (T.ende - Date.now()) / 6e4; T = leerT(); merke(); tonAus(); if (fern) melde('Der Timer in der Uhr läuft noch. Beende ihn dort.'); } gleite(0); });
 
 /* ---------- Stoppuhr ---------- */
 const gestoppt = () => (S.summe + (S.start ? Date.now() - S.start : 0)) / 1000;
@@ -200,8 +207,8 @@ function zeichne() {
   const rest = T.ende ? Math.max(0, (T.ende - Date.now()) / 1000) : 0;
   const an = !!T.ende; $('rad').classList.toggle('u-laeuft', an); zeichneRad(an ? rest / 60 : roh);
   const lang = an && rest >= 3600; wechsel($('tZahl'), an ? uhr(Math.ceil(rest)) : wert, an ? lang ? 'lang' : 'uhr' : 'min'); $('tZahl').classList.toggle('u-lang', lang); const e = new Date(an ? T.ende : Date.now() + wert * 6e4);
-  wechsel($('tText'), fertig ? 'Fertig!' : an || wert ? `${an ? '' : 'min, '}bis ${e.getHours()}:${zwei(e.getMinutes())}` : 'min aufdrehen', fertig ? 'fertig' : an ? 'an' : wert ? 'wert' : 'leer');
-  $('tLos').classList.toggle('u-aus', an); $('tLos').disabled = !wert; $('tWeg').classList.toggle('u-aus', !an);
+  wechsel($('tText'), fertig ? 'Fertig!' : an || wert ? `${an ? T.fern ? 'Uhr, ' : '' : 'min, '}bis ${e.getHours()}:${zwei(e.getMinutes())}` : 'min aufdrehen', fertig ? 'fertig' : an ? 'an' : wert ? 'wert' : 'leer');
+  $('tLos').classList.toggle('u-aus', an); $('tUhr').classList.toggle('u-aus', an); $('tLos').disabled = $('tUhr').disabled = !wert; $('tWeg').classList.toggle('u-aus', !an);
   $('rad').setAttribute('aria-valuenow', wert); $('rad').setAttribute('aria-valuetext', `${wert} Minuten`);
   const s = gestoppt(), st = S.start ? 'Läuft' : S.summe ? 'Angehalten' : 'Stoppuhr'; wechsel($('sZahl'), uhr(s), nullung); wechsel($('sText'), st, st);
   $('sLos').setAttribute('aria-label', S.start ? 'Stopp' : S.summe ? 'Weiter' : 'Start'); tropfe(ersteAnzeige); ersteAnzeige = false;
@@ -213,7 +220,7 @@ function zeichne() {
 let klang = null, klingelUhr = 0, klingelBis = 0; const fertige = new Map(), hinweis = document.getElementById('timerToast');
 const sitzung = art => { try { if (navigator.audioSession) navigator.audioSession.type = art; } catch { /* ältere Geräte: dann gilt der Stummschalter */ } };
 function tonAn() { try { klang ||= new (window.AudioContext || window.webkitAudioContext)(); if (klang.state !== 'running') klang.resume().catch(() => {}); } catch { /* ohne Ton bleibt der Hinweis */ } }
-function tonAus() { if (!laufend() && !klingelUhr) klang?.suspend?.().catch(() => {}); }
+function tonAus() { if (!klingelnd() && !klingelUhr) klang?.suspend?.().catch(() => {}); }
 function laeute() {
   if (Date.now() > klingelBis) return stille();
   if (!klang) return; if (klang.state !== 'running') { klang.resume().catch(() => {}); return; }
@@ -229,13 +236,13 @@ function hinweisWeg() { stille(); fertige.clear(); hinweis.classList.add('u-aus'
 hinweis.querySelector('button').addEventListener('click', hinweisWeg);
 document.getElementById('uhr').addEventListener('pointerdown', () => { if (fertige.size) hinweisWeg(); });
 // Nach neuem Laden oder einem Anruf darf der Ton erst nach der nächsten Berührung wieder
-document.addEventListener('click', () => { if (laufend() || klingelUhr) tonAn(); });
+document.addEventListener('click', () => { if (klingelnd() || klingelUhr) tonAn(); });
 function pruefe() {
   let neu = false;
   for (const [d, x] of Object.entries(alle)) {
     if (!x.T.ende || x.T.ende > Date.now()) continue;
-    const { ende, dauer } = x.T; neu = true; fertige.set(d, [x.name, ende]);
-    if (Date.now() - ende < 2 * 60e3) klingelBis = Date.now() + KLINGELT; // viel zu spät zurück in der App: nur noch der Hinweis
+    const { ende, dauer, fern } = x.T; neu = true; fertige.set(d, [x.name, ende]);
+    if (!fern && Date.now() - ende < 2 * 60e3) klingelBis = Date.now() + KLINGELT; // viel zu spät zurück in der App: nur noch der Hinweis
     x.T = leerT(); if (!x.S.start && !x.S.summe) delete alle[d];
     if (d === datei) { T = leerT(); if (!zu()) { roh = 0; wert = dauer; fertig = true; gleite(dauer, true); } }
   }
@@ -245,7 +252,7 @@ function pruefe() {
   if (klingelBis > Date.now() && !klingelUhr) { sitzung('playback'); klingelUhr = setInterval(laeute, 1600); laeute(); }
 }
 const takt = () => { if (laufend()) pruefe(); if (!zu() && !zieht && (S.start || T.ende || wert)) zeichne(); };
-setInterval(takt, 250); document.addEventListener('visibilitychange', () => { if (!document.hidden) { takt(); if (laufend() && klang) tonAn(); } });
+setInterval(takt, 250); document.addEventListener('visibilitychange', () => { if (!document.hidden) { takt(); if (klingelnd() && klang) tonAn(); } });
 
 return {
   // Ein Rezept wird gezeigt: alles steht sofort auf seinem Stand, ohne Übergang
@@ -257,6 +264,6 @@ return {
     const u = document.getElementById('uhr'); u.classList.add('u-still'); ersteAnzeige = true; zeichne(); zeichneMale(); requestAnimationFrame(() => requestAnimationFrame(() => u.classList.remove('u-still')));
   },
   neu() { if (!zu() && datei) zeichneMale(); }, // Zeiten kamen von einem anderen Gerät
-  timer: laufend,
+  timer: laufend, klingelt: klingelnd,
 };
 }
