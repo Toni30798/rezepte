@@ -1,4 +1,4 @@
-// Rezepte – Version 2.99
+// Rezepte – Version 2.99.1
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -1232,22 +1232,25 @@ function stupse() {
 const sperreSeite = () => { $('main').inert = !!menue || !$('anzeige').hidden && !$('anzeige').classList.contains('schliesst') || suchtGerade() || !!fenster() || !!TAGE.rezept && !TAGE.druck; $('dFilter').inert = $('dZutat').open; };
 function menueOffen(welche) {
   if (welche === menue) return;
-  const vorher = menue; menue = welche; ROLL.finger = false;
+  const vorher = menue; menue = welche; ROLL.finger = false; ROLL.y = scrollY;
   if (welche === 'wagen') for (const id of ['mPon', 'mLeer']) $(id).disabled = !wagen().length;
   $('unten').classList.toggle('offen', !!welche); sperreSeite();
   stupse();
   // Den Fokus nur bei Bedienung mit Tasten mitnehmen: in Safari kann er sonst die Seite verschieben
   if (document.documentElement.classList.contains('tasten')) { const { huelle, perlen } = RAUPEN[welche || vorher], p = welche && perlen.map($).find(x => !x.disabled); (p || $$('.kreis', huelle)[0]).focus({ preventScroll: true }); }
 }
-// Runterrollen macht Platz: Eine nur zur Auswahl offene Raupe geht zu. Die Leiste mit den gewählten Filtern bleibt
-const ROLL = { y: 0, finger: false }; // y: höchste Stelle seit dem letzten Runterrollen, finger: seit dem Öffnen der Raupe berührt (Nachlaufen zählt nicht)
+// Eine offene Raupe geht zu, sobald man daneben den Bildschirm berührt oder rollt. Die Leiste mit den gewählten Filtern bleibt.
+// Der Finger zählt schon beim Aufsetzen: so klappt es auch, wo es nichts zu rollen gibt. Das Rollen selbst zählt für Maus und Trackpad
+const ROLL = { y: 0, finger: false }; // y: Stelle beim Öffnen, finger: seitdem berührt (Nachlaufen zählt nicht)
 for (const art of ['touchstart', 'wheel']) addEventListener(art, () => { ROLL.finger = true; }, { passive: true, capture: true });
-addEventListener('scroll', () => {
-  const y = Math.min(Math.max(0, scrollY), Math.max(0, document.documentElement.scrollHeight - innerHeight));
-  if (y - ROLL.y < 24) { ROLL.y = Math.min(ROLL.y, y); return; }
-  ROLL.y = y;
-  if (menue && ROLL.finger && !druck) menueOffen(null);
-}, { passive: true });
+addEventListener('scroll', () => { if (menue && ROLL.finger && !druck && Math.abs(scrollY - ROLL.y) > 8) menueOffen(null); }, { passive: true });
+addEventListener('wheel', e => { if (menue && !druck && Math.abs(e.deltaY) > 3) menueOffen(null); }, { passive: true });
+let daneben = false; // diese Berührung hat gerade eine Raupe geschlossen
+addEventListener('pointerdown', e => {
+  if (!e.isPrimary) return;
+  daneben = !!menue && !druck && !e.target.closest?.('.raupe.aktiv,#gWeg,#suchleiste'); if (daneben) menueOffen(null);
+}, true);
+addEventListener('pointercancel', () => { daneben = false; }, true); // wurde ein Rollen, kein Tippen
 // Rezept auf oder zu: die Raupe zieht sich zurück oder kommt wieder
 new MutationObserver(stupse).observe($('anzeige'), { attributes: true, attributeFilter: ['hidden', 'class'] });
 // Kurz antippen öffnet den Bereich, lange drücken zeigt erst nur die Raupe, der Bereich darunter bleibt.
@@ -1315,6 +1318,13 @@ for (const [id, welche] of [['rezepteKnopf', 'filter'], ['kalenderKnopf', 'kalen
   knopf.addEventListener('keydown', e => { if (e.key === 'ArrowUp') { e.preventDefault(); oeffneRaupe(welche); } });
 }
 for (const x of $$('.raupe')) x.addEventListener('contextmenu', e => e.preventDefault());
+// Ein Tippen neben die Raupe schließt sie nur, ein Rezept darunter öffnet sich nicht. Die Knöpfe im Kopf der Seite und in der Leiste wirken gleich mit, etwa Kacheln oder Balken
+addEventListener('click', e => {
+  if (!daneben || !e.isTrusted) return;
+  daneben = false;
+  const wirkt = x => x.closest('main .kopf button,main .fest button,#unten .kreis'); if (wirkt(e.target)) return;
+  e.preventDefault(); e.stopPropagation(); document.elementsFromPoint(e.clientX, e.clientY).map(wirkt).find(Boolean)?.click();
+}, true);
 $('schleier').addEventListener('click', () => { if (performance.now() > klickAus) menueOffen(null); });
 addEventListener('resize', () => { stelleRaupen(); stupse(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('unten').classList.contains('offen')) menueOffen(null); });
@@ -1530,7 +1540,7 @@ function geheZu(neu, wieder = false) {
   zeichne();
   if (neu === 'wagen') zeigeEinkauf(wagen(), true);
   if (neu === 'einst') { melde(''); zaehle(0, 0); teilePille(false); WAHL.linkZu(); WAHL.raeume(); $('dEinlesen').show(); }
-  scrollTo(0, STAND[neu] || 0); ROLL.y = scrollY;
+  scrollTo(0, STAND[neu] || 0);
   const liegt = LIEGT[neu]; LIEGT[neu] = null;
   if (liegt && wieder) holeRezept(liegt);
   stupse();
