@@ -16,10 +16,10 @@
 <link rel="apple-touch-icon" href="icon.png?v=5">
 <link rel="icon" href="icon.png?v=5">
 <style>
-:root{--bg:#f8f1e8;--e1:#2f9a48;--e2:#dd9a00;--e3:#a5472f;--e4:#2f7fd0;--e5:#85858e;--z1:#d9652b;--z2:#5b7f9c;--z3:#23918a;--z4:#1c1c1e;--gd:#1c1c1e;--gt:#9aa1ab;--gb:#ffffffa8;--gl:#8f959f;--gm:#6b7079;--v1:#ffd9b8;--v2:#cfe9d8;--v3:#c9dcf8;--fl:#ffffffa3;--kachel:#fffffff0;--blass:#b3aea7;--rand:#ffffffc7;--tx:#1c1c1e;--le:#5f5f66;--fu:#3c3c4317;--li:#3c3c4326;
+:root{--bg:#f8f1e8;--haus:#4a7fa8;--e1:#2f9a48;--e2:#dd9a00;--e3:#a5472f;--e4:#2f7fd0;--e5:#85858e;--z1:#d9652b;--z2:#5b7f9c;--z3:#23918a;--z4:#1c1c1e;--gd:#1c1c1e;--gt:#9aa1ab;--gb:#ffffffa8;--gl:#8f959f;--gm:#6b7079;--v1:#ffd9b8;--v2:#cfe9d8;--v3:#c9dcf8;--fl:#ffffffa3;--kachel:#fffffff0;--blass:#b3aea7;--rand:#ffffffc7;--tx:#1c1c1e;--le:#5f5f66;--fu:#3c3c4317;--li:#3c3c4326;
  --ak:#b93f1c;--kir:#9e1b3f;--akf:#cf4a24;--glas:#ffffffb3;--leiste:#fffdfae0;--blatt:#fbf6ef;--box:#ffffffc9;--daumen:#fff;--ja:#2a7d40;--schatten:#00000024;
  --y:#fdeec2;--k:clamp(50px,14.200vw,56px);--h:calc(var(--k) + 12px);--sockel:#fffdfa73;--knopf:#ffffffc4;--oben:calc(env(safe-area-inset-top) + 12px);--nebel:linear-gradient(var(--bg) var(--oben),transparent calc(var(--oben) + 90px)),color-mix(in srgb,var(--bg) 55%,transparent);--unten:max(14px,calc(env(safe-area-inset-bottom) - 10px))}
-@media (prefers-color-scheme:dark){:root{--bg:#131318;--e1:#62d17e;--e2:#f6c544;--e3:#dd8368;--e4:#74b4f5;--e5:#c9c9d1;--z1:#ff9a62;--z2:#9dc0dc;--z3:#5fcdc3;--z4:#fff;--gd:#0b0b0d;--gt:#aeb5bf;--gb:#ffffff26;--gl:#d3d7de;--gm:#fff;--v1:#4b2d20;--v2:#1a3b2e;--v3:#1f3155;--fl:#ffffff17;--kachel:#ffffff17;--blass:#74747d;--rand:#ffffff1f;--tx:#fff;--le:#aeaeb6;--fu:#ffffff1f;--li:#ffffff24;
+@media (prefers-color-scheme:dark){:root{--bg:#131318;--haus:#7fb6dc;--e1:#62d17e;--e2:#f6c544;--e3:#dd8368;--e4:#74b4f5;--e5:#c9c9d1;--z1:#ff9a62;--z2:#9dc0dc;--z3:#5fcdc3;--z4:#fff;--gd:#0b0b0d;--gt:#aeb5bf;--gb:#ffffff26;--gl:#d3d7de;--gm:#fff;--v1:#4b2d20;--v2:#1a3b2e;--v3:#1f3155;--fl:#ffffff17;--kachel:#ffffff17;--blass:#74747d;--rand:#ffffff1f;--tx:#fff;--le:#aeaeb6;--fu:#ffffff1f;--li:#ffffff24;
  --ak:#ff8a6b;--kir:#e0557a;--glas:#35353bb8;--sockel:#2b2b3287;--knopf:#ffffff1c;--leiste:#2b2b32e0;--blatt:#26262c;--box:#ffffff12;--daumen:#ffffff42;--ja:#5fcf7b;--schatten:#00000073;
  --y:#5c4c20}}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -261,7 +261,9 @@ dialog#dFilter{max-width:none;padding-inline:max(32px,calc((100% - 1100px)/2))}
 .kachel{position:relative}.kachel .fav{color:var(--kir);fill:currentColor;width:20px;height:20px}
 #l-favoriten .leer .gross{margin-top:16px}
 /* Balken statt Kacheln (Knopf oben rechts) */
-[data-ansicht]{color:var(--ak)}[data-ansicht] .ic{stroke-width:1.8}
+/* Der Wechsel Kacheln und Balken steht als bloßes Zeichen neben der Sortierung */
+.ordnung{display:flex;align-items:center;gap:6px}[data-ansicht]{color:var(--ak);width:40px;height:40px;margin-right:-9px;padding:0;display:grid;place-items:center}[data-ansicht] .ic{width:23px;height:23px;stroke-width:1.8}
+#zoom .ic{width:24px;height:24px;transition:transform .3s}#zoom.klein .ic{transform:rotate(180deg)}
 .raster.balken{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px}
 /* Balken wischen: Der Balken bleibt stehen. Rechts im Balken sitzen Herz und Einkaufswagen, beim Hinauswischen verschwindet eins unter dem anderen (wischbalken) */
 .wz{position:relative;min-width:0}.wz>.kachel{width:100%;height:100%;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -338,10 +340,11 @@ dialog.seite{z-index:3;inset:0 0 calc(var(--unten) + var(--h))!important;width:1
 .art{transition:opacity .16s}.art.blass{opacity:0}@keyframes blendet{from{opacity:0}}.toast{animation:blendet .25s}
 #einkaufListe .leer{height:100%;display:grid;place-content:center;justify-items:center;font-size:17px}#einkaufListe .gross{width:auto;padding:0 24px;display:flex;align-items:center;gap:9px;margin-top:20px}
 /* Einkaufen: Zutaten abhaken, Menge und Eigenschaften ergänzen, an Pon senden */
-#dEinkauf h3{font-size:15px;color:var(--le);font-weight:600;margin:16px 6px 6px}#dEinkauf .box{padding:2px 0;margin:0;overflow:hidden}#einkaufListe.wandert .box{overflow:visible}#einkaufListe.wandert .haus{display:none}
+#dEinkauf h3{font-size:15px;color:var(--le);font-weight:600;margin:16px 6px 6px}#dEinkauf .box{padding:2px 0;margin:0;overflow:hidden}#einkaufListe.wandert .box{overflow:visible}
 .art{position:relative;padding:0 14px}.art+.art::before{content:"";position:absolute;top:0;left:14px;right:14px;height:1px;background:var(--li)}.wandert .art.mit{z-index:1;background:var(--blatt);border-radius:20px}
-.zug{position:relative;display:flex;align-items:center;gap:10px;touch-action:pan-y;-webkit-user-select:none;user-select:none}.zug.los{transition:transform .22s cubic-bezier(.3,.75,.2,1)}
-.zug .haus{position:absolute;left:calc(100% + 14px);top:0;bottom:0;width:100vw;padding-left:0;background:#4a7394;color:#fff;font-size:12px;font-weight:600}.zug .haus.zurueck{background:var(--akf)}.zug .haus span{width:92px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.zug .haus .ic{width:24px;height:24px}
+.zug{position:relative;display:flex;align-items:center;gap:10px;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+/* Haus zum Reinwischen, wie Herz und Einkaufswagen in der Balkenansicht */
+.hausfeld{position:absolute;right:-14px;top:0;bottom:0;width:116px;overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(90deg,transparent,#000 22px);mask:linear-gradient(90deg,transparent,#000 22px)}.hausfeld .ic{position:absolute;right:38px;top:calc(50% - 11px);width:22px;height:22px;color:var(--haus);fill:color-mix(in srgb,var(--haus) 26%,transparent);transition:scale .22s cubic-bezier(.3,1.9,.5,1)}.hausfeld .bereit{scale:1.22}.art .was span{padding-right:30px}.art .was>.ic{transition:transform .2s,opacity .15s!important}.zieht .was>.ic{opacity:0}
 .art .hak{width:44px;height:52px;margin-left:-9px;display:grid;place-items:center;flex:none}.art .hak i{width:25px;height:25px;border-radius:50%;border:2px solid var(--li);display:grid;place-items:center;color:#fff}.art .hak .ic{width:17px;height:17px;stroke-width:3;opacity:0}
 .art .hak[aria-checked=true] i{background:var(--akf);border-color:var(--akf)}.art .hak[aria-checked=true] .ic{opacity:1}
 .art .was{flex:1;min-width:0;min-height:52px;padding:5px 0;text-align:left;display:flex;align-items:center;gap:8px}.art .was span{flex:1;min-width:0}.art .was b{display:block;font-weight:600}.art .was small{display:block;color:var(--le);font-size:14px;overflow-wrap:anywhere}.art .was .ic{width:18px;height:18px;color:var(--le);transition:transform .2s}.art .was[aria-expanded=true] .ic{transform:rotate(90deg)}
@@ -555,6 +558,7 @@ main:has(#s-auswertung:not([hidden])){padding-inline:max(12px,env(safe-area-inse
 <symbol id="i-haus" viewBox="0 0 24 24"><path d="M4 11.500 12 4.500l8 7M6 10v9.500h4.500V14.500h3v5H18V10"/></symbol>
 <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
 <symbol id="i-stift" viewBox="0 0 24 24"><path d="M4.500 19.500l1-4.300L16.200 4.500a2 2 0 0 1 2.800 0l.5.5a2 2 0 0 1 0 2.800L8.800 18.500l-4.300 1ZM14 6.700l3.300 3.300"/></symbol>
+<symbol id="i-groesser" viewBox="0 0 24 24"><rect x="2.500" y="15" width="6" height="6.500" rx="1.500"/><rect x="11" y="2.500" width="10.500" height="13" rx="2.200"/><path d="M3 15.200 11.500 3.200M8.200 21.300l12.800-6.200" stroke-width="1.400"/></symbol>
 <symbol id="i-leer" viewBox="0 0 24 24"></symbol>
 </defs></svg>
 <div class="grund"></div>
@@ -562,14 +566,14 @@ main:has(#s-auswertung:not([hidden])){padding-inline:max(12px,env(safe-area-inse
 <div id="oben"></div>
 <main id="main">
 <section id="s-rezepte">
-  <div class="kopf"><h1>Rezepte</h1><button class="rund" data-ansicht></button></div>
+  <div class="kopf"><h1>Rezepte</h1></div>
   <div class="seg" id="segGang" role="group" aria-label="Gang"></div>
-  <div class="unter"><b id="z-rezepte" role="status"></b><button data-sort></button></div>
+  <div class="unter"><b id="z-rezepte" role="status"></b><span class="ordnung"><button data-sort></button><button data-ansicht></button></span></div>
   <div class="raster" id="l-rezepte"></div>
 </section>
 <section id="s-favoriten" hidden>
-  <div class="kopf"><h1>Favoriten</h1><button class="rund" data-ansicht></button></div>
-  <div class="unter"><b id="z-favoriten" role="status"></b><button data-sort></button></div>
+  <div class="kopf"><h1>Favoriten</h1></div>
+  <div class="unter"><b id="z-favoriten" role="status"></b><span class="ordnung"><button data-sort></button><button data-ansicht></button></span></div>
   <div class="raster" id="l-favoriten"></div>
 </section>
 <section id="s-kalender" hidden>
@@ -702,7 +706,7 @@ main:has(#s-auswertung:not([hidden])){padding-inline:max(12px,env(safe-area-inse
   <p class="meldung" id="meldung" role="status"></p>
   <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.85</div></div></div>
+  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Version 2.87</div></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
@@ -723,7 +727,7 @@ main:has(#s-auswertung:not([hidden])){padding-inline:max(12px,env(safe-area-inse
 </div></dialog>
 
 <div id="anzeige" hidden role="dialog" aria-modal="true" aria-labelledby="titel">
-  <div class="leiste"><button class="rund" id="zurueck" aria-label="Zurück"><svg class="ic"><use href="#i-zurueck"/></svg></button><b id="titel"></b><span class="rechts"><button class="rund" id="koche" aria-label="Das koche ich: in den Kalender eintragen"><svg class="ic"><use href="#i-kalender"/></svg></button><button class="rund" id="korb" aria-label="Einkaufen"><svg class="ic"><use href="#i-korb"/></svg></button><button class="rund" id="stift" aria-label="Angaben ändern"><svg class="ic"><use href="#i-stift"/></svg></button><button class="fbtn" id="zoom">Größer</button></span></div>
+  <div class="leiste"><button class="rund" id="zurueck" aria-label="Zurück"><svg class="ic"><use href="#i-zurueck"/></svg></button><b id="titel"></b><span class="rechts"><button class="rund" id="koche" aria-label="Das koche ich: in den Kalender eintragen"><svg class="ic"><use href="#i-kalender"/></svg></button><button class="rund" id="korb" aria-label="Einkaufen"><svg class="ic"><use href="#i-korb"/></svg></button><button class="rund" id="stift" aria-label="Angaben ändern"><svg class="ic"><use href="#i-stift"/></svg></button><button class="rund" id="zoom" aria-label="Größer"><svg class="ic"><use href="#i-groesser"/></svg></button></span></div>
   <div class="blatt" id="blatt"><div id="seiten"></div></div>
   <section id="uhr" aria-label="Stoppuhr und Timer">
   <div id="u-rad" role="slider" tabindex="0" aria-label="Timer in Minuten" aria-valuemin="0" aria-valuemax="240"><svg viewBox="0 0 300 300" aria-hidden="true"><circle class="u-bahn" cx="150" cy="150" r="132"/><g id="u-striche"></g><g id="u-marken"></g><g class="u-ringe" id="u-ringe"></g><g id="u-griff"><circle id="u-griffp" r="22"/><circle id="u-griffp2" r="6"/><path id="u-griffx" d="M-6 -6 6 6M6 -6-6 6"/></g></svg>

@@ -1,9 +1,10 @@
-// Rezepte – Version 2.85
+// Rezepte – Version 2.87
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
 import { dropbox } from './dropbox.js';
 import { uhren } from './zeit.js';
+import { angaben } from './angaben.js';
 import { auswertung } from './auswertung.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
 
@@ -93,8 +94,9 @@ const zahl = v => Number.isFinite(v) && v > 0 ? v : null;
 const listeVon = v => (Array.isArray(v) ? v : v ? [v] : []).map(txt).filter(Boolean);
 const gross = s => s.charAt(0).toUpperCase() + s.slice(1);
 
-function modell(k) {
-  const d = k.daten || {}, tags = listeVon(d.tags).map(t => t.toLowerCase());
+// Eigene Änderungen (angaben.js) gehen vor, außer für den Vergleich mit dem Original
+function modell(k, original = false) {
+  const d = original === true ? k.daten || {} : ANGABEN.daten(k), tags = listeVon(d.tags).map(t => t.toLowerCase());
   const ern = ERN.find(e => e.toLowerCase() === txt(d.ernaehrung).toLowerCase()) || ERN.find(e => tags.includes(e.toLowerCase())) || '';
   const summe = (zahl(d.arbeitszeit_min) || 0) + (zahl(d.backzeit_min) || 0);
   return {
@@ -324,6 +326,22 @@ function bildVon(r, quer = false) {
 }
 
 const AUSWERTUNG = auswertung({ rezepte: () => R, kalender, tagName, merke, erinnere, bild: r => bildVon(r), verlauf, FARBEN, trageEin, zeige: r => zeige(r), oeffne: d => oeffneFenster(d), segment, zuRezepten: () => geheZu('rezepte') });
+
+/* ---------- Angaben eines Rezepts ändern (angaben.js) ---------- */
+const ANGABEN = angaben({ $, el, ikon, chip: (...x) => chip(...x), symbolChip: (...x) => symbolChip(...x), merke, erinnere, original: k => modell(k, true), geaendert: frischeRezept, fertig: nachAngaben, oeffneFenster: d => oeffneFenster(d), GAENGE, ERN, ZUB, ZUB_BILD });
+// Das Rezept bleibt dasselbe Objekt, so stimmen auch offene Karte, Einkaufswagen und Vorschlag
+function frischeRezept(r) { Object.assign(r, modell(r.k)); if (offen === r) UHREN.kartenzeit(r.zeit); }
+function nachAngaben() {
+  AUSWERTUNG.ergaenze();
+  if (Z.tab === 'kochen' && !$('vorschlag').hidden) {
+    const v = $('vorschlag'), kopf = $$('.vk', v)[0];
+    if (kopf && reihe[stelle]) kopf.replaceWith(vorKopf(reihe[stelle].r));
+    $$('.teile>.teil', v).forEach((t, i) => { if (!kombi[i]) return; const n = kombiKachel(kombi[i], i, !!t.querySelector('.tausch')); t.replaceWith(n); if (quelle === t) quelle = n; });
+  } else { const y = scrollY; zeichne(); if (Z.tab !== 'kochen') scrollTo(0, y); }
+  // Die Kachel, in die das offene Rezept zurückfliegt, ist jetzt eine andere. Passt es nicht mehr zum Filter, wird ausgeblendet
+  if (quelle && !quelle.isConnected) quelle = $$('.kachel').find(k => k.rezept === offen && k.offsetHeight) || null;
+}
+$('stift').addEventListener('click', () => { if (offen) ANGABEN.oeffne(offen); });
 
 /* ---------- Bausteine ---------- */
 const chip = (t, an, klick) => el('button', { class: 'chip' + (an ? ' an' : ''), 'aria-pressed': String(!!an), text: t, klick });
@@ -909,7 +927,7 @@ const zuletzt = { kalender: 'kalender' }; // welche der beiden zuletzt offen war
 const KEHLE = 14;
 const hoch = () => 2 * ($('unten').clientHeight - 2); // Höhe des zweiten Kreises über dem Knopf, wenn offen
 // Fenster, die über der Leiste enden: die Leiste bleibt sichtbar und bedienbar. fenster() ist das vorderste
-const FENSTER = ['dZutat', 'dFilter', 'dEinkauf', 'dAus'];
+const FENSTER = ['dZutat', 'dFilter', 'dEinkauf', 'dAus', 'dAngaben'];
 const fenster = () => FENSTER.map($).find(d => d.open && !d.classList.contains('seite'));
 function oeffneFenster(d) { if (!d.open) d.show(); zeichneFrei(); sperreSeite(); stupse(); }
 for (const id of FENSTER) $(id).addEventListener('close', () => { zeichneFrei(); sperreSeite(); stupse(); });
@@ -1140,7 +1158,9 @@ function fuelleTage(r) {
   $('tageMenue').replaceChildren(...[-1, 0, 1].map(plus => {
     const d = tagPlus(plus), an = r.k.datei in gerichteAm(tagName(d));
     return el('button', { 'aria-pressed': String(an), klick: () => { if (performance.now() > TAGE.klickAus) waehleTag(d, r); } }, el('span', {}, gross(tagWort(d)), an && ikon('ok')), el('small', { text: d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }) }));
-  }), el('button', { class: 'mehr', 'aria-label': 'Anderen Tag wählen', klick: () => { if (performance.now() > TAGE.klickAus) oeffneTagFenster(r); } }, ikon('kalender')));
+  }), el('button', { class: 'mehr', 'aria-label': 'Anderen Tag wählen', klick: () => { if (performance.now() > TAGE.klickAus) oeffneTagFenster(r); } }, ikon('kalender')),
+    // beim langen Drücken auf eine Kachel, im offenen Rezept gibt es dafür den Stift oben
+    TAGE.huelle && el('button', { class: 'stift', klick: () => { if (performance.now() > TAGE.klickAus) { schliesseTage(); ANGABEN.oeffne(r); } } }, el('span', { text: 'Angaben ändern' }), ikon('stift')));
 }
 const tagWort = d => ['gestern', 'heute', 'morgen'][[-1, 0, 1].findIndex(p => tagName(tagPlus(p)) === tagName(d))] || d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
 function waehleTag(d, r) {
@@ -1531,7 +1551,7 @@ for (const id of ['ordner', 'dateien']) $(id).addEventListener('change', async e
   liest = false; e.target.value = '';
 });
 async function lade() {
-  R = (await alle()).map(modell); AUSWERTUNG.ergaenze();
+  R = (await alle()).map(k => modell(k)); AUSWERTUNG.ergaenze();
   for (const k of [...VORSCHAU.bilder.keys()]) vergissVorschau(k);
   $('zahlen').hidden = !R.length; $('zAlle').textContent = R.length;
   zuFragen(); zeichne();
@@ -1725,42 +1745,50 @@ function gleiteZeilen(vorher, neueEin = false) {
     return Math.abs(weg) > 1 && n.animate([{ transform: `translateY(${weg}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,.75,.2,1)' }).finished;
   }));
 }
-// Nach links wischen: rechts erscheint das Haus. Antippen oder weit wischen ordnet die Zutat ein
-const HAUS = 92;
-let gewischt = null; // schließt die offene Zeile
-function wischbar(zug, knopf, tu) {
-  let start = null, x = 0, basis = 0, zieht = false, klickWeg = 0;
-  const setze = (n, weich) => { x = n; zug.classList.toggle('los', weich); zug.style.transform = n ? `translateX(${n}px)` : ''; knopf.inert = n === 0; };
-  const zu = () => { setze(0, true); if (gewischt === zu) gewischt = null; };
-  knopf.inert = true;
-  zug.addEventListener('pointerdown', e => {
-    if (knopf.contains(e.target) || !e.isPrimary) return;
-    if (gewischt && gewischt !== zu) gewischt();
-    start = { x: e.clientX, y: e.clientY, t: e.timeStamp }; basis = x; zieht = false;
+// Nach links wischen: Die Zeile bleibt stehen, von rechts kommt ein kleines Haus herein, wie das Herz in der Balkenansicht.
+// Ist es schon da, geht es nach links hinaus. Danach wandert die Zutat in die andere Gruppe
+const HAUS = { herein: 62, hinaus: -84 }; // Abstand des Hauses von seinem Platz: ganz rechts draußen und links verschwunden
+let gewischt = false; // solange der Finger wischt, wird nichts neu gezeichnet
+function hauswischen(zug, bild, da, tu) {
+  let start = null, x = 0, weg = da ? 0 : HAUS.herein, zieht = false, klickWeg = 0, lauf = 0;
+  const setze = n => { weg = n; bild.style.translate = n + 'px'; };
+  const gleite = ziel => new Promise(ok => {
+    const nr = ++lauf, von = weg, t0 = performance.now();
+    const schritt = jetzt => {
+      if (nr !== lauf) return ok(false);
+      const t = Math.min(1, Math.max(0, (jetzt - t0) / 260)); setze(von + (ziel - von) * (1 - (1 - t) ** 3));
+      t < 1 ? requestAnimationFrame(schritt) : ok(true);
+    };
+    requestAnimationFrame(schritt);
   });
+  setze(weg);
+  zug.addEventListener('pointerdown', e => { if (e.isPrimary && !e.button) { start = { x: e.clientX, y: e.clientY }; zieht = false; } });
   zug.addEventListener('pointermove', e => {
     if (!start) return;
     const dx = e.clientX - start.x;
     if (!zieht) {
       if (Math.abs(e.clientY - start.y) > 10) { start = null; return; }
-      if (Math.abs(dx) < 10) return;
-      zieht = true; zug.setPointerCapture(e.pointerId);
+      if (dx > 10) { start = null; return; } // nach rechts gibt es nichts
+      if (dx > -10) return;
+      lauf++; zieht = gewischt = true; start.x -= 10; zug.setPointerCapture(e.pointerId); zug.classList.add('zieht');
     }
-    setze(Math.min(0, basis + dx), false);
+    x = Math.min(0, e.clientX - start.x);
+    const p = Math.min(1, -x / WISCHWEG); setze(da ? HAUS.hinaus * p : HAUS.herein * (1 - p)); bild.classList.toggle('bereit', p === 1 && !da);
   });
-  const ende = e => {
+  const ende = async e => {
     if (!start) return;
-    const schnell = (e.clientX - start.x) / Math.max(1, e.timeStamp - start.t) < -.5; start = null;
-    if (!zieht) { if (x) { zu(); klickWeg = e.timeStamp + 400; } return; }
-    zieht = false; klickWeg = e.timeStamp + 400;
-    if (e.type === 'pointerup' && x < -zug.clientWidth * .55) { gewischt = null; tu(); }
-    else if (e.type === 'pointerup' && (x < -HAUS / 2 || (schnell && x < 0))) { setze(-HAUS, true); gewischt = zu; }
-    else zu();
+    start = null; if (!zieht) return;
+    zieht = false; klickWeg = performance.now() + 400;
+    const los = e.type === 'pointerup' && x <= -WISCHWEG; x = 0; bild.classList.remove('bereit');
+    const fertig = await gleite(los === da ? (los ? HAUS.hinaus : HAUS.herein) : 0);
+    gewischt = false; zug.classList.remove('zieht');
+    if (los && fertig && zug.isConnected) tu();
   };
   zug.addEventListener('pointerup', ende); zug.addEventListener('pointercancel', ende);
+  // Verschwindet die Zeile mitten im Wischen, kommt kein Loslassen mehr an. Vom Knopf darin kommt das Ereignis auch, wenn die Zeile den Finger übernimmt
+  zug.addEventListener('lostpointercapture', e => { if (e.target === zug) ende(e); });
   // der Finger hat gewischt, nicht getippt
-  zug.addEventListener('click', e => { if (e.timeStamp < klickWeg && !knopf.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } }, true);
-  knopf.addEventListener('click', () => { gewischt = null; tu(); });
+  zug.addEventListener('click', e => { if (performance.now() < klickWeg) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 // Balken in Rezepte und Favoriten. Der Balken bleibt beim Wischen stehen, nur das Symbol wandert:
 // nach links kommt das Herz von rechts, nach rechts der Einkaufswagen von links. Beide sitzen rechts im Balken nebeneinander.
@@ -1911,9 +1939,8 @@ function korbZeile(z) {
     el('p', { text: `Größe und Eigenschaften gelten nur für ${imWagen ? 'diesen Einkauf' : korbFuer.length > 1 ? 'diese Rezepte' : 'dieses Rezept'}, der Rest für alle.` }));
   male();
   const imHaus = z.teil === 'haus';
-  const knopf = el('button', { class: imHaus ? 'haus zurueck' : 'haus', 'aria-label': `${z.name}: ${imHaus ? 'Fehlt noch' : 'Meist im Haus'}` }, el('span', {}, ikon(imHaus ? 'korb' : 'haus'), imHaus ? 'Fehlt noch' : 'Meist da'));
-  const zug = el('div', { class: 'zug' }, hak, was, knopf);
-  wischbar(zug, knopf, () => ordneEin(z, imHaus ? 'kauf' : 'haus'));
+  const haus = ikon('haus'), zug = el('div', { class: 'zug' }, hak, was, el('span', { class: 'hausfeld' }, haus));
+  hauswischen(zug, haus, imHaus, () => ordneEin(z, imHaus ? 'kauf' : 'haus'));
   return el('div', { class: 'art', 'data-id': z.id }, zug, felder);
 }
 function zaehleKorb() {
@@ -1921,7 +1948,7 @@ function zaehleKorb() {
   $('anPon').textContent = n ? `${n} an Pon senden` : 'Nichts ausgewählt'; $('anPon').disabled = !n;
 }
 function zeichneKorb() {
-  gewischt = null; $('einkaufListe').classList.remove('wandert');
+  gewischt = false; $('einkaufListe').classList.remove('wandert');
   const teil = (titel, l) => l.length ? [el('h3', { text: titel }), el('div', { class: 'box' }, ...l.map(korbZeile))] : [];
   $('einkaufListe').replaceChildren(...teil('Fehlt noch', korb.filter(z => z.teil === 'kauf')), ...teil('Hast du schon', korb.filter(z => z.teil === 'da')), ...teil('Meist im Haus', korb.filter(z => z.teil === 'haus')));
   zaehleKorb();
@@ -2042,7 +2069,7 @@ function passeAn(px = .5, py = .5) {
     const v = c.width / c.height, ganz = Math.min(w, h * v), breite = weit ? Math.max(ganz * 2, 900) : ganz;
     c.style.width = breite + 'px'; c.style.height = breite / v + 'px';
   }
-  $('zoom').textContent = weit ? 'Ganze Karte' : 'Größer';
+  $('zoom').setAttribute('aria-label', weit ? 'Ganze Karte' : 'Größer'); $('zoom').classList.toggle('klein', weit);
   // ganze Karte: ein Finger zieht die Karte weg, statt zu rollen
   b.classList.toggle('ganz', !weit && b.scrollHeight <= b.clientHeight + 1);
   b.scrollLeft = b.scrollWidth * px - b.clientWidth / 2;
@@ -2526,8 +2553,9 @@ function uebernimm(listen, karten) {
   if (listen.has('favoriten')) { favoriten.clear(); for (const n of listeVon(erinnere('favoriten', []))) favoriten.add(n); }
   if (listen.has('bausteine')) { for (const n of Object.keys(eigeneTeile)) delete eigeneTeile[n]; Object.assign(eigeneTeile, erinnere('bausteine', {})); }
   if (listen.has('kochen') && Z.tab !== 'kochen') { const n = erinnere('kochen', {}); K.drei = n.drei === true; K.vorrat = listeVon(n.vorrat); }
+  if (listen.has('angaben')) { ANGABEN.neu(); for (const r of R) Object.assign(r, modell(r.k)); }
   if (listen.has('zeiten')) UHREN.neu();
-  if (listen.has('kalender')) AUSWERTUNG.ergaenze();
+  if (listen.has('kalender') || listen.has('angaben')) AUSWERTUNG.ergaenze();
   if (karten) frisch = 'karten'; else frisch ||= 'listen';
   frische();
 }
