@@ -7,7 +7,7 @@ import { packe, ladeLink } from './teilen.js';
 const MONATE = 3; // so lange bleibt etwas im Papierkorb
 const abgelaufen = z => { const d = new Date(z); d.setMonth(d.getMonth() + MONATE); return d <= new Date(); };
 
-export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, bild, modell, lies, merke, erinnere, anzahl, kachelListe, oeffneFenster, offenesRezept, schliesseRezept, wartePdf, lade, sage, zuEinstellungen, stupse }) {
+export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, bild, modell, lies, merke, erinnere, anzahl, kachelListe, oeffneFenster, offenesRezept, schliesseRezept, wartePdf, lade, sage, zuEinstellungen, stupse, inOrdner }) {
   /* ---------- Papierkorb: Speicher ---------- */
   const db = new Promise((ok, nein) => {
     const r = indexedDB.open(NAME + '-papierkorb', 1);
@@ -102,18 +102,26 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
   $('muell').addEventListener('click', () => { const r = offenesRezept(); if (r) loescheMitFrage([r], schliesseRezept); });
 
   /* ---------- Auswählen ---------- */
-  let an = false; const gewaehlt = new Set(), liste = kachelListe;
-  const gewaehlte = () => rezepte().filter(r => gewaehlt.has(r.k.datei));
-  function setze(neu) { if (an === neu) return; an = neu; gewaehlt.clear(); zeichne(); stupse(); }
+  // Gewöhnlich in „Rezepte“. Mit einem Auftrag (starte) auch, um einen Ordner zu füllen, oder im Ordner von Freunden:
+  // { liste, rezepte, sichtbar, kopf, alle, zu, an: Elemente, titel, vorher: schon gewählte Dateien, knopf(n, Set): { text, aus }, fertig(gewählte), raus() }
+  let an = false; const gewaehlt = new Set(), REZEPTE = { liste: kachelListe, rezepte, sichtbar, kopf: $('hRezepte'), alle: $('wahlAlle'), zu: $('wahlZu'), an: $('wahlAn'), titel: 'Rezepte' };
+  let W = REZEPTE;
+  const gewaehlte = () => W.rezepte().filter(r => gewaehlt.has(r.k.datei));
+  function setze(neu) { if (an === neu) return; an = neu; gewaehlt.clear(); zeichne(); if (!neu && W !== REZEPTE) { W = REZEPTE; zeichne(); } stupse(); }
+  function starte(auftrag) { setze(false); W = { ...REZEPTE, ...auftrag }; an = true; for (const d of W.vorher || []) gewaehlt.add(d); zeichne(); stupse(); }
   // Nach jedem Zeichnen der Liste: Haken setzen, Kopf und Leiste anpassen
   function zeichne() {
     document.body.classList.toggle('wahl', an); $('wahlLeiste').hidden = !an;
-    $('wahlAn').hidden = an || !rezepte().length; $('wahlAlle').hidden = $('wahlZu').hidden = !an;
-    if (an) { const da = new Set(rezepte().map(r => r.k.datei)); for (const d of gewaehlt) if (!da.has(d)) gewaehlt.delete(d); }
-    const n = gewaehlt.size, l = sichtbar();
-    $('hRezepte').textContent = !an ? 'Rezepte' : n ? `${n} gewählt` : 'Auswählen';
-    $('wahlAlle').textContent = l.length && l.every(r => gewaehlt.has(r.k.datei)) ? 'Keine' : 'Alle'; $('wahlAlle').disabled = !l.length;
-    $('wahlTeilen').disabled = $('wahlWeg').disabled = !n;
+    const { liste } = W, l = W.sichtbar();
+    W.an.hidden = an || !W.rezepte().length; W.alle.hidden = W.zu.hidden = !an;
+    if (an) { const da = new Set(W.rezepte().map(r => r.k.datei)); for (const d of gewaehlt) if (!da.has(d)) gewaehlt.delete(d); }
+    const n = gewaehlt.size;
+    W.kopf.textContent = !an || W.vorher ? W.titel : n ? `${n} gewählt` : 'Auswählen';
+    W.alle.textContent = l.length && l.every(r => gewaehlt.has(r.k.datei)) ? 'Keine' : 'Alle'; W.alle.disabled = !l.length;
+    // Mit Auftrag steht unten statt „Ordner“ und „Löschen“ der eine große Knopf
+    const auf = an && W.knopf; $('wahlFertig').hidden = !auf; $('wahlTeilen').hidden = !!auf && !!W.vorher; $('wahlOrdner').hidden = $('wahlWeg').hidden = !!auf;
+    if (auf) { const b = W.knopf(n, gewaehlt); $('wahlFertig').lastChild.textContent = b.text; $('wahlFertig').disabled = b.aus; }
+    $('wahlTeilen').disabled = $('wahlOrdner').disabled = $('wahlWeg').disabled = !n;
     for (const k of $$('.kachel', liste)) {
       const h = k.parentElement, ja = an && gewaehlt.has(k.rezept.k.datei); let z = $$('.w-h', h)[0];
       h.classList.toggle('sel', ja); an ? k.setAttribute('aria-pressed', String(ja)) : k.removeAttribute('aria-pressed');
@@ -121,21 +129,25 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
       if (!z) h.append(z = el('span', { class: 'w-h', 'aria-hidden': 'true' }, ikon('ok')));
     }
   }
-  $('wahlAn').addEventListener('click', () => setze(true)); $('wahlZu').addEventListener('click', () => setze(false));
-  $('wahlAlle').addEventListener('click', () => { const l = sichtbar(), alle = l.every(r => gewaehlt.has(r.k.datei)); for (const r of l) alle ? gewaehlt.delete(r.k.datei) : gewaehlt.add(r.k.datei); zeichne(); });
+  const brichAb = () => { const { raus } = W; setze(false); raus?.(); }, alleOderKeine = () => { const l = W.sichtbar(), alle = l.every(r => gewaehlt.has(r.k.datei)); for (const r of l) alle ? gewaehlt.delete(r.k.datei) : gewaehlt.add(r.k.datei); zeichne(); };
+  $('wahlAn').addEventListener('click', () => setze(true));
+  for (const id of ['wahlZu', 'oWahlZu']) $(id).addEventListener('click', brichAb);
+  for (const id of ['wahlAlle', 'oWahlAlle']) $(id).addEventListener('click', alleOderKeine);
   // Beim Auswählen gehört jedes Antippen der Auswahl: kein Öffnen, Wischen oder langes Drücken
-  for (const art of ['pointerdown', 'contextmenu', 'click']) liste.addEventListener(art, e => {
-    if (!an) return; e.stopPropagation(); if (art !== 'pointerdown') e.preventDefault(); if (art !== 'click') return;
+  for (const liste of [kachelListe, $('l-ordner')]) for (const art of ['pointerdown', 'contextmenu', 'click']) liste.addEventListener(art, e => {
+    if (!an || W.liste !== liste) return; e.stopPropagation(); if (art !== 'pointerdown') e.preventDefault(); if (art !== 'click') return;
     const k = $$('.kachel', e.target.closest('.kz,.wz') || document.createElement('i'))[0]; if (!k) return;
     const d = k.rezept.k.datei; gewaehlt.has(d) ? gewaehlt.delete(d) : gewaehlt.add(d); zeichne();
   }, true);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && an && !$$('dialog[open]').length) setze(false); });
-  $('wahlWeg').addEventListener('click', () => { if ($('dTeilen').open) $('dTeilen').close(); loescheMitFrage(gewaehlte(), () => setze(false)); });
-  $('wahlTeilen').addEventListener('click', () => $('dTeilen').open ? $('dTeilen').close() : oeffneTeilen(gewaehlte()));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && an && !$$('dialog[open]').length) brichAb(); });
+  $('wahlFertig').addEventListener('click', () => { const l = gewaehlte(), { fertig } = W; fertig(l); });
+  $('wahlOrdner').addEventListener('click', () => { if ($('dTeilen').open) $('dTeilen').close(); $('dOrdner').open ? $('dOrdner').close() : inOrdner(gewaehlte(), () => setze(false)); });
+  $('wahlWeg').addEventListener('click', () => { for (const d of ['dTeilen', 'dOrdner']) if ($(d).open) $(d).close(); loescheMitFrage(gewaehlte(), () => setze(false)); });
+  $('wahlTeilen').addEventListener('click', () => { if ($('dOrdner').open) $('dOrdner').close(); $('dTeilen').open ? $('dTeilen').close() : oeffneTeilen(gewaehlte()); });
 
   /* ---------- Teilen ---------- */
   let auswahlT = [], stand = '', links = new Map(), lauf = 0; // stand: '' | laeuft | bereit | kopiert | rechte | fehler
-  const mehrere = () => auswahlT.length > 1, schluessel = () => auswahlT.map(r => r.k.datei + (r.k.summe || r.k.inhalt.byteLength)).join('\n');
+  const mehrere = () => auswahlT.length > 1, dateiVon = r => r.k.eigen || r.k.datei, schluessel = () => auswahlT.map(r => dateiVon(r) + (r.k.summe || r.k.inhalt.byteLength)).join('\n');
   function oeffneTeilen(l) { if (!l.length) return; auswahlT = l; stand = ''; lauf++; zeichneTeilen(); $('tListe').scrollTop = 0; oeffneFenster($('dTeilen')); }
   function zeichneTeilen(text) {
     const m = mehrere(), mit = DB.verbunden();
@@ -152,7 +164,7 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
   async function machLink() {
     const s = schluessel(); if (links.has(s)) return links.get(s);
     await wartePdf();
-    const l = auswahlT.map(r => ({ name: r.k.datei, inhalt: r.k.inhalt }));
+    const l = auswahlT.map(r => ({ name: dateiVon(r), inhalt: r.k.inhalt }));
     const url = l.length > 1 ? await DB.teile(`${l.length} Rezepte.zip`, await packe(l)) : await DB.teile(l[0].name, l[0].inhalt);
     links.set(s, url); return url;
   }
@@ -171,7 +183,7 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
     }
   });
   $('tPdf').addEventListener('click', async () => {
-    const files = auswahlT.map(r => new File([r.k.inhalt], r.k.datei, { type: 'application/pdf' }));
+    const files = auswahlT.map(r => new File([r.k.inhalt], dateiVon(r), { type: 'application/pdf' }));
     if (!navigator.canShare?.({ files })) { // Browser ohne Teilen-Menü: herunterladen
       for (const f of files) { const a = el('a', { href: URL.createObjectURL(f), download: f.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60e3); }
       return zeichneTeilen('Die PDF liegt in deinen Downloads.');
@@ -179,6 +191,22 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
     try { await navigator.share({ files }); } catch (e) { if (e.name !== 'AbortError') { console.warn(e); zeichneTeilen('Das Senden hat nicht geklappt.'); } }
   });
   $('teilen').addEventListener('click', () => { const r = offenesRezept(); if (r) oeffneTeilen([r]); });
+
+  /* ---------- Rezepte von Freunden übernehmen ---------- */
+  // Eigene Kopien. Gleiche Karten gibt es danach nicht doppelt. Eine andere Fassung mit gleichem Dateinamen wird nur nach Rückfrage ersetzt und kommt dann in den Papierkorb
+  async function uebernimm(l) {
+    await wartePdf();
+    const da = new Map(), summen = new Set(); for (const k of await KARTEN.alle()) { const s = k.summe || await pruefsumme(k.inhalt); da.set(k.datei, { k, s }); summen.add(s); }
+    const neu = l.map(r => r.k).filter(k => !summen.has(k.summe)), anders = neu.filter(k => da.has(k.eigen));
+    if (!neu.length) { sage(l.length === 1 ? 'Dieses Rezept hast du schon.' : 'Diese Rezepte hast du schon.'); return true; }
+    if (anders.length && !await frage(anders.length === 1 ? 'Rezept ersetzen?' : `${anders.length} Rezepte ersetzen?`, anders.length === 1 ? `Du hast „${modell(da.get(anders[0].eigen).k).name}“ schon in einer anderen Fassung. Deine kommt in den Papierkorb.` : 'Du hast sie schon in einer anderen Fassung. Deine kommen in den Papierkorb.', 'Ersetzen')) return false;
+    const alt = {};
+    for (const { eigen } of anders) { const { k, s } = da.get(eigen); await korb('readwrite', x => x.put({ ...k, summe: s })); alt[s] = { d: eigen, n: modell(k).name, z: Date.now() }; }
+    if (anders.length) merke('papierkorb', { ...erinnere('papierkorb', {}), ...alt });
+    for (const { eigen, daten, bild, inhalt, summe } of neu) await KARTEN.sichern({ datei: eigen, daten, bild, inhalt, summe, ordner: false });
+    navigator.storage?.persist?.().catch(() => {});
+    DB.karten([]); await lade(); sage(`${anzahl(neu.length)} übernommen.`); return true;
+  }
 
   /* ---------- Rezepte aus einem Link ---------- */
   let fund = [], holt = 0;
@@ -220,5 +248,5 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
     $('linkDazu').disabled = false;
   });
 
-  return { zeichne, teile: r => oeffneTeilen([r]), loesche: r => loescheMitFrage([r]), an: () => an, aus: () => setze(false), weglegen, raeume: () => raeume().catch(e => console.error(e)), linkZu };
+  return { zeichne, teile: r => oeffneTeilen([r]), loesche: r => loescheMitFrage([r]), uebernimm, starte, frage, an: () => an, aus: () => setze(false), weglegen, raeume: () => raeume().catch(e => console.error(e)), linkZu };
 }
