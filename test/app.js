@@ -1,4 +1,4 @@
-// Rezepte – Version 2.89
+// Rezepte – Version 2.90
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -7,6 +7,7 @@ import { uhren } from './zeit.js';
 import { angaben } from './angaben.js';
 import { schreibeDaten } from './pdfdaten.js';
 import { auswertung } from './auswertung.js';
+import { auswahl as waehlen } from './auswahl.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
 
 const $ = id => document.getElementById(id);
@@ -56,8 +57,9 @@ const sichern = k => speicher('readwrite', s => s.put(k));
 const loeschen = n => speicher('readwrite', s => s.delete(n));
 const merke = (k, v) => { try { localStorage.setItem(`${NAME}.${k}`, JSON.stringify(v)); DB.liste(k, v); } catch { /* nur Komfort */ } };
 const erinnere = (k, sonst) => { try { return JSON.parse(localStorage.getItem(`${NAME}.${k}`)) ?? sonst; } catch { return sonst; } };
+const KARTEN = { alle, sichern, loeschen, namen: () => speicher('readonly', s => s.getAllKeys()), eine: n => speicher('readonly', s => s.get(n)), weglegen: (...x) => WAHL.weglegen(...x) };
 const DB = dropbox({
-  name: NAME, ordner: TEST ? '/Test' : '/Rezepte', karten: { alle, sichern, loeschen, namen: () => speicher('readonly', s => s.getAllKeys()), eine: n => speicher('readonly', s => s.get(n)) },
+  name: NAME, ordner: TEST ? '/Test' : '/Rezepte', karten: KARTEN,
   lies: inhalt => lesePdf(inhalt), geaendert: (listen, karten) => uebernimm(listen, karten), zeige: () => zeichneDropbox(), heim: () => starteDropbox(),
 });
 
@@ -327,6 +329,11 @@ function bildVon(r, quer = false) {
 
 const AUSWERTUNG = auswertung({ rezepte: () => R, kalender, tagName, merke, erinnere, bild: r => bildVon(r), verlauf, FARBEN, trageEin, zeige: r => zeige(r), oeffne: d => oeffneFenster(d), segment, zuRezepten: () => geheZu('rezepte') });
 
+/* ---------- Auswählen, Teilen, Löschen, Papierkorb (auswahl.js) ---------- */
+const sageKurz = t => { $$('span', $('dbToast'))[0].textContent = t; $('dbToast').classList.add('tief'); $('dbToast').hidden = false; clearTimeout(sageKurz.uhr); sageKurz.uhr = setTimeout(() => { $('dbToast').hidden = true; $('dbToast').classList.remove('tief'); }, 4500); };
+const WAHL = waehlen({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte: () => R, sichtbar: () => Z.tab === 'rezepte' ? auswahl() : [], bild: r => bildVon(r), modell, lies: lesePdf, merke, erinnere, anzahl: (...x) => anzahl(...x), kachelListe: $('l-rezepte'),
+  oeffneFenster: d => { menueOffen(null); $('dbToast').hidden = true; oeffneFenster(d); }, offenesRezept: () => $('anzeige').hidden ? null : offen, schliesseRezept: () => { if (!$('anzeige').hidden) { zurueck(false); schliesse?.(); } }, wartePdf: () => schreibt, lade: () => lade(), sage: sageKurz, zuEinstellungen: () => geheZu('einst'), stupse: () => stupse() });
+
 /* ---------- Angaben eines Rezepts ändern (angaben.js) ---------- */
 const ANGABEN = angaben({ $, chip: (...x) => chip(...x), symbolChip: (...x) => symbolChip(...x), zeigeAn: zeigeDaten, sichere: sichereDaten, fertig: nachAngaben, oeffneFenster: d => oeffneFenster(d), GAENGE, ERN, ZUB, ZUB_BILD });
 // Das Rezept bleibt dasselbe Objekt, so stimmen auch offene Karte, Einkaufswagen und Vorschlag
@@ -478,7 +485,7 @@ function zeichne() {
   if (Z.tab === 'rezepte') {
     segment($('segGang'), [['Alle', ''], ...GAENGE.map(g => [g, g])], Z.gang.size ? Z.gang : '', g => { Z.gang = new Set(g ? [g] : []); zeichne(); });
     const l = auswahl();
-    $('z-rezepte').textContent = anzahl(l.length); zeigeKacheln('l-rezepte', l);
+    $('z-rezepte').textContent = anzahl(l.length); zeigeKacheln('l-rezepte', l); WAHL.zeichne();
   } else if (Z.tab === 'favoriten') {
     const l = sortiert(R.filter(istFavorit));
     $('z-favoriten').textContent = l.length ? anzahl(l.length) : ''; zeigeKacheln('l-favoriten', l, keineFavoriten);
@@ -953,7 +960,7 @@ const zuletzt = { kalender: 'kalender' }; // welche der beiden zuletzt offen war
 const KEHLE = 14;
 const hoch = () => 2 * ($('unten').clientHeight - 2); // Höhe des zweiten Kreises über dem Knopf, wenn offen
 // Fenster, die über der Leiste enden: die Leiste bleibt sichtbar und bedienbar. fenster() ist das vorderste
-const FENSTER = ['dZutat', 'dFilter', 'dEinkauf', 'dAus', 'dAngaben'];
+const FENSTER = ['dZutat', 'dFilter', 'dEinkauf', 'dAus', 'dAngaben', 'dTeilen', 'dPapier'];
 const fenster = () => FENSTER.map($).find(d => d.open && !d.classList.contains('seite'));
 function oeffneFenster(d) { if (!d.open) d.show(); zeichneFrei(); sperreSeite(); stupse(); }
 for (const id of FENSTER) $(id).addEventListener('close', () => { zeichneFrei(); sperreSeite(); stupse(); });
@@ -1070,7 +1077,7 @@ function stupse() {
   // Kleine Karte am Knopf: In diesem Bereich ist noch ein Rezept offen. Sie geht vor Herz und Filterzeichen
   for (const [id, tab] of [['rezepteKnopf', ort === 'favoriten' ? ort : 'rezepte'], ['kalenderKnopf', zuletzt.kalender], ['kochenKnopf', 'kochen'], ['wagenKnopf', 'wagen']]) {
     const da = rezeptOffen(tab), k = $(id); k.classList.toggle('mitkarte', da);
-    k.setAttribute('aria-label', k.getAttribute('aria-label').replace(', Rezept offen', '') + (da ? ', Rezept offen' : ''));
+    k.setAttribute('aria-label', (k.getAttribute('aria-label') || '').replace(', Rezept offen', '') + (da ? ', Rezept offen' : ''));
   }
   $('suchleiste').inert = !raupeAuf('filter') && !document.body.classList.contains('suchend');
   if (!LAUF.an) { LAUF.an = true; LAUF.zeit = performance.now(); requestAnimationFrame(bewegeRaupen); }
@@ -1335,7 +1342,7 @@ function holeRezept(w) {
 }
 // wieder: ein dort offen gelassenes Rezept wieder zeigen
 function geheZu(neu, wieder = false) {
-  schliesseTage();
+  schliesseTage(); if (neu !== 'rezepte') WAHL.aus();
   if (neu === 'favoriten') ort = neu; else if (neu === 'rezepte') ort = '';
   for (const b in NEBEN) if (neu === b || neu === NEBEN[b]) zuletzt[b] = neu;
   // Offene Fenster zuerst schließen
@@ -1354,7 +1361,7 @@ function geheZu(neu, wieder = false) {
   for (const id of ['dEinkauf', 'dEinlesen']) if ($(id).open) $(id).close();
   zeichne();
   if (neu === 'wagen') zeigeEinkauf(wagen(), true);
-  if (neu === 'einst') { melde(''); zaehle(0, 0); $('dEinlesen').show(); }
+  if (neu === 'einst') { melde(''); zaehle(0, 0); WAHL.linkZu(); WAHL.raeume(); $('dEinlesen').show(); }
   scrollTo(0, STAND[neu] || 0);
   const liegt = LIEGT[neu]; LIEGT[neu] = null;
   if (liegt && wieder) holeRezept(liegt);
@@ -2604,6 +2611,7 @@ function uebernimm(listen, karten) {
   if (listen.has('bausteine')) { for (const n of Object.keys(eigeneTeile)) delete eigeneTeile[n]; Object.assign(eigeneTeile, erinnere('bausteine', {})); }
   if (listen.has('kochen') && Z.tab !== 'kochen') { const n = erinnere('kochen', {}); K.drei = n.drei === true; K.vorrat = listeVon(n.vorrat); }
   if (listen.has('zeiten')) UHREN.neu();
+  if (listen.has('papierkorb')) WAHL.raeume();
   if (listen.has('kalender')) AUSWERTUNG.ergaenze();
   if (karten) frisch = 'karten'; else frisch ||= 'listen';
   frische();
@@ -2623,9 +2631,9 @@ function zeichneDropbox() {
   const meldung = s.text ? el('p', { class: 'meldung' + (s.art === 'fehler' ? ' fehler' : ''), role: 'status', text: s.text }) : null;
   if (codeZeigen) return k.replaceChildren(el('div', { class: 'hinweis' }, el('b', { text: 'Fast fertig' }), 'Kopiere den Code und füge ihn in der App auf dem Home-Bildschirm unter Einstellungen ein.'),
     knopf('Code kopieren', async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(codeZeigen); b.textContent = 'Kopiert'; } catch { b.replaceWith(el('p', { class: 'dbcode', text: codeZeigen })); } }, 'gross'));
-  if (!s.verbunden) {
-    const ein = s.wartet && s.art !== 'laeuft' ? el('form', { class: 'such dbein' }, el('input', { id: 'dbCode', type: 'text', placeholder: 'Code von Dropbox', 'aria-label': 'Code von Dropbox', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }), el('button', { 'aria-label': 'Code einlösen' }, ikon('ok'))) : null;
+  const ein = s.wartet && s.art !== 'laeuft' ? el('form', { class: 'such dbein' }, el('input', { id: 'dbCode', type: 'text', placeholder: 'Code von Dropbox', 'aria-label': 'Code von Dropbox', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }), el('button', { 'aria-label': 'Code einlösen' }, ikon('ok'))) : null;
     ein?.addEventListener('submit', e => { e.preventDefault(); DB.loeseEin($('dbCode').value); });
+  if (!s.verbunden) {
     k.replaceChildren(...[el('div', { class: 'box dbtext' }, 'Sichert Rezepte, Favoriten, Kalender und Einkaufswagen in deiner eigenen Dropbox und hält alle deine Geräte auf demselben Stand.'),
       knopf('Mit Dropbox verbinden', () => DB.verbinde().catch(e => { console.error(e); melde('Dropbox lässt sich hier nicht öffnen.', true); }), 'gross'),
       ein && el('p', { class: 'meldung', text: 'Zeigt Dropbox dir einen Code? Dann füge ihn hier ein.' }), ein, meldung].filter(Boolean));
@@ -2636,9 +2644,11 @@ function zeichneDropbox() {
     knopf('Wieder in die Dropbox legen', () => DB.antworte('hoch'), 'gross'), knopf('Auch hier entfernen', () => DB.antworte('weg'))) : null;
   k.replaceChildren(...[frage, el('div', { class: 'box dbstand' }, el('span', { class: 'dbpunkt' + (s.art === 'fehler' ? ' schlecht' : s.art || s.frage ? ' wartet' : '') }), el('div', { role: 'status' }, el('b', { text: s.text || (s.frage ? 'Wartet auf deine Antwort' : 'Alles abgeglichen') }), s.zuletzt ? el('small', { text: `Zuletzt: ${uhrzeit(s.zuletzt)}` }) : null)),
     s.unlesbar.length ? el('p', { class: 'meldung', text: `Keine Rezeptkarte: ${s.unlesbar.join(', ')}` }) : null,
+    ein && el('p', { class: 'meldung', text: 'Zeigt Dropbox dir einen Code? Dann füge ihn hier ein.' }), ein,
     knopf('Jetzt abgleichen', () => DB.gleicheAb()), 
     trennt ? el('div', { class: 'dbpaar' }, knopf('Behalten', () => { trennt = false; zeichneDropbox(); }), knopf('Trennen', () => { trennt = false; DB.trenne(); }, 'gross')) : el('button', { class: 'dbtrennen', klick: () => { trennt = true; zeichneDropbox(); } }, 'Verbindung trennen'),
     trennt ? el('p', { class: 'meldung', text: 'Deine Rezepte bleiben auf diesem Gerät und in der Dropbox.' }) : null].filter(Boolean));
+  if (feld && $('dbCode')) $('dbCode').value = feld;
 }
 async function starteDropbox() {
   zeichneDropbox();
@@ -2682,12 +2692,12 @@ const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const alsApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 for (const h of $$('[data-installieren]')) h.hidden = !iPhone || alsApp;
 
-lade().then(ergaenze).then(starteDropbox).catch(e => { console.error(e); zeichne(); melde('Der Speicher auf diesem Gerät ist nicht verfügbar.', true); });
+lade().then(ergaenze).then(() => { WAHL.raeume(); return starteDropbox(); }).catch(e => { console.error(e); zeichne(); melde('Der Speicher auf diesem Gerät ist nicht verfügbar.', true); });
 
 if ('serviceWorker' in navigator && isSecureContext) {
   const hatteAlte = !!navigator.serviceWorker.controller;
   // Die neue Version meldet sich über die ganze Seite. Nicht beim Kochen, Suchen, Filtern oder Einlesen: dann wartet sie, bis das vorbei ist
-  const stoert = () => liest || DB.laeuft() || UHREN.timer() || !$('anzeige').hidden || suchtGerade() || !!menue || !!TAGE.rezept || !!$$('dialog[open]:not(.seite)').length;
+  const stoert = () => liest || WAHL.an() || DB.laeuft() || UHREN.timer() || !$('anzeige').hidden || suchtGerade() || !!menue || !!TAGE.rezept || !!$$('dialog[open]:not(.seite)').length;
   let uhr = 0;
   const zeigeNeu = async () => {
     if (document.hidden || stoert() || !$('neu').hidden) return;
