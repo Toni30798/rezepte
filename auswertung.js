@@ -183,7 +183,7 @@ const punkte = () => { for (const k of document.querySelectorAll('.a-punkte')) z
 let offen = '', weg = null;
 function zeichne() {
   lies(); const leer = !KOCH.length;
-  $('seit').textContent = leer ? '' : 'seit ' + monatJahr(KOCH[0].d);
+  $('seit').textContent = leer ? '' : 'seit ' + KOCH[0].d.toLocaleDateString('de-DE', { month: 'short', year: 'numeric' });
   feld.classList.toggle('leer-a', leer);
   if (leer) {
     feld.innerHTML = `<div class="leer"><div class="a-pot">${topfBild(topf([]))}</div><b>Noch nichts gekocht</b>Trage Gerichte in den Kalender ein: lange auf ein Rezept drücken, oder beim Kochen die Stoppuhr mit dem grünen Haken beenden.<button class="gross">Zu den Rezepten</button></div>`;

@@ -2,13 +2,15 @@
 //   *.pdf                       die Rezeptkarten, auch in Unterordnern
 //   Sicherung/stand.json        Favoriten, Einkaufswagen, Zutaten und Kochkalender, jeder Eintrag mit Zeitpunkt der letzten Änderung
 //   Sicherung/Ältere Stände     ein Stand je Tag
-//   Sicherung/Gelöscht          entfernte Karten
+//   Sicherung/Gelöscht          entfernte Karten, auch die aus dem Papierkorb der App
+//   Sicherung/Geteilt           Kopien, zu denen es einen Link gibt
+//   Sicherung/Mitlesen          je freigegebenem Ordner eine ZIP-Datei mit festem Link, sie wird bei jeder Änderung ersetzt
 //   Sicherung/Doppelt           Karten, die auf zwei Geräten verschieden geändert wurden
 const APP = 'sejwc4kq1y33qao'; // öffentliche Kennung der App, kein Passwort
 const API = 'https://api.dropboxapi.com', DATEN = 'https://content.dropboxapi.com';
 const TAG = 864e5, STAENDE = 30, VERGESSEN = 180 * TAG;
 // So sind die Listen aufgebaut: reine Menge, Name zu Wert oder Name zu Name zu Wert
-const ARTEN = { favoriten: 0, wagen: 0, haus: 1, packung: 1, ponname: 1, bausteine: 1, kochen: 1, korb: 2, kalender: 2, zeiten: 2, steckbriefe: 1 };
+const ARTEN = { favoriten: 0, wagen: 0, haus: 1, packung: 1, ponname: 1, bausteine: 1, kochen: 1, korb: 2, kalender: 2, zeiten: 2, steckbriefe: 1, papierkorb: 1, ordner: 2, mitlesen: 1 };
 
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const zufall = n => b64(crypto.getRandomValues(new Uint8Array(n)));
@@ -17,7 +19,7 @@ const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 class Fehler extends Error { constructor(art, text) { super(text || art); this.art = art; } }
 
 // Prüfsumme wie bei Dropbox: So lässt sich ohne Herunterladen vergleichen
-async function pruefsumme(inhalt) {
+export async function pruefsumme(inhalt) {
   const teile = [];
   for (let i = 0; i < inhalt.byteLength; i += 4194304) teile.push(new Uint8Array(await crypto.subtle.digest('SHA-256', inhalt.slice(i, i + 4194304))));
   const alle = new Uint8Array(teile.length * 32); teile.forEach((t, i) => alle.set(t, i * 32));
@@ -48,8 +50,9 @@ const gueltig = (k, e) => {
 
 // name: Vorsilbe im Speicher. ordner: Platz in der Dropbox. karten: { alle, namen, sichern, loeschen }. lies: PDF auswerten.
 // geaendert(listen, karten): Neues von einem anderen Gerät. zeige(stand): Anzeige in den Einstellungen
+// freigaben(): Ordner zum Mitlesen als [{ id, datei, marke, packe }], marke ändert sich mit dem Inhalt
 // heim: Die App ist nach dem Umweg über Dropbox wieder da, ohne neu geladen zu werden
-export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, heim }) {
+export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, heim, freigaben = async () => [] }) {
   const SICHERUNG = BASIS + '/Sicherung', STAND = SICHERUNG + '/stand.json';
   const hole = (k, sonst) => { try { return JSON.parse(localStorage.getItem(`${name}.${k}`)) ?? sonst; } catch { return sonst; } };
   const lege = (k, v) => localStorage.setItem(`${name}.${k}`, JSON.stringify(v));
@@ -60,7 +63,7 @@ export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, h
   const verbunden = () => !!V?.dauer;
   const merkeV = () => { if (V) lege('dropbox', V); };
   const sage = (art, text) => { anzeige = { art, text }; zeige(stand()); };
-  const stand = () => ({ verbunden: verbunden(), wartet: !verbunden() && !!hole('dropboxStart', null), laeuft, art: anzeige.art, text: anzeige.text, zuletzt: V?.zuletzt || 0, frage: V?.frage || 0, unlesbar: Object.entries(V?.karten || {}).filter(([, k]) => k.unlesbar).map(([n]) => n) });
+  const stand = () => ({ verbunden: verbunden(), wartet: !!hole('dropboxStart', null), laeuft, art: anzeige.art, text: anzeige.text, zuletzt: V?.zuletzt || 0, frage: V?.frage || 0, unlesbar: Object.entries(V?.karten || {}).filter(([, k]) => k.unlesbar).map(([n]) => n) });
 
   /* ---------- Änderungen auf diesem Gerät ---------- */
   function stempel(liste, wert, zeit = Date.now()) {
@@ -99,12 +102,14 @@ export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, h
   const kopf = o => JSON.stringify(o).replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
   async function ruf(weg, was, inhalt, versuch = 0) {
     if (!V) throw new Fehler('getrennt');
-    const v = V, laden = weg === 'files/download', daten = laden || inhalt !== undefined, h = { Authorization: 'Bearer ' + await zugang() };
+    const v = V, laden = weg === 'files/download' || weg === 'sharing/get_shared_link_file', daten = laden || inhalt !== undefined, h = { Authorization: 'Bearer ' + await zugang() };
     if (daten) h['Dropbox-API-Arg'] = kopf(was);
     if (!laden) h['Content-Type'] = daten ? 'application/octet-stream' : 'application/json';
     const a = await anfrage(`${daten ? DATEN : API}/2/${weg}`, { method: 'POST', headers: h, body: laden ? undefined : daten ? inhalt : JSON.stringify(was) });
     if (a.ok) { let d; try { d = laden ? await a.arrayBuffer() : await a.json(); } catch { throw new Fehler('netz'); } if (V !== v) throw new Fehler('getrennt'); return d; }
     if (V !== v) throw new Fehler('getrennt');
+    // Die Erlaubnis dafür fehlt: Neu anmelden allein hilft nicht
+    if (a.status === 401 && /missing_scope/.test(await a.clone().text().catch(() => ''))) throw new Fehler('rechte');
     if (a.status === 401 && versuch < 1) { V.zugang = ''; return ruf(weg, was, inhalt, versuch + 1); }
     if (a.status === 401) throw new Fehler('abgemeldet');
     if ((a.status === 429 || a.status >= 500) && versuch < 4) { await new Promise(ok => setTimeout(ok, Math.min(30, Number(a.headers.get('Retry-After')) || 2 ** versuch) * 1000)); if (V !== v) throw new Fehler('getrennt'); return ruf(weg, was, inhalt, versuch + 1); }
@@ -182,7 +187,7 @@ export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, h
     const K = V.karten ||= {}, W = V.weg ||= {}, hier = new Set((await karten.namen()).map(String));
     const v = V, weiter = () => { if (V !== v) throw new Fehler('getrennt'); };
     // Nichts Neues auf beiden Seiten: fertig
-    const ruhig = !V.kartenOffen && !V.frage && !Object.keys(W).length && da.size === Object.keys(K).length && [...da].every(([n, f]) => K[n]?.summe === f.summe && (hier.has(n) || K[n].unlesbar)) && [...hier].every(n => K[n]);
+    const ruhig = !V.kartenOffen && !V.frage && !Object.keys(W).length && !Object.keys(V.leere || {}).length && da.size === Object.keys(K).length && [...da].every(([n, f]) => K[n]?.summe === f.summe && (hier.has(n) || K[n].unlesbar)) && [...hier].every(n => K[n]);
     if (ruhig) return;
     V.kartenOffen = false;
     const lokal = new Map();
@@ -208,6 +213,9 @@ export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, h
       else hoch.push(n);
     }
     for (const n of Object.keys(K)) if (!lokal.has(n) && !da.has(n)) delete K[n];
+    // In der App gelöscht, auf diesem oder einem anderen Gerät: ohne Frage in den Papierkorb
+    const korb = hole('papierkorb', {}), imKorb = fort.filter(n => korb[lokal.get(n)] || Object.values(korb).some(e => e?.d === n));
+    for (const n of imKorb) fort.splice(fort.indexOf(n), 1);
     // Fehlen auf einmal viele Karten in der Dropbox, erst fragen
     if (fort.length && (fort.length > 3 && fort.length > lokal.size / 5 || fort.length > 1 && fort.length === lokal.size)) {
       if (V.antwort === 'hoch') hoch.push(...fort.splice(0));
@@ -218,6 +226,7 @@ export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, h
     let neues = false, fehler = null; const anzahl = hoch.length + runter.length; let i = 0;
     const zaehle = () => { i++; if (anzahl > 1) sage('laeuft', `Gleiche ${i} von ${anzahl} ab …`); };
     try {
+      for (const n of imKorb) { await karten.weglegen(n, lokal.get(n)); delete K[n]; neues = true; }
       for (const n of fort) { await karten.loeschen(n); delete K[n]; neues = true; }
       // Herunterladen in kleinen Gruppen, auswerten nacheinander
       for (let a = 0; a < runter.length; a += 4) {
@@ -244,6 +253,46 @@ export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, h
       }
     } catch (e) { if (V === v) V.kartenOffen = true; throw e; } finally { if (V === v) merkeV(); if (neues) geaendert(new Set(), true); }
     if (fehler) throw fehler;
+    await leereGeloeschte();
+  }
+  // Was unter „Gelöscht“ liegt, nach Prüfsumme
+  async function geloeschte() {
+    const l = []; let a;
+    try { a = await ruf('files/list_folder', { path: SICHERUNG + '/Gelöscht' }); } catch (e) { if (e.art !== 'fehlt') throw e; return l; }
+    for (;;) { l.push(...a.entries.filter(e => e['.tag'] === 'file')); if (!a.has_more) return l; a = await ruf('files/list_folder/continue', { cursor: a.cursor }); }
+  }
+  // Endgültig gelöscht oder wiederhergestellt: Die Kopie unter „Gelöscht“ wird nicht mehr gebraucht
+  async function leereGeloeschte() {
+    const weg = Object.keys(V.leere || {}); if (!weg.length) return;
+    const v = V, korb = hole('papierkorb', {});
+    for (const e of await geloeschte()) if (weg.includes(e.content_hash) && !korb[e.content_hash]) { try { await ruf('files/delete_v2', { path: e.path_lower }); } catch (x) { if (x.art !== 'fehlt') throw x; } }
+    if (V === v) { for (const s of weg) delete V.leere[s]; merkeV(); }
+  }
+  /* ---------- Ordner zum Mitlesen ---------- */
+  const mitPfad = (id, datei) => `${SICHERUNG}/Mitlesen/${id}/${datei}`;
+  // Der Link hängt an der Datei: Sie wird nur ersetzt, nie verschoben oder gelöscht, solange der Ordner freigegeben ist
+  async function legeOrdner({ id, datei, marke, packe }) {
+    const path = mitPfad(id, datei), inhalt = await packe(), v = V; let da = null;
+    try { da = (await ruf('files/get_metadata', { path })).content_hash; } catch (e) { if (e.art !== 'fehlt') throw e; }
+    if (da !== await pruefsumme(inhalt)) await ruf('files/upload', { path, mode: 'overwrite', autorename: false, mute: true }, inhalt);
+    if (V === v) { (V.mitlesen ||= {})[id] = marke; merkeV(); }
+    return path;
+  }
+  async function gleicheOrdner() {
+    for (const [path, { id, url }] of Object.entries(V.mitWeg || {})) {
+      try { await ruf('sharing/revoke_shared_link', { url }); } catch (e) { if (['netz', 'getrennt', 'abgemeldet', 'besetzt'].includes(e.art)) throw e; }
+      try { await ruf('files/delete_v2', { path }); } catch (e) { if (e.art !== 'fehlt') throw e; }
+      delete V.mitWeg[path]; delete V.mitlesen?.[id]; merkeV();
+    }
+    for (const f of await freigaben()) if (V.mitlesen?.[f.id] !== f.marke) {
+      // Fehlt nur dafür die Erlaubnis, bleibt der übrige Abgleich davon unberührt
+      try { await legeOrdner(f); } catch (e) { if (e.art !== 'rechte' && e.art !== 'sonst') throw e; console.warn(e); }
+    }
+  }
+  async function linkZu(path) {
+    try { return (await ruf('sharing/create_shared_link_with_settings', { path, settings: { audience: 'public', access: 'viewer', allow_download: true } })).url; } catch (e) { if (!/shared_link_already_exists/.test(e.message)) throw e; }
+    const [da] = (await ruf('sharing/list_shared_links', { path, direct_only: true })).links; if (!da) throw new Fehler('sonst', 'Der Link fehlt');
+    return da.url;
   }
   async function lege_beiseite(pfad, ordner, n) {
     try { await ruf('files/move_v2', { from_path: pfad, to_path: `${SICHERUNG}/${ordner}/${n}`, autorename: true }); } catch (e) { if (e.art !== 'fehlt') throw e; }
@@ -260,7 +309,7 @@ export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, h
       let gut = false;
       try {
         sage('laeuft', 'Gleiche ab …');
-        for (let i = 0; i === 0 || (nochmal && i < 5); i++) { nochmal = false; const { da, stand: rev } = await liste(); await gleicheStand(rev); await gleicheKarten(da); }
+        for (let i = 0; i === 0 || (nochmal && i < 5); i++) { nochmal = false; const { da, stand: rev } = await liste(); await gleicheStand(rev); await gleicheKarten(da); await gleicheOrdner(); }
         V.zuletzt = Date.now(); merkeV(); gut = true; anzeige = { art: '', text: '' };
       } catch (e) {
         if (e.art !== 'netz' && e.art !== 'getrennt') console.error(e);
@@ -318,7 +367,7 @@ export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, h
     if (start && antwort) {
       schneideAb();
       if (antwort.code) { await loeseEin(antwort.code); return 'da'; }
-      weg('dropboxStart'); sage('', 'Nicht verbunden.'); return 'nein';
+      weg('dropboxStart'); sage('', verbunden() ? '' : 'Nicht verbunden.'); return 'nein';
     }
     const p = new URLSearchParams(location.search), code = p.get('code');
     if (code || p.has('error')) { history.replaceState(null, '', location.pathname); return code || ''; }
@@ -346,6 +395,22 @@ export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, h
     // Karten wurden eingelesen, "fort" sind die dabei entfernten
     karten: fort => { if (!V) return; for (const n of fort) if (V.karten?.[n]) (V.weg ||= {})[n] = true; V.kartenOffen = true; merkeV(); plane(300); },
     antworte: a => { if (!V) return; V.antwort = a; V.kartenOffen = true; merkeV(); gleicheAb(); },
+    // Papierkorb: diese Kopien aufräumen, eine davon holen
+    leere: summen => { if (!V) return; for (const s of summen) (V.leere ||= {})[s] = true; merkeV(); plane(300); },
+    async holeGeloescht(s) { const e = (await geloeschte()).find(x => x.content_hash === s); return e ? ruf('files/download', { path: e.path_lower }) : null; },
+    // Legt eine Kopie in die Dropbox und ergibt den Link dazu. Gleicher Inhalt, gleicher Link
+    async teile(datei, inhalt) {
+      const path = `${SICHERUNG}/Geteilt/${(await pruefsumme(inhalt)).slice(0, 12)}/${datei}`;
+      await ruf('files/upload', { path, mode: 'overwrite', autorename: false, mute: true }, inhalt);
+      return linkZu(path);
+    },
+    // Ordner zum Mitlesen: einmal freigeben, danach hält der Abgleich ihn aktuell. Beenden geht auch ohne Netz, dann wird es nachgeholt
+    async gibFrei(f) { const p = mitPfad(f.id, f.datei); if (V.mitWeg?.[p]) { delete V.mitWeg[p]; merkeV(); } return linkZu(await legeOrdner(f)); },
+    beende: (id, url, datei) => { if (!V) return; (V.mitWeg ||= {})[mitPfad(id, datei)] = { id, url }; merkeV(); plane(300); },
+    // Hat sich hinter einem fremden Link etwas geändert?
+    linkStand: url => ruf('sharing/get_shared_link_metadata', { url }).then(a => a.rev),
+    anstoss: () => plane(),
+    ladeGeteiltes: url => ruf('sharing/get_shared_link_file', { url }),
     brichAb: () => { weg('dropboxStart'); sage('', ''); },
   };
 }
