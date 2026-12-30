@@ -58,7 +58,7 @@ export function ordner({ glatt, $, $$, el, ikon, NAME, DB, WAHL, KARTEN, rezepte
   // Holt den Ordner hinter dem Link. Unveränderte Karten werden nicht nochmal ausgewertet
   async function hole(link, stand) {
     const l = await ladeLink(link, url => DB.verbunden() ? DB.ladeGeteiltes(url) : Promise.reject(new Error('ohne Dropbox')));
-    if (!l.ordner) throw Object.assign(new Error('Das ist ein Link zu einzelnen Rezepten. Füge ihn in den Einstellungen unter „Link einfügen“ ein.'), { klar: true });
+    if (!l.ordner) throw Object.assign(new Error('Das ist ein Link zu einzelnen Rezepten. Füge ihn in den Einstellungen bei „Rezepte von Freunden“ ein.'), { klar: true });
     const alt = new Map((FREMD.get(link)?.karten || []).map(k => [k.summe, k])), karten = [];
     for (const { name, inhalt } of l) {
       const summe = await pruefsumme(inhalt), war = alt.get(summe);

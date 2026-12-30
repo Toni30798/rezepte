@@ -11,7 +11,7 @@ const HILFE = [
     ['kalender', 'Kalender', 'Was du wann gekocht hast. Nochmal antippen zeigt die Auswertung.'],
     ['stern', 'Was koche ich?', 'Schlägt dir ein Gericht vor.'],
     ['korb', 'Einkaufswagen', 'Die Zutaten für deine ausgewählten Rezepte. Nochmal antippen zeigt Senden und Leeren.'],
-    ['rad', 'Einstellungen', 'Dropbox, Rezepte hinzufügen und Papierkorb. Nochmal antippen zeigt das Fragezeichen mit dieser Hilfe.'],
+    ['rad', 'Einstellungen', 'Dropbox, Rezepte hinzufügen, Kurzbefehl für Pon und Papierkorb. Nochmal antippen zeigt das Fragezeichen mit dieser Hilfe.'],
     ['birne', 'Glühbirne', 'Sie sitzt oben rechts auf fast jeder Seite und erklärt dir genau diese Seite.'],
     ['plus', 'Schneller', 'Statt nochmal zu tippen, kannst du einen Knopf auch lange drücken.'],
     ['x', 'Menü schließen', 'Tippe daneben oder scrolle.'],
@@ -48,7 +48,7 @@ const HILFE = [
   ['Teilen und Löschen', 'teilen', [
     ['teilen', 'PDF senden', 'Schickt die Rezeptkarte, zum Beispiel über WhatsApp, AirDrop oder Mail.'],
     ['link', 'Link kopieren', 'Für andere mit dieser App. Dafür brauchst du Dropbox.'],
-    ['nimm', 'Link bekommen?', 'Füge ihn in den Einstellungen bei „Link einfügen“ ein. Du siehst erst die Rezepte und kannst sie dann hinzufügen.'],
+    ['nimm', 'Link bekommen?', 'Füge ihn in den Einstellungen bei „Rezepte von Freunden“ ein. Du siehst erst die Rezepte und kannst sie dann hinzufügen.'],
     ['karte', 'Rezept gibt es schon', 'Dann fragt die App, ob du deins ersetzen oder beide behalten willst.'],
     ['muell', 'Löschen', 'Das geht im offenen Rezept, beim langen Drücken und beim Auswählen. Das Rezept kommt zuerst in den Papierkorb.'],
     ['rueck', 'Papierkorb', 'Er steht in den Einstellungen. Dort holst du Rezepte zurück. Nach 3 Monaten werden sie endgültig gelöscht.'],
@@ -82,7 +82,7 @@ const HILFE = [
     ['ok', 'Abhaken', 'Haken weg heißt: Das hast du schon.'],
     ['haus', 'Meist im Haus', 'Wische eine Zutat nach links, bis das kleine Haus rechts sitzt. So merkt sich die App, was du fast immer da hast, zum Beispiel Salz.'],
     ['vor', 'Menge und Packung', 'Tippe auf den Namen der Zutat.'],
-    ['pon', 'An Pon senden', 'Schickt die Liste an die App Pon. Dafür brauchst du auf dem iPhone den Kurzbefehl „Rezept an Pon“.'],
+    ['pon', 'An Pon senden', 'Schickt die Liste an die App Pon. Dafür brauchst du auf dem iPhone den Kurzbefehl „Rezept an Pon“. Du findest ihn in den Einstellungen.'],
     ['stift', 'Name in Pon', 'Heißt eine Zutat in Pon anders? Tippe auf ihren Namen und trage ihn dort ein. Die App merkt ihn sich.'],
     ['bombe', 'Leeren', 'Leert den Einkaufswagen. Das kannst du kurz rückgängig machen.'],
   ]],
@@ -110,11 +110,13 @@ const HILFE = [
     ['neustart', 'Abgleich', 'Mit Dropbox holt sich die App Neues von selbst, beim Öffnen und danach alle paar Minuten. Dabei schaut sie auch in die Ordner deiner Freunde.'],
   ]],
   ['Einstellungen', 'rad', [
-    ['neustart', 'Dropbox', 'Sichert Rezepte, Ordner, Favoriten, Kalender und Einkaufswagen in deiner eigenen Dropbox. So sind alle deine Geräte auf demselben Stand.'],
-    ['ordnerneu', 'PDF/Ordner einlesen', 'Fügt Rezeptkarten hinzu, einzeln oder als ganzen Ordner.'],
-    ['link', 'Link einfügen', 'Lädt Rezepte, die dir jemand geschickt hat.'],
+    ['ok', 'Startklar', 'Führt dich durch die Einrichtung: bei Dropbox anmelden und, wenn du magst, den Kurzbefehl für Pon hinzufügen.'],
+    ['wolke', 'Dropbox', 'Sichert Rezepte, Ordner, Favoriten, Kalender und Einkaufswagen in deiner eigenen Dropbox. So sind alle deine Geräte auf demselben Stand.'],
+    ['ordnerneu', 'Rezeptkarten einlesen', 'Fügt Rezeptkarten hinzu, einzelne PDFs oder einen ganzen Ordner. Darunter steht, wie viele neu und aktualisiert sind.'],
+    ['link', 'Rezepte von Freunden', 'Hier fügst du einen Link ein. Er lädt Rezepte, die dir jemand geschickt hat.'],
+    ['pon', 'Kurzbefehl für Pon', 'Damit schickt der Einkaufswagen deine Liste an die App Pon. Einmal hinzufügen genügt.'],
     ['muell', 'Papierkorb', 'Hier liegen gelöschte Rezepte.'],
-    ['ok', 'Offline-Betrieb', 'Steht dort „bereit“, geht die App auch ohne Internet.'],
+    ['haus', 'Offline', 'Steht unten „bereit“, geht die App auch ohne Internet.'],
     ['stern', 'Neue Version', 'Die App meldet sich, wenn es eine gibt. Einmal antippen genügt.'],
   ]],
   ['Häufige Fragen', 'frage', [
@@ -128,7 +130,7 @@ const HILFE = [
   ]],
 ];
 
-export function hilfe({ el, ikon, FARBEN, bildVon, geheZu, menueOffen, rezept, balken, filter, zeige, schliesseRezept, merke, erinnere }) {
+export function hilfe({ einrichten, zeigeEinrichtung, el, ikon, FARBEN, bildVon, geheZu, menueOffen, rezept, balken, filter, zeige, schliesseRezept, merke, erinnere }) {
   /* ---------- Hilfe ---------- */
   const zeichen = (name, farbe) => { const i = el('span', { class: 'h-i' + (name === 'pon' ? ' bunt' : '') + (['vegan', 'fleisch', 'fisch', 'protein', 'proteinquelle'].includes(name) ? ' voll' : '') }, ikon(name)); if (farbe) i.style.color = `var(--${farbe})`; return i; };
   // Aufbau der Vorschaubilder: was wo steht, dahinter die Farben
@@ -197,8 +199,8 @@ export function hilfe({ el, ikon, FARBEN, bildVon, geheZu, menueOffen, rezept, b
     { wo: 'kalender', ...RAUPE.kalender, titel: 'Kalender', text: 'Hier siehst du, was du wann gekocht hast. Nochmal antippen führt zur Auswertung.' },
     { wo: 'kochen', ziel: viele('.unten>[data-tab=kochen]'), titel: 'Was koche ich?', text: 'Keine Idee? Wähle aus, worauf du Lust hast, und lass dir ein Gericht vorschlagen.' },
     { wo: 'wagen', ...RAUPE.wagen, titel: 'Einkaufswagen', text: 'Hier sammeln sich die Zutaten. Nochmal antippen: an die App Pon senden oder den Wagen leeren.' },
-    { wo: 'einst', ziel: eins('#dbInhalt'), rund: 26, titel: 'Dropbox', text: 'Sie sichert deine Rezepte und hält alle deine Geräte auf demselben Stand.' },
-    { wo: 'einst', ...RAUPE.einst, titel: 'Alles nachlesen', text: 'Hinter dem Fragezeichen findest du die Hilfe und diesen Rundgang. Tippe dafür nochmal auf die Einstellungen.' },
+    { wo: 'einst', ziel: eins('#dbZeile'), rund: 26, titel: 'Dropbox', text: 'Sie sichert deine Rezepte und hält alle deine Geräte auf demselben Stand.' },
+    { wo: 'einst', ...RAUPE.einst, titel: 'Alles nachlesen', text: () => 'Hinter dem Fragezeichen findest du die Hilfe und diesen Rundgang.' + (einrichten() ? ' Jetzt richten wir die App kurz ein.' : ' Tippe dafür nochmal auf die Einstellungen.') },
   ];
   // Erklärung je Seite. Schritte ohne sichtbares Ziel fallen weg, z. B. die Knöpfe zum Einkaufen bei leerem Wagen
   const zutat = '#einkaufListe .art ';
@@ -317,12 +319,15 @@ export function hilfe({ el, ikon, FARBEN, bildVon, geheZu, menueOffen, rezept, b
       { ziel: eins('.unten .mitkarte'), titel: 'Bleibt offen', text: 'Wechselst du unten den Bereich, bleibt das Rezept offen. Mit diesem Knopf kommst du zurück. Nochmal antippen schließt es.' },
     ],
     einst: () => [
-      { ziel: eins('#dbInhalt'), rund: 26, titel: 'Dropbox', text: 'Sichert alles in deiner eigenen Dropbox und hält deine Geräte auf demselben Stand.' },
-      { ziel: eins('#einPille'), rund: 27, titel: 'Rezepte einlesen', text: 'Fügt Rezeptkarten hinzu. Nach dem Antippen wählst du einzelne PDFs oder einen ganzen Ordner.' },
-      { ziel: viele('#linkAuf,#linkForm'), titel: 'Link einfügen', text: 'Hat dir jemand Rezepte als Link geschickt? Füge ihn hier ein. Du siehst sie erst und kannst sie dann hinzufügen.' },
-      { ziel: eins('#papier'), titel: 'Papierkorb', text: 'Hier liegen gelöschte Rezepte. Du kannst sie zurückholen, nach 3 Monaten werden sie endgültig gelöscht.' },
+      { ziel: eins('#startKarte'), rund: 26, titel: 'Startklar', text: 'Hier richtest du die App ein. Ist alles erledigt, verschwindet diese Karte.' },
+      { ziel: eins('#dbZeile'), rund: 26, titel: 'Dropbox', text: 'Sichert alles in deiner eigenen Dropbox und hält deine Geräte auf demselben Stand. Antippen zeigt mehr.' },
+      { ziel: eins('#einPille'), rund: 20, titel: 'Rezeptkarten einlesen', text: 'Fügt Rezeptkarten hinzu. Nach dem Antippen wählst du einzelne PDFs oder einen ganzen Ordner.' },
+      { ziel: viele('#linkAuf,#linkForm'), rund: 14, titel: 'Rezepte von Freunden', text: 'Hat dir jemand Rezepte als Link geschickt? Füge ihn hier ein. Du siehst sie erst und kannst sie dann hinzufügen.' },
+      { ziel: eins('#zahlen'), rund: 14, titel: 'Neu, Aktualisiert, Insgesamt', text: 'Nach dem Einlesen siehst du hier, wie viele Rezepte dazugekommen sind und wie viele sich geändert haben.' },
+      { ziel: eins('#ponZeile'), rund: 14, titel: 'Kurzbefehl für Pon', text: 'Damit schickt der Einkaufswagen deine Liste an die App Pon.' },
+      { ziel: eins('#papier'), rund: 14, titel: 'Papierkorb', text: 'Hier liegen gelöschte Rezepte. Du kannst sie zurückholen, nach 3 Monaten werden sie endgültig gelöscht.' },
       { ziel: eins('#dEinlesen .status'), rund: 12, titel: 'Offline und Version', text: 'Steht hier „bereit“, geht die App auch ohne Internet.' },
-      { ...RAUPE.einst, titel: 'Hilfe und Rundgang', text: 'Tippe nochmal auf die Einstellungen und dann auf das Fragezeichen.' },
+      { ...RAUPE.einst, titel: 'Hilfe und Rundgang', text: 'Stehen in der Liste. Schneller geht es so: Tippe nochmal auf die Einstellungen und dann auf das Fragezeichen.' },
     ],
   };
   const huelle = $('rundgang'), dunkel = $('rgDunkel'), ring = $('rgRing'), karte = $('rgKarte'), LUFT = 3, STRICH = 2.5;
@@ -409,7 +414,7 @@ export function hilfe({ el, ikon, FARBEN, bildVon, geheZu, menueOffen, rezept, b
     if (s.raupe) menueOffen(s.raupe);
     nr = n; treffer = []; if (s.kreise) kreise = s.kreise.length;
     schreibe(s);
-    $('rgWeiter').textContent = n === liste.length - 1 ? 'Fertig' : ganz && n === 0 ? 'Los geht’s' : 'Weiter';
+    $('rgWeiter').textContent = n === liste.length - 1 ? (ganz && einrichten() ? 'Einrichten' : 'Fertig') : ganz && n === 0 ? 'Los geht’s' : 'Weiter';
     $('rgZurueck').classList.toggle('aus', !n); $('rgZurueck').disabled = !n; $('rgEnde').classList.toggle('aus', n === liste.length - 1); $('rgEnde').disabled = n === liste.length - 1;
     [...$('rgPunkte').children].forEach((p, i) => p.classList.toggle('an', i === n)); $('rgPunkte').setAttribute('aria-label', `Schritt ${n + 1} von ${liste.length}`);
     wechsel = 0; $('rgText').classList.remove('weg'); karte.classList.remove('wartet');
@@ -435,7 +440,7 @@ export function hilfe({ el, ikon, FARBEN, bildVon, geheZu, menueOffen, rezept, b
     if (nr === -2 || huelle.hidden) return;
     const s = liste[nr]; nr = -2; wechsel = 1; huelle.classList.remove('da');
     menueOffen(null); if (s?.rezept) schliesseRezept();
-    if (ganz) { geheZu('rezepte'); scrollTo(0, 0); } else for (const [n, y] of gerollt) n.scrollTop = y;
+    if (ganz && einrichten()) zeigeEinrichtung(); else if (ganz) { geheZu('rezepte'); scrollTo(0, 0); } else for (const [n, y] of gerollt) n.scrollTop = y;
     setTimeout(() => { cancelAnimationFrame(bild); huelle.hidden = ring.hidden = true; wechsel = 0; nr = -1; if (vorher?.isConnected && vorher.getClientRects().length) vorher.focus({ preventScroll: true }); }, 300);
   }
   // Die Glühbirne erklärt die Seite, auf der sie sitzt
