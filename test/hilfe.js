@@ -24,7 +24,7 @@ const HILFE = [
     ['herz', 'Favorit', 'Tippe auf das Herz. In der Balkenansicht wischst du nach links.'],
     ['korb', 'Einkaufen', 'Tippe auf den Einkaufswagen. In der Balkenansicht wischst du nach rechts.'],
     ['wahl', 'Mehrere auswählen', 'Tippe oben auf dieses Zeichen. Dann kannst du mehrere Rezepte zusammen teilen, in einen Ordner legen oder löschen.'],
-    ['ab', 'Sortieren', 'Tippe über den Rezepten auf die Sortierung, zum Beispiel „A bis Z“. Es geht auch nach Zeit oder danach, was du oft oder selten kochst.'],
+    ['ab', 'Sortieren', 'Tippe über den Rezepten auf die Sortierung, zum Beispiel „A bis Z“. „Neu“ zeigt zuerst, was zuletzt dazukam. Es geht auch nach Zeit oder danach, was du oft oder selten kochst.'],
     ['balken', 'Ansicht', 'Rechts neben der Sortierung wechselst du zwischen Kacheln und Balken.'],
     ['neu', 'Neues holen', 'Ziehe die Seite ganz oben nach unten. Dafür muss Dropbox verbunden sein.'],
   ]],
@@ -209,7 +209,7 @@ export function hilfe({ einrichten, zeigeEinrichtung, el, ikon, FARBEN, bildVon,
     { ziel: eins('#einkaufListe .art'), rund: 18, titel: 'Meist im Haus', text: 'Wische nach links, bis das kleine Haus rechts sitzt. Die Zutat steht dann immer unten bei „Meist im Haus“. Nochmal wischen holt sie zurück.' },
     { ziel: eins(zutat + '.was'), rund: 18, titel: 'Menge und Packung', text: 'Aus der Rezeptmenge macht die App übliche Packungen. Tippe auf den Namen, um Größe, Packungsart, Eigenschaften und den Namen in Pon zu ändern.' },
   ];
-  const sortieren = seite => ({ ziel: eins(seite + ' [data-sort]'), rund: 14, titel: 'Sortieren', text: 'Sortiere nach Name, Zeit oder danach, wie oft du etwas gekocht hast.' });
+  const sortieren = seite => ({ ziel: eins(seite + ' [data-sort]'), rund: 14, titel: 'Sortieren', text: 'Sortiere nach Name, nach Neuem, nach Zeit oder danach, wie oft du etwas gekocht hast.' });
   const ansicht = seite => ({ ziel: eins(seite + ' [data-ansicht]'), rund: 20, titel: 'Kacheln oder Balken', text: 'Balken sind kleiner, so passen mehr Rezepte auf den Bildschirm.' });
   const nochmal = 'Tippe nochmal auf „Rezepte“. Von unten nach oben: Filter, Favoriten, Ordner und Suche.', allesHier = 'Tippe zweimal auf „Rezepte“, dann siehst du wieder alle.';
   const SEITEN = {

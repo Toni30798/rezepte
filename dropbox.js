@@ -1,6 +1,6 @@
 // Abgleich mit der eigenen Dropbox. Die App sieht dort nur ihren eigenen Ordner und nutzt darin „Rezepte“, die Testversion „Test“:
 //   *.pdf                       die Rezeptkarten, auch in Unterordnern
-//   Sicherung/stand.json        Favoriten, Einkaufswagen, Zutaten und Kochkalender, jeder Eintrag mit Zeitpunkt der letzten Änderung
+//   Sicherung/stand.json        Favoriten, Einkaufswagen, Zutaten, Kochkalender und wann ein Rezept dazukam, jeder Eintrag mit Zeitpunkt der letzten Änderung
 //   Sicherung/Ältere Stände     ein Stand je Tag
 //   Sicherung/Gelöscht          entfernte Karten, auch die aus dem Papierkorb der App
 //   Sicherung/Geteilt           Kopien, zu denen es einen Link gibt
@@ -10,7 +10,7 @@ const APP = 'sejwc4kq1y33qao'; // öffentliche Kennung der App, kein Passwort
 const API = 'https://api.dropboxapi.com', DATEN = 'https://content.dropboxapi.com';
 const TAG = 864e5, STAENDE = 30, VERGESSEN = 180 * TAG;
 // So sind die Listen aufgebaut: reine Menge, Name zu Wert oder Name zu Name zu Wert
-const ARTEN = { favoriten: 0, wagen: 0, haus: 1, packung: 1, ponname: 1, bausteine: 1, kochen: 1, korb: 2, kalender: 2, zeiten: 2, steckbriefe: 1, papierkorb: 1, ordner: 2, mitlesen: 1 };
+const ARTEN = { favoriten: 0, wagen: 0, haus: 1, packung: 1, ponname: 1, bausteine: 1, kochen: 1, korb: 2, kalender: 2, zeiten: 2, steckbriefe: 1, papierkorb: 1, ordner: 2, mitlesen: 1, dazu: 1 };
 
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const zufall = n => b64(crypto.getRandomValues(new Uint8Array(n)));
@@ -130,7 +130,7 @@ export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, h
         if (e.path_lower.startsWith(SICHERUNG.toLowerCase() + '/') || !/\.pdf$/i.test(e.name) || e.name.startsWith('.')) continue;
         const datei = e.name.normalize('NFC'), alt = da.get(datei);
         // Gleicher Name in zwei Ordnern: der kürzere Weg gilt, auf allen Geräten gleich
-        if (!alt || pfad.length < alt.pfad.length || (pfad.length === alt.pfad.length && pfad < alt.pfad)) da.set(datei, { rev: e.rev, summe: e.content_hash, pfad });
+        if (!alt || pfad.length < alt.pfad.length || (pfad.length === alt.pfad.length && pfad < alt.pfad)) da.set(datei, { rev: e.rev, summe: e.content_hash, pfad, zeit: Date.parse(e.server_modified) || 0 });
       }
       if (!a.has_more) return { da, stand };
       a = await ruf('files/list_folder/continue', { cursor: a.cursor });
@@ -240,7 +240,7 @@ export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, h
           const summe = await pruefsumme(inhalt); let gelesen;
           try { gelesen = await lies(inhalt); } catch (e) { console.error(n, e); K[n] = { rev: f.rev, summe, unlesbar: true }; merkeV(); continue; }
           weiter();
-          await karten.sichern({ datei: n, inhalt, ...gelesen, ordner: alt?.ordner ?? false, summe });
+          await karten.sichern({ datei: n, inhalt, ...gelesen, ordner: alt?.ordner ?? false, summe, dazu: alt ? alt.dazu : f.zeit });
           K[n] = { rev: f.rev, summe }; merkeV(); neues = true;
         }
       }
@@ -391,7 +391,7 @@ export function dropbox({ name, ordner: BASIS, karten, lies, geaendert, zeige, h
     stand, verbunden, laeuft: () => !!laeuft, verbinde, loeseEin, rueckweg, trenne, gleicheAb,
     starte: () => { gesehen = Date.now(); offen = true; return gleicheAb(); },
     // eine Liste wurde auf diesem Gerät geändert
-    liste: (l, wert) => { if (l in ARTEN && stempel(l, wert)) { offen = true; plane(); } },
+    liste: (l, wert, zeit) => { if (l in ARTEN && stempel(l, wert, zeit)) { offen = true; plane(); } },
     // Karten wurden eingelesen, "fort" sind die dabei entfernten
     karten: fort => { if (!V) return; for (const n of fort) if (V.karten?.[n]) (V.weg ||= {})[n] = true; V.kartenOffen = true; merkeV(); plane(300); },
     antworte: a => { if (!V) return; V.antwort = a; V.kartenOffen = true; merkeV(); gleicheAb(); },
