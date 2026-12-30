@@ -1,4 +1,4 @@
-// Rezepte – Version 3.1
+// Rezepte – Version 3.2
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -58,7 +58,7 @@ async function speicher(art, tu) {
 const alle = () => speicher('readonly', s => s.getAll());
 const sichern = k => speicher('readwrite', s => s.put(k));
 const loeschen = n => speicher('readwrite', s => s.delete(n));
-const merke = (k, v) => { try { localStorage.setItem(`${NAME}.${k}`, JSON.stringify(v)); DB.liste(k, v); } catch { /* nur Komfort */ } };
+const merke = (k, v, zeit) => { try { localStorage.setItem(`${NAME}.${k}`, JSON.stringify(v)); DB.liste(k, v, zeit); } catch { /* nur Komfort */ } };
 const erinnere = (k, sonst) => { try { return JSON.parse(localStorage.getItem(`${NAME}.${k}`)) ?? sonst; } catch { return sonst; } };
 const KARTEN = { alle, sichern, loeschen, namen: () => speicher('readonly', s => s.getAllKeys()), eine: n => speicher('readonly', s => s.get(n)), weglegen: (...x) => WAHL.weglegen(...x) };
 const DB = dropbox({
@@ -258,8 +258,10 @@ function nachKochen(l, oft) {
   const wie = gekocht(), von = r => wie.get(r.k.datei) || { zahl: 0, zuletzt: '' }, vor = (a, b) => von(a).zahl - von(b).zahl || von(a).zuletzt.localeCompare(von(b).zuletzt);
   return l.sort((a, b) => (oft ? vor(b, a) : vor(a, b)) || SORT.name(a, b));
 }
-const sortiert = l => Z.sort === 'vorrat' ? l.map(vergleiche).sort((a, b) => nachVorrat(a, b) || SORT.name(a.r, b.r)).map(v => v.r) : ['oft', 'selten'].includes(Z.sort) ? nachKochen(l, Z.sort === 'oft') : l.sort(SORT[Z.sort]);
-const SORTNAME = { name: 'A bis Z', zurueck: 'Z bis A', zeit: 'Schnellste zuerst', oft: 'Am häufigsten gekocht', selten: 'Am seltensten gekocht', vorrat: 'Vorhandenes zuerst' };
+// Neu: zuletzt hinzugefügt zuerst. Zusammen eingelesene Karten stehen darin nach dem Alphabet
+function nachNeu(l) { const d = erinnere('dazu', {}), von = r => d[r.k.datei] || 0; return l.sort((a, b) => von(b) - von(a) || SORT.name(a, b)); }
+const sortiert = l => Z.sort === 'neu' ? nachNeu(l) : Z.sort === 'vorrat' ? l.map(vergleiche).sort((a, b) => nachVorrat(a, b) || SORT.name(a.r, b.r)).map(v => v.r) : ['oft', 'selten'].includes(Z.sort) ? nachKochen(l, Z.sort === 'oft') : l.sort(SORT[Z.sort]);
+const SORTNAME = { name: 'A bis Z', zurueck: 'Z bis A', neu: 'Neu', zeit: 'Schnellste zuerst', oft: 'Am häufigsten gekocht', selten: 'Am seltensten gekocht', vorrat: 'Vorhandenes zuerst' };
 const auswahl = () => sortiert(R.filter(r => filterPasst(r) && gangPasst(r, Z.gang)));
 // Beim Füllen eines Ordners stehen alle Rezepte zur Wahl, auch wenn noch Filter gesetzt sind
 const inListe = () => WAHL.fuellt() ? sortiert(R.filter(r => WAHL.sucht(r))) : auswahl();
@@ -1755,7 +1757,7 @@ async function einlesen(dateien, ordner) {
   if (!pdfs.length) return melde(dateien.length ? 'In der Auswahl war kein PDF.' : 'Es wurde nichts ausgewählt.', true);
   // Mit Dropbox fügt Einlesen nur hinzu. Entfernt wird dann im Dropbox-Ordner
   if (DB.verbunden()) ordner = false;
-  const vorher = new Map((await alle()).map(k => [k.datei, k])), gesehen = new Set(), schlecht = [];
+  const vorher = new Map((await alle()).map(k => [k.datei, k])), gesehen = new Set(), schlecht = [], dazu = {}, jetzt = Date.now();
   let gut = 0, neu = 0, akt = 0; const fort = [];
   zaehle(0, 0);
   for (const [i, f] of pdfs.entries()) {
@@ -1765,12 +1767,13 @@ async function einlesen(dateien, ordner) {
       const inhalt = await f.arrayBuffer(), alt = vorher.get(datei), anders = alt && !gleicherInhalt(alt.inhalt, inhalt);
       const { daten, bild } = await lesePdf(inhalt);
       await sichern({ datei, inhalt, daten, bild, ordner });
-      gut++; if (!alt) neu++; else if (anders) akt++;
+      gut++; if (!alt) { neu++; dazu[datei] = jetzt; } else if (anders) akt++;
       zaehle(neu, akt);
     } catch (e) { console.error(f.name, e); schlecht.push(f.name); }
   }
   // Ohne Dropbox gleicht der Ordner ab: Was dort nicht mehr liegt, verschwindet auch hier
   if (ordner && gut) for (const k of vorher.values()) if (!gesehen.has(k.datei) && k.ordner !== false) { await loeschen(k.datei); fort.push(k.datei); }
+  if (neu) merke('dazu', { ...erinnere('dazu', {}), ...dazu });
   navigator.storage?.persist?.().catch(() => {});
   await lade();
   if (gut) DB.karten(fort);
@@ -1791,7 +1794,23 @@ async function lade() {
   R = (await alle()).map(modell); AUSWERTUNG.ergaenze();
   for (const k of [...VORSCHAU.bilder.keys()]) vergissVorschau(k);
   $('zahlen').hidden = !R.length; $('zAlle').textContent = R.length;
-  zuFragen(); zeichne();
+  zuFragen(); zeichne(); ergaenzeDazu().catch(e => console.error(e));
+}
+// Wann kam ein Rezept dazu? Ohne eigenen Eintrag gilt der Zeitpunkt in der Dropbox, sonst der Tag, an dem die PDF entstand.
+// Das ist nur geschätzt und zählt im Abgleich deshalb als sehr alt: Ein echter Eintrag von einem anderen Gerät geht immer vor
+async function ergaenzeDazu() {
+  const da = erinnere('dazu', {}), fund = {};
+  for (const { k } of R) if (!(k.datei in da)) fund[k.datei] = k.dazu || await pdfDatum(k.inhalt);
+  if (!Object.keys(fund).length) return;
+  merke('dazu', { ...fund, ...erinnere('dazu', {}) }, 1);
+  if (Z.sort === 'neu') { frisch ||= 'listen'; frische(); }
+}
+async function pdfDatum(inhalt) {
+  let pdf; try {
+    pdf = await oeffnePdf(inhalt);
+    const zeit = pdfjs.PDFDateString.toDateObject((await pdf.getMetadata()).info?.CreationDate)?.getTime();
+    return zeit > 0 ? Math.min(zeit, Date.now()) : 0;
+  } catch { return 0; } finally { pdf?.destroy(); }
 }
 // Rezepte aus älteren Versionen bekommen ihr Bild nachträglich
 async function ergaenze() {

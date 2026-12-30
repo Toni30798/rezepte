@@ -205,14 +205,15 @@ export function auswahl({ $, $$, el, ikon, NAME, DB, KARTEN, rezepte, sichtbar, 
       wahl = await frage(eins ? 'Rezept gibt es schon' : `${anders.length} Rezepte gibt es schon`, eins ? `Du hast „${modell(da.get(anders[0].datei)).name}“ in einer anderen Fassung. Beim Ersetzen kommt deine in den Papierkorb.` : 'Du hast sie in einer anderen Fassung. Beim Ersetzen kommen deine in den Papierkorb.', 'Ersetzen', eins ? 'Als (2) übernehmen' : 'Alle als (2) übernehmen');
       if (!wahl) return false;
     }
-    const belegt = new Set(da.keys()), weg = {}, ziel = [];
+    const belegt = new Set(da.keys()), weg = {}, ziel = [], dazu = {}, jetzt = Date.now();
     for (const k of neu) {
       const alt = da.get(k.datei), ersetzt = alt && wahl === true;
       if (ersetzt) { da.delete(k.datei); const summe = alt.summe || await pruefsumme(alt.inhalt); await korb('readwrite', x => x.put({ ...alt, summe })); weg[summe] = { d: k.datei, n: modell(alt).name, z: Date.now() }; }
-      const datei = ersetzt ? k.datei : frei(k.datei, belegt); belegt.add(datei); ziel.push({ ...k, datei });
+      const datei = ersetzt ? k.datei : frei(k.datei, belegt); belegt.add(datei); ziel.push({ ...k, datei }); if (!ersetzt) dazu[datei] = jetzt;
     }
     if (Object.keys(weg).length) merke('papierkorb', { ...erinnere('papierkorb', {}), ...weg });
     for (const k of ziel) await KARTEN.sichern(k);
+    merke('dazu', { ...erinnere('dazu', {}), ...dazu });
     navigator.storage?.persist?.().catch(() => {});
     DB.karten([]); await lade(); return true;
   }
