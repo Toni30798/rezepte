@@ -1,4 +1,4 @@
-// Rezepte – Version 3.0
+// Rezepte – Version 3.1
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -10,6 +10,7 @@ import { auswertung } from './auswertung.js';
 import { hilfe } from './hilfe.js';
 import { auswahl as waehlen } from './auswahl.js';
 import { ordner as sammeln } from './ordner.js';
+import { startklar } from './startklar.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
 
 const $ = id => document.getElementById(id);
@@ -989,7 +990,7 @@ const zuletzt = { kalender: 'kalender', einst: 'einst' }; // welche der beiden z
 const KEHLE = 14;
 const hoch = () => 2 * ($('unten').clientHeight - 2); // Höhe des zweiten Kreises über dem Knopf, wenn offen
 // Fenster, die über der Leiste enden: die Leiste bleibt sichtbar und bedienbar. fenster() ist das vorderste
-const FENSTER = ['dZutat', 'dFilter', 'dEinkauf', 'dAus', 'dAngaben', 'dTeilen', 'dPapier', 'dOrdner', 'dMit'];
+const FENSTER = ['dZutat', 'dFilter', 'dEinkauf', 'dAus', 'dAngaben', 'dTeilen', 'dPapier', 'dOrdner', 'dMit', 'dDropbox', 'dStart'];
 const fenster = () => FENSTER.map($).find(d => d.open && !d.classList.contains('seite'));
 function oeffneFenster(d) { if (!d.open) d.show(); zeichneFrei(); sperreSeite(); stupse(); }
 for (const id of FENSTER) $(id).addEventListener('close', () => { zeichneFrei(); sperreSeite(); stupse(); });
@@ -1543,7 +1544,7 @@ function geheZu(neu, wieder = false) {
   for (const id of ['dEinkauf', 'dEinlesen', 'dHilfe']) if ($(id).open) $(id).close();
   zeichne();
   if (neu === 'wagen') zeigeEinkauf(wagen(), true);
-  if (neu === 'einst') { melde(''); zaehle(0, 0); teilePille(false); WAHL.linkZu(); WAHL.raeume(); $('dEinlesen').show(); }
+  if (neu === 'einst') { melde(''); zaehle(0, 0); teilePille(false); WAHL.linkZu(); WAHL.raeume(); zeichneDropbox(); $('dEinlesen').show(); }
   if (neu === 'hilfe') $('dHilfe').show();
   scrollTo(0, STAND[neu] || 0);
   const liegt = LIEGT[neu]; LIEGT[neu] = null;
@@ -2805,24 +2806,36 @@ function uebernimm(listen, karten) {
 }
 async function frische() {
   clearTimeout(frischUhr); if (!frisch) return;
-  if (liest || !$('anzeige').hidden || suchtGerade() || fenster() || TAGE.rezept || ziehe || gewischt || RUNDGANG.laeuft() || (Z.tab === 'kochen' && !$('vorschlag').hidden)) { frischUhr = setTimeout(frische, 800); return; }
+  if (liest || !$('anzeige').hidden || suchtGerade() || (fenster() && !['dStart', 'dDropbox'].includes(fenster().id)) || TAGE.rezept || ziehe || gewischt || RUNDGANG.laeuft() || (Z.tab === 'kochen' && !$('vorschlag').hidden)) { frischUhr = setTimeout(frische, 800); return; }
   const was = frisch, y = scrollY; frisch = '';
   if (was === 'karten') await lade(); else zeichne();
   if (Z.tab === 'wagen' && $('dEinkauf').open) zeigeEinkauf(wagen(), true);
   if (Z.tab !== 'kochen') scrollTo(0, y);
 }
 const uhrzeit = z => { const d = new Date(z), heute = new Date().toDateString() === d.toDateString(), t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return heute ? `Heute um ${t}` : `${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} um ${t}`; };
-let codeZeigen = '', trennt = false;
+let codeZeigen = '', trennt = false, START = null;
+const oeffneDropbox = () => { trennt = false; zeichneDropbox(); oeffneFenster($('dDropbox')); };
+$('dbZeile').addEventListener('click', oeffneDropbox);
+const verbindeDropbox = () => DB.verbinde().catch(e => { console.error(e); melde('Dropbox lässt sich hier nicht öffnen.', true); fenster()?.close(); });
 function zeichneDropbox() {
+  zeichneDbZeile(); START?.zeichne(); zeichneDbFenster();
+}
+// Die Zeile in den Einstellungen sagt in wenigen Worten, wie es steht
+function zeichneDbZeile() {
+  const s = DB.stand(), k = $('dbKurz'), nichtLesbar = s.unlesbar?.length || 0;
+  k.textContent = codeZeigen ? 'Fast fertig: Code kopieren' : s.text || (!s.verbunden ? (s.wartet ? 'Code von Dropbox eingeben' : 'Nicht angemeldet') : s.frage ? 'Wartet auf deine Antwort' : nichtLesbar ? `${nichtLesbar} ${nichtLesbar === 1 ? 'Datei' : 'Dateien'} nicht lesbar` : s.zuletzt ? `Abgeglichen ${uhrzeit(s.zuletzt).replace('Heute', 'heute')}` : 'Angemeldet');
+  k.classList.toggle('fehler', s.art === 'fehler' || !!s.frage);
+}
+function zeichneDbFenster() {
   const s = DB.stand(), k = $('dbInhalt'), feld = $('dbCode')?.value || '', knopf = (text, klick, art = 'gross hell') => el('button', { class: art, klick }, text);
   const meldung = s.text ? el('p', { class: 'meldung' + (s.art === 'fehler' ? ' fehler' : ''), role: 'status', text: s.text }) : null;
-  if (codeZeigen) return k.replaceChildren(el('div', { class: 'hinweis' }, el('b', { text: 'Fast fertig' }), 'Kopiere den Code und füge ihn in der App auf dem Home-Bildschirm unter Einstellungen ein.'),
+  if (codeZeigen) return k.replaceChildren(el('div', { class: 'hinweis' }, el('b', { text: 'Fast fertig' }), 'Kopiere den Code und füge ihn in der App auf dem Home-Bildschirm in den Einstellungen bei „Dropbox“ ein.'),
     knopf('Code kopieren', async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(codeZeigen); b.textContent = 'Kopiert'; } catch { b.replaceWith(el('p', { class: 'dbcode', text: codeZeigen })); } }, 'gross'));
   const ein = s.wartet && s.art !== 'laeuft' ? el('form', { class: 'such dbein' }, el('input', { id: 'dbCode', type: 'text', placeholder: 'Code von Dropbox', 'aria-label': 'Code von Dropbox', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }), el('button', { 'aria-label': 'Code einlösen' }, ikon('ok'))) : null;
     ein?.addEventListener('submit', e => { e.preventDefault(); DB.loeseEin($('dbCode').value); });
   if (!s.verbunden) {
     k.replaceChildren(...[el('div', { class: 'box dbtext' }, 'Sichert Rezepte, Favoriten, Kalender und Einkaufswagen in deiner eigenen Dropbox und hält alle deine Geräte auf demselben Stand.'),
-      knopf('Mit Dropbox verbinden', () => DB.verbinde().catch(e => { console.error(e); melde('Dropbox lässt sich hier nicht öffnen.', true); }), 'gross'),
+      knopf('Mit Dropbox verbinden', verbindeDropbox, 'gross'),
       ein && el('p', { class: 'meldung', text: 'Zeigt Dropbox dir einen Code? Dann füge ihn hier ein.' }), ein, meldung].filter(Boolean));
     if (feld && $('dbCode')) $('dbCode').value = feld;
     return;
@@ -2840,7 +2853,7 @@ function zeichneDropbox() {
 async function starteDropbox() {
   zeichneDropbox();
   const weg = await DB.rueckweg().catch(e => { console.error(e); return ''; });
-  if (weg) { if (!['da', 'nein'].includes(weg)) codeZeigen = weg; geheZu('einst'); zeichneDropbox(); }
+  if (weg) { if (!['da', 'nein'].includes(weg)) codeZeigen = weg; geheZu('einst'); zeichneDropbox(); if (codeZeigen) oeffneDropbox(); else if (!START.fertig()) START.oeffne(); }
   if (weg !== 'da') DB.starte();
 }
 // Ganz oben nach unten ziehen: jetzt abgleichen
@@ -2875,14 +2888,19 @@ for (const art of ['touchend', 'touchcancel']) document.addEventListener(art, as
   setTimeout(() => { ziehe = null; zugWeg(); }, 700);
 }, { passive: true });
 
+/* ---------- Einrichtung (startklar.js) ---------- */
+const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const alsApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+// In Safari auf dem iPhone kommt erst der Home-Bildschirm, eingerichtet wird danach in der App
+START = startklar({ $, el, ikon, DB, merke, erinnere, oeffneFenster, zeigeDropbox: () => oeffneDropbox(), verbinde: verbindeDropbox, versteckt: () => iPhone && !alsApp });
+$('hilfeZeile').addEventListener('click', () => geheZu('hilfe'));
+
 /* ---------- Rundgang und Hilfe ---------- */
-const RUNDGANG = hilfe({ el, ikon, FARBEN, bildVon, geheZu, menueOffen, merke, erinnere, balken: () => Z.balken, filter: () => filterZahl() > 0, zeige: r => zeige(r), schliesseRezept: () => { schliesse?.(); if (!$('anzeige').hidden) zurueck(false); },
+const RUNDGANG = hilfe({ einrichten: () => !START.fertig() && !(iPhone && !alsApp), zeigeEinrichtung: () => { geheZu('einst'); START.oeffne(); }, el, ikon, FARBEN, bildVon, geheZu, menueOffen, merke, erinnere, balken: () => Z.balken, filter: () => filterZahl() > 0, zeige: r => zeige(r), schliesseRezept: () => { schliesse?.(); if (!$('anzeige').hidden) zurueck(false); },
   // am liebsten das erste, das gerade in der Liste steht
   rezept: () => auswahl()[0] || R[0] });
 
 /* ---------- Start ---------- */
-const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
-const alsApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 for (const h of $$('[data-installieren]')) h.hidden = !iPhone || alsApp;
 
 lade().then(ergaenze).then(() => { WAHL.raeume(); return starteDropbox(); }).then(() => { if (!iPhone || alsApp) RUNDGANG.erstesMal(); }).catch(e => { console.error(e); zeichne(); melde('Der Speicher auf diesem Gerät ist nicht verfügbar.', true); });

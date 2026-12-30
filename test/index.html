@@ -275,7 +275,7 @@ dialog#dFilter{max-width:none;padding-inline:max(32px,calc((100% - 1100px)/2))}
 .balken .kachel:is(.herzan,.herzt){padding-right:44px}.balken .kachel:is(.korban,.korbt){padding-right:70px}
 .balken .kachel .zt{align-self:start;margin:3px 0 0;padding:0;font-size:14px;gap:6px}.balken .zt .ern{width:20px;height:20px;padding:3.500px}
 .meldung{min-height:1.4em;color:var(--le);margin:12px 4px}.meldung.fehler{color:var(--ak);font-weight:600}
-.status{color:var(--le);font-size:15px;display:grid;gap:3px;margin:4px}.status b{color:var(--tx);font-weight:600}
+.status{color:var(--le);font-size:14px;display:flex;justify-content:center;gap:3px 18px;flex-wrap:wrap;margin:4px}.status b{color:var(--tx);font-weight:600}
 .zahlen{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 6px}.zahlen[hidden]{display:none}.zahlen div{display:flex;flex-direction:column-reverse;align-items:center;min-width:0}.zahlen div+div{border-left:1px solid var(--li)}.zahlen dd{margin:0;font-size:30px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}.zahlen dt{color:var(--le);font-size:14px;margin-top:3px}
 .toast{position:fixed;z-index:32;left:50%;transform:translateX(-50%);bottom:calc(var(--unten) + var(--h) + 3*var(--k) + 36px);width:min(calc(100% - 36px),420px);background:var(--blatt);border:1px solid var(--li);border-radius:22px;padding:8px 10px 8px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 30px var(--schatten)}.toast button{color:var(--ak);font-weight:600;padding:12px}
 #anzeige{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
@@ -300,7 +300,7 @@ dialog#dFilter{max-width:none;padding-inline:max(32px,calc((100% - 1100px)/2))}
 #dAngaben .fuss p{flex:1;margin:0 4px;color:var(--le);font-size:13px;line-height:1.3}#dAngaben .fuss .rund{width:50px;height:50px;margin-left:auto}#nOriginal{height:50px;border-radius:25px;padding:0 18px;background:var(--fu);color:var(--ak);font-weight:600}
 @media (max-height:700px){#dAngaben{--d:.2}#dAngaben .innen{padding-block:8px}.n-kopf{margin-block:0 6px}#dAngaben .fuss{padding-top:7px}#dAngaben .fuss :is(.rund,#nOriginal){height:44px}#dAngaben .fuss .rund{width:44px}}
 @media (min-width:700px) and (min-height:600px){#dAngaben{margin:auto}}
-#dEinlesen h3{font-size:15px;color:var(--le);font-weight:600;margin:0 6px 8px}#dEinlesen .dbtitel{margin-top:18px}
+#dEinlesen h3{font-size:15px;color:var(--le);font-weight:600;margin:13px 6px 5px}#dEinlesen .rollt>h3:first-child{margin-top:0}#dEinlesen .hinweis{margin-bottom:0}
 /* Dropbox in den Einstellungen und Herunterziehen */
 .dbtext{padding:14px 16px;margin-bottom:12px;line-height:1.4}.dbstand{display:flex;gap:12px;align-items:center;padding:14px 16px;margin-bottom:12px}.dbstand b,.dbstand small{display:block}.dbstand b{font-weight:600}.dbstand small{color:var(--le);font-size:14px;margin-top:1px}
 .dbpunkt{width:11px;height:11px;border-radius:50%;background:var(--ja);flex:none}.dbpunkt.wartet{background:var(--e2)}.dbpunkt.schlecht{background:var(--ak)}
@@ -539,13 +539,27 @@ body.wahl .tipp,body.wahl .korbfeld{display:none}.w-h{position:absolute;z-index:
 .kz.sel .w-h{width:calc(44px*var(--ks));height:calc(44px*var(--ks));right:auto;bottom:auto;left:calc(50% - 22px*var(--ks));top:calc(20px*var(--ks))}.kz.sel .w-h .ic{width:55%;height:55%}.wz.sel .w-h{width:34px;height:34px;left:22px;top:calc(50% - 17px)}.wz.sel .w-h .ic{width:19px;height:19px}
 body.wahl .kachel :is(.bild,.zt){transition:filter .2s,opacity .2s}.kz.sel :is(.bild,.zt){filter:blur(7px);opacity:.75}.wz.sel .bild{filter:blur(5px);opacity:.75}:is(.kz,.wz).sel .kachel{box-shadow:inset 0 0 0 2px var(--akf)}
 body.wahl .raster.balken .kachel{padding-right:48px}
-.gross.rot{color:var(--rot)}#meldung:empty{min-height:0;margin:0}#zahlen{margin:14px 0 0;padding-block:12px}#zahlen dd{font-size:26px}
+.gross.rot{color:var(--rot)}#zahlen{margin:0;padding:9px 0 10px}#zahlen dd{font-size:22px}#zahlen dt{margin-top:1px}
 .blatt-kurz{height:fit-content;margin:auto auto 0!important;max-height:calc(100dvh - env(safe-area-inset-top) - 22px - var(--unten) - var(--h))!important}.blatt-kurz[open]{animation:ausauf .28s cubic-bezier(.2,.8,.2,1)}.blatt-kurz .innen{padding:10px 14px 14px}.blatt-kurz .box{margin:0;padding:4px 14px}.blatt-kurz .fuss .rund{width:50px;height:50px;margin-left:auto}.blatt-kurz .fuss .gross{min-height:50px}.blatt-kurz .fuss p{flex:1;margin:0 4px;color:var(--le);font-size:13px;line-height:1.3}
 .t-z{display:flex;align-items:center;gap:12px;min-height:56px}.t-z+.t-z{border-top:1px solid var(--li)}.t-z .bild{width:58px;height:40px;flex:none;aspect-ratio:auto;border-radius:10px;grid-template-rows:100%;overflow:hidden}.t-z .bild :is(.mix,img){height:100%;aspect-ratio:auto;object-fit:cover}.t-z .bild.ohne svg{width:20px;height:20px}.t-z b{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t-z small{color:var(--le);font-size:13.500px}.t-z button{width:44px;height:44px;margin-right:-12px;display:grid;place-items:center;color:var(--le)}.t-z button .ic{width:18px;height:18px}
 .t-w{display:grid;grid-template-columns:1fr 1fr;gap:10px}#tListe:not([hidden])+.t-w{margin-top:12px}.t-w button{border-radius:26px;background:var(--box);border:1px solid var(--rand);padding:16px 8px 14px;display:grid;justify-items:center;align-content:start;gap:3px;text-align:center;opacity:1}.t-w i{width:52px;height:52px;border-radius:50%;background:var(--fu);display:grid;place-items:center;margin-bottom:6px;transition:background .2s}.t-w b{font-size:16.500px}.t-w small{color:var(--le);font-size:13px;line-height:1.3;max-width:130px;min-height:2.6em}.t-w .fertig i{background:var(--akf);color:#fff}
-#einPille{display:grid;grid-template-columns:1fr 1fr;gap:10px}#einPille>*{grid-row:1;margin:0!important;transition:opacity .2s}#einPille>#einAuf{grid-column:1/-1;z-index:1}#einPille>label:nth-child(2){grid-column:1}#einPille>label:nth-child(3){grid-column:2}#einPille:not(.auf) label,#einPille.auf #einAuf{opacity:0}#einPille.auf #einAuf{pointer-events:none}
-#linkAuf{margin-top:10px}#linkForm{height:54px;border-radius:27px;margin-top:10px;padding-right:7px}#linkForm button{width:40px;height:40px;border-radius:50%;background:var(--akf);color:#fff}#linkText{margin:10px 6px 0;min-height:0}#linkListe{margin:10px 0 0;padding:4px 14px}#linkDazu{margin-top:10px}#dEinlesen .such{margin-bottom:0}
-#papier{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;border-radius:27px;padding:0 18px;background:var(--fu);font-weight:600;font-size:17.500px;margin:14px 0 2px}#papier span{margin-left:auto;color:var(--le);font-weight:500}#papier .ic{width:22px;height:22px}#papier .ic:last-child{width:16px;height:16px;color:var(--le)}
+/* Einstellungen: Zeilen in Gruppen mit Überschrift. „Rezeptkarten einlesen“ teilt sich beim Antippen in „PDFs“ und „Ordner“ */
+.zeilen{padding:0 14px 0 12px!important;margin:0!important}.zeilen>*+*{border-top:1px solid var(--li)}.zeilen>[hidden]{display:none!important}
+.ze{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:7px 0;text-align:left}.ze>span{flex:1;min-width:0}.ze b,.ze small{display:block}.ze b{font-weight:600;font-size:17px;line-height:1.25}.ze small{color:var(--le);font-size:14px;line-height:1.3;margin-top:1px}.ze small.fehler{color:var(--ak)}.ze .z-vor{width:16px;height:16px;color:var(--le);flex:none}.ze em{font-style:normal;color:var(--le);font-variant-numeric:tabular-nums}
+.z-k{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--f);background:color-mix(in srgb,var(--f) 15%,transparent)}.z-k .ic{width:20px;height:20px}.z-pon{width:36px;height:36px;padding:1px;flex:none}
+#einPille{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}#einPille>*{grid-row:1;margin:0!important;transition:opacity .2s}#einPille>label{min-height:44px;font-size:16.500px}#einPille>#einAuf{grid-column:1/-1;z-index:1}#einPille>label:nth-child(2){grid-column:1}#einPille>label:nth-child(3){grid-column:2}#einPille:not(.auf) label,#einPille.auf #einAuf{opacity:0}#einPille.auf #einAuf{pointer-events:none}
+#linkAuf[hidden]{display:none}#linkForm{height:48px;border-radius:24px;margin:7px 0;padding-right:5px}#linkForm button{width:38px;height:38px;border-radius:50%;background:var(--akf);color:#fff}#linkText{margin:4px 4px 12px;min-height:0}#linkDazu{margin:4px 0 12px}#dEinlesen .such{margin-bottom:7px}#meldung{margin:0;padding:10px 4px}#meldung:empty{display:none}
+/* Alles soll ohne Scrollen auf eine Seite passen: je niedriger der Bildschirm, desto enger */
+@media (max-height:900px) and (orientation:portrait),(max-height:830px) and (min-width:900px) and (min-height:600px){#dEinlesen .rollt{padding-bottom:0}#dEinlesen .fuss{padding-top:6px}#dEinlesen h3{margin:10px 6px 4px;line-height:1.25}.ze{min-height:49px;padding:5px 0}#startKarte{min-height:66px;padding-block:7px}#startRing{width:46px;height:46px}#zahlen{padding:7px 0 8px}}
+@media (max-height:830px) and (orientation:portrait),(max-height:790px) and (min-width:900px) and (min-height:600px){.ze{min-height:46px;padding:4px 0}#dEinlesen h3{margin-top:8px;font-size:14px}.z-k,.z-pon{width:33px;height:33px}.ze small{font-size:13.500px;margin-top:0}#zahlen dd{font-size:20px}#zahlen{padding:5px 0 6px}#startKarte{min-height:60px}}
+@media (max-height:740px) and (orientation:portrait){.ze{min-height:40px;padding:3px 0;gap:10px}.ze b{font-size:16px}.ze small{font-size:13px;line-height:1.2}.z-k,.z-pon{width:30px;height:30px}.z-k .ic{width:17px;height:17px}#dEinlesen h3{margin:6px 6px 2px;font-size:13px}#zahlen{padding:4px 0}#zahlen div{flex-direction:row-reverse;justify-content:center;align-items:baseline;gap:5px}#zahlen dd{font-size:16px}#zahlen dt{margin:0;font-size:13px}#startKarte{min-height:50px;padding-block:4px;border-radius:25px}#startRing{width:40px;height:40px}#startRing b{font-size:13px}#startKarte span b{font-size:17px}#startKarte small{font-size:13.500px;margin:0}#dEinlesen .fuss{padding-top:2px}}
+/* Startklar: Karte in den Einstellungen und Fenster mit den Schritten */
+#startKarte{display:flex;align-items:center;gap:14px;width:100%;min-height:74px;border-radius:26px;padding:10px 18px 10px 14px;background:var(--akf);color:#fff;text-align:left}#startKarte[hidden]{display:none}#startKarte>span{flex:1;min-width:0}#startKarte span b,#startKarte small{display:block}#startKarte span b{font-size:20px;font-weight:700;line-height:1.2}#startKarte small{font-size:15px;margin-top:1px}#startKarte .z-vor{width:18px;height:18px;flex:none}
+#startRing{position:relative;width:50px;height:50px;flex:none;display:grid;place-items:center;font-style:normal}#startRing svg{position:absolute;inset:0;transform:rotate(-90deg)}#startRing circle{fill:none;stroke-width:4.500;stroke:#ffffff4d}#startRing circle+circle{stroke:#fff;stroke-linecap:round;stroke-dasharray:var(--a,0) 1}#startRing.nichts circle+circle{display:none}#startRing b{font-size:15px;font-weight:700}
+.blatt-kurz #sListe{padding:0}.s-s{padding:0 14px}.s-s+.s-s{border-top:1px solid var(--li)}.s-k{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:6px 0;text-align:left}.s-k b{flex:1;font-weight:600}.s-k small{color:var(--le);font-size:14px;flex:none}.s-k i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:600;font-size:15px;background:var(--fu)}
+.s-s.an i{background:var(--akf);color:#fff}.s-s.auto i{color:var(--ak);background:color-mix(in srgb,var(--ak) 13%,transparent)}.s-s.auto i .ic{width:18px;height:18px}.s-s.auto b{font-weight:500}.s-s.da i{background:var(--gruen);color:#fff}.s-s.da i .ic{width:17px;height:17px;stroke-width:3}.s-s.da b{color:var(--le);font-weight:500}
+.s-i{padding:0 0 12px 40px;margin-top:-4px;font-size:15px;line-height:1.4;color:var(--le)}.s-i ol{margin:0;padding-left:18px}.s-i li+li{margin-top:3px}.s-i p{margin:9px 0 0;color:var(--tx)}.s-i .fehler{color:var(--ak)}.s-i .gross{min-height:46px;margin-top:11px;font-size:16px}.s-leise{display:block;margin:4px auto -4px;padding:10px 14px;color:var(--le);font-weight:500}
+#dDropbox .box{margin-bottom:12px}#dDropbox .dbtext,#dDropbox .dbstand{padding:14px 16px}#dDropbox .rollt>:last-child{margin-bottom:0}
 .blatt-kurz #pListe{padding:4px 6px 4px 16px}.p-z{display:flex;align-items:center;gap:2px;min-height:60px}.p-z+.p-z{border-top:1px solid var(--li)}.p-z div{flex:1;min-width:0}.p-z :is(b,small){display:block;white-space:nowrap;overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 30px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 30px),transparent)}.p-z b{font-weight:500}.p-z small{color:var(--le);font-size:13.500px}.p-z button{width:44px;height:44px;display:grid;place-items:center}.p-z .ic{width:22px;height:22px}.p-z .gr{color:var(--ja)}
 #pNichts{margin:0;padding:22px}#pText,.p-monate{margin:8px 6px 0;color:var(--le);font-size:13px;line-height:1.3;text-align:center}#pText{color:var(--tx);font-size:14.500px}#pText:empty{display:none}
 #dFrage{margin:auto;width:min(calc(100% - 48px),340px);border-radius:34px}#dFrage .innen{padding:24px 20px 18px;text-align:center}#dFrage b{font-size:20px}#dFrage p{margin:8px 0 18px;color:var(--le);font-size:15px;line-height:1.4;overflow-wrap:anywhere}#fJa{background:#c8261b}#dFrage:has(#fAuch:not([hidden])) #fJa{background:var(--akf)}#dFrage[open]{animation:blendet .18s}
@@ -654,6 +668,7 @@ body.wahl .raster.balken .kachel{padding-right:48px}
 <symbol id="i-teilen" viewBox="0 0 24 24"><path d="M12 14.500V3.500M8 7l4-3.800L16 7M8.500 10.500H7a2 2 0 0 0-2 2V18.500a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V12.500a2 2 0 0 0-2-2h-1.500"/></symbol>
 <symbol id="i-stift" viewBox="0 0 24 24"><path d="M4.500 19.500l1-4.300L16.200 4.500a2 2 0 0 1 2.800 0l.5.5a2 2 0 0 1 0 2.800L8.800 18.500l-4.300 1ZM14 6.700l3.300 3.300"/></symbol>
 <symbol id="i-groesser" viewBox="0 0 24 24"><rect x="2.500" y="15" width="6" height="6.500" rx="1.500"/><rect x="11" y="2.500" width="10.500" height="13" rx="2.200"/><path d="M3 15.200 11.500 3.200M8.200 21.300l12.800-6.200" stroke-width="1.400"/></symbol>
+<symbol id="i-wolke" viewBox="0 0 24 24"><path d="M7 18.500a4.200 4.200 0 0 1-.6-8.350 5.800 5.800 0 0 1 11.200 1.250A3.600 3.600 0 0 1 17.200 18.500Z"/></symbol>
 <symbol id="i-muell" viewBox="0 0 24 24"><path d="M4.500 6.800h15M9.500 6.500V4.800a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.700M6.500 7l.8 11.700a1.700 1.700 0 0 0 1.700 1.500h6a1.700 1.700 0 0 0 1.700-1.500L17.500 7M10.300 11v5M13.700 11v5"/></symbol>
 <symbol id="i-wahl" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M8.300 12.300l2.600 2.600 4.900-5.300"/></symbol>
 <symbol id="i-ordner" viewBox="0 0 24 24"><path d="M3.500 8.200c0-1.500 1-2.500 2.500-2.500h3.300l2.200 2.300H18c1.500 0 2.500 1 2.500 2.500v5.800c0 1.500-1 2.500-2.500 2.500H6c-1.500 0-2.500-1-2.500-2.500Z"/></symbol>
@@ -821,20 +836,24 @@ body.wahl .raster.balken .kachel{padding-right:48px}
   <div class="bk"><span></span><b id="tEin" role="heading" aria-level="1">Einstellungen</b><button class="rund birne" data-birne="einst" aria-label="Diese Seite erklären"><svg class="ic"><use href="#i-birne"/></svg></button></div>
   <div class="rollt">
   <div class="hinweis" data-installieren hidden><b>Erst auf den Home-Bildschirm legen</b>Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Verbinde Dropbox danach in der neuen App.</div>
-  <h3>Dropbox</h3>
-  <div id="dbInhalt"></div>
-  <h3 class="dbtitel">Rezepte hinzufügen</h3>
-  <div id="einPille"><button class="gross hell" id="einAuf">PDF/Ordner einlesen</button><label class="gross hell">PDFs<input type="file" id="dateien" accept="application/pdf,.pdf" multiple aria-label="Einzelne PDFs auswählen"></label><label class="gross hell">Ordner<input type="file" id="ordner" webkitdirectory multiple aria-label="Ganzen Ordner einlesen"></label></div>
-  <button class="gross hell" id="linkAuf">Link einfügen</button>
-  <form class="such" id="linkForm" hidden><svg class="ic"><use href="#i-link"/></svg><input id="linkEin" type="text" inputmode="url" placeholder="Link hier einfügen" aria-label="Link zu geteilten Rezepten" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button aria-label="Rezepte laden"><svg class="ic"><use href="#i-ok"/></svg></button></form>
-  <p class="meldung" id="linkText" role="status" hidden></p>
-  <div class="box" id="linkListe" hidden></div>
-  <button class="gross" id="linkDazu" hidden></button>
-  <p class="meldung" id="meldung" role="status"></p>
-  <dl class="box zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
-  <button id="papier"><svg class="ic"><use href="#i-muell"/></svg>Papierkorb<span id="pZahl"></span><svg class="ic"><use href="#i-vor"/></svg></button>
+  <button id="startKarte" hidden><i id="startRing"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="20" pathLength="1"/></svg><b id="startZahl"></b></i><span><b>Startklar</b><small id="startText"></small></span><svg class="ic z-vor"><use href="#i-vor"/></svg></button>
+  <h3>Sicherung</h3>
+  <div class="box zeilen"><button class="ze" id="dbZeile"><i class="z-k" style="--f:var(--e4)"><svg class="ic"><use href="#i-wolke"/></svg></i><span><b>Dropbox</b><small id="dbKurz"></small></span><svg class="ic z-vor"><use href="#i-vor"/></svg></button></div>
+  <h3>Rezepte hinzufügen</h3>
+  <div class="box zeilen">
+    <div id="einPille"><button class="ze" id="einAuf"><i class="z-k" style="--f:var(--z1)"><svg class="ic"><use href="#i-ordnerneu"/></svg></i><span><b>Rezeptkarten einlesen</b><small>Einzelne PDFs oder ganzer Ordner</small></span><svg class="ic z-vor"><use href="#i-vor"/></svg></button><label class="gross hell">PDFs<input type="file" id="dateien" accept="application/pdf,.pdf" multiple aria-label="Einzelne PDFs auswählen"></label><label class="gross hell">Ordner<input type="file" id="ordner" webkitdirectory multiple aria-label="Ganzen Ordner einlesen"></label></div>
+    <div class="z-link"><button class="ze" id="linkAuf"><i class="z-k" style="--f:var(--z3)"><svg class="ic"><use href="#i-link"/></svg></i><span><b>Rezepte von Freunden</b><small>Geteilten Link einfügen</small></span><svg class="ic z-vor"><use href="#i-vor"/></svg></button>
+      <form class="such" id="linkForm" hidden><svg class="ic"><use href="#i-link"/></svg><input id="linkEin" type="text" inputmode="url" placeholder="Link hier einfügen" aria-label="Link zu geteilten Rezepten" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button aria-label="Rezepte laden"><svg class="ic"><use href="#i-ok"/></svg></button></form>
+      <p class="meldung" id="linkText" role="status" hidden></p>
+      <div id="linkListe" hidden></div>
+      <button class="gross" id="linkDazu" hidden></button></div>
+    <p class="meldung" id="meldung" role="status"></p>
+    <dl class="zahlen" id="zahlen" hidden><div><dt>Neu</dt><dd id="zNeu">0</dd></div><div><dt>Aktualisiert</dt><dd id="zAkt">0</dd></div><div><dt>Insgesamt</dt><dd id="zAlle">0</dd></div></dl>
   </div>
-  <div class="fuss"><div class="status"><div>Offline-Betrieb: <b id="stOffline">wird vorbereitet …</b></div><div>Testversion 3.0</div></div></div>
+  <h3>Mehr</h3>
+  <div class="box zeilen"><button class="ze" id="ponZeile"><svg class="z-pon"><use href="#i-pon"/></svg><span><b>Kurzbefehl für Pon</b></span><svg class="ic z-vor"><use href="#i-vor"/></svg></button><button class="ze" id="startZeile" hidden><i class="z-k" style="--f:var(--e1)"><svg class="ic"><use href="#i-ok"/></svg></i><span><b>Startklar</b><small>Alles eingerichtet</small></span><svg class="ic z-vor"><use href="#i-vor"/></svg></button><button class="ze" id="papier"><i class="z-k" style="--f:var(--e5)"><svg class="ic"><use href="#i-muell"/></svg></i><span><b>Papierkorb</b></span><em id="pZahl"></em><svg class="ic z-vor"><use href="#i-vor"/></svg></button><button class="ze" id="hilfeZeile"><i class="z-k" style="--f:var(--e2)"><svg class="ic"><use href="#i-frage"/></svg></i><span><b>Hilfe und Rundgang</b></span><svg class="ic z-vor"><use href="#i-vor"/></svg></button></div>
+  </div>
+  <div class="fuss"><div class="status"><span>Offline: <b id="stOffline">wird vorbereitet …</b></span><span>Testversion 3.1</span></div></div>
 </div></dialog>
 
 <dialog id="dEinkauf" class="kurz" aria-labelledby="tEinkauf"><div class="innen"><div class="griff"></div>
@@ -874,6 +893,18 @@ body.wahl .raster.balken .kachel{padding-right:48px}
 </div></dialog>
 
 <dialog id="dNamen" aria-labelledby="tNamen"><form class="innen" id="nmForm"><b id="tNamen"></b><input id="nmEin" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><p id="nmText" role="status"></p><button class="gross" id="nmJa"></button><button type="button" class="gross hell" id="nmNein">Abbrechen</button><button type="button" id="nmWeg" class="rot" hidden>Ordner löschen</button></form></dialog>
+
+<dialog id="dDropbox" class="kurz blatt-kurz" aria-labelledby="tDropbox"><div class="innen"><div class="griff"></div>
+  <div class="n-kopf"><b id="tDropbox">Dropbox</b></div>
+  <div class="rollt" id="dbInhalt"></div>
+  <div class="fuss"><p></p><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+</div></dialog>
+
+<dialog id="dStart" class="kurz blatt-kurz" aria-labelledby="tStart"><div class="innen"><div class="griff"></div>
+  <div class="n-kopf"><b id="tStart">Startklar</b><span id="sStand"></span></div>
+  <div class="box rollt" id="sListe"></div>
+  <div class="fuss"><p id="sText"></p><button class="rund" data-zu aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+</div></dialog>
 
 <dialog id="dPapier" class="kurz blatt-kurz" aria-labelledby="tPapier"><div class="innen"><div class="griff"></div>
   <div class="n-kopf"><b id="tPapier">Papierkorb</b><span id="pAnzahl"></span></div>
