@@ -1,4 +1,4 @@
-// Rezepte – Version 3.2
+// Rezepte – Version 3.3
 // Liest PDF-Karten ein, speichert sie auf diesem Gerät und auf Wunsch in der eigenen Dropbox, sucht, filtert und schlägt vor.
 import * as pdfjs from './pdf.js';
 import { anteile, proPortion } from './naehrwerte.js';
@@ -11,6 +11,7 @@ import { hilfe } from './hilfe.js';
 import { auswahl as waehlen } from './auswahl.js';
 import { ordner as sammeln } from './ordner.js';
 import { startklar } from './startklar.js';
+import { skill } from './skill.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.js', import.meta.url).href;
 
 const $ = id => document.getElementById(id);
@@ -992,7 +993,7 @@ const zuletzt = { kalender: 'kalender', einst: 'einst' }; // welche der beiden z
 const KEHLE = 14;
 const hoch = () => 2 * ($('unten').clientHeight - 2); // Höhe des zweiten Kreises über dem Knopf, wenn offen
 // Fenster, die über der Leiste enden: die Leiste bleibt sichtbar und bedienbar. fenster() ist das vorderste
-const FENSTER = ['dZutat', 'dFilter', 'dEinkauf', 'dAus', 'dAngaben', 'dTeilen', 'dPapier', 'dOrdner', 'dMit', 'dDropbox', 'dStart'];
+const FENSTER = ['dZutat', 'dFilter', 'dEinkauf', 'dAus', 'dAngaben', 'dTeilen', 'dPapier', 'dOrdner', 'dMit', 'dDropbox', 'dStart', 'dSkill'];
 const fenster = () => FENSTER.map($).find(d => d.open && !d.classList.contains('seite'));
 function oeffneFenster(d) { if (!d.open) d.show(); zeichneFrei(); sperreSeite(); stupse(); }
 for (const id of FENSTER) $(id).addEventListener('close', () => { zeichneFrei(); sperreSeite(); stupse(); });
@@ -2912,6 +2913,7 @@ const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const alsApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 // In Safari auf dem iPhone kommt erst der Home-Bildschirm, eingerichtet wird danach in der App
 START = startklar({ $, el, ikon, DB, merke, erinnere, oeffneFenster, zeigeDropbox: () => oeffneDropbox(), verbinde: verbindeDropbox, versteckt: () => iPhone && !alsApp });
+skill({ $, el, oeffneFenster });
 $('hilfeZeile').addEventListener('click', () => geheZu('hilfe'));
 
 /* ---------- Rundgang und Hilfe ---------- */

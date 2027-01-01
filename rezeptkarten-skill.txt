@@ -1,0 +1,428 @@
+---
+name: "rezeptkarte"
+description: "Macht aus einem Rezept (Text, Screenshot, Link, PDF) eine A5-Rezeptkarte als PDF, die die Rezepte-App einliest. Bei \"Rezeptkarte\", \"Karte daraus machen\" oder Änderungen an einer Karte."
+---
+
+# Rezeptkarte
+
+## Einrichten (nur wenn du diese Datei im Chat bekommst)
+
+Diese Datei ist eine Anleitung für dich, die KI. Sie gilt für jede KI, die Dateien lesen und Python ausführen kann.
+
+1. Lege sie bei dir dauerhaft als Skill an, Name `rezeptkarte`, mit dem ganzen Text unverändert, auch dem Skript am Ende. Kannst du das nicht selbst, nenne dem Nutzer in höchstens drei einfachen Schritten, wie es bei dir geht (Skill, Projekt, eigener Assistent oder Ähnliches).
+2. Gibt es nichts Passendes, arbeite in diesem Chat direkt nach der Anleitung und sage, dass die Datei in einem neuen Chat wieder mitgeschickt werden muss.
+3. Sage nur, dass etwas gespeichert ist, wenn es wirklich so ist. Kannst du hier kein Python ausführen oder keine PDF ausgeben, sage das offen und baue die Karte nicht anders nach, die App könnte sie nicht lesen.
+4. Ist schon ein Rezept dabei, mache gleich die Karte. Sonst bitte kurz um das erste Rezept.
+
+## Was entsteht
+
+Ergebnis: ein PDF, A5 quer, eine Seite, im Stil "Recipe for Engineers". Links die Zutaten, nach rechts die Schritte, ganz rechts Ofen oder Kühlschrank. Unsichtbar im PDF steckt `rezept.json`, daraus liest die Rezepte-App Tags, Zutaten, Zeiten, Nährwerte und Geräte für das Vorschaubild. Layout und Farben macht das Skript, nicht verändern.
+
+Mit dem Nutzer Deutsch, kurz und einfach sprechen. Er programmiert nicht: Skript und JSON nicht zeigen.
+
+## Ablauf
+
+1. **Rezept lesen.** Aus Text, Screenshot oder PDF. Ist ein Link gesperrt (Chefkoch oft), um kopierten Text oder Screenshot bitten.
+2. **Reihenfolge klären** (siehe unten), dann **`rezept.json` schreiben**.
+3. **Skript herausholen und starten:**
+   ```bash
+   pip install -q reportlab pypdf
+   python3 - "PFAD/ZU/DIESER/DATEI" <<'EOF'
+   import re, sys
+   t = open(sys.argv[1], encoding='utf-8').read()
+   open('karte.py', 'w', encoding='utf-8').write(re.search(r'^```python\n(.*?)^```', t, re.S | re.M).group(1))
+   EOF
+   python3 karte.py rezept.json ausgabe
+   ```
+   Den Block ohne die Einrückung ausführen. Ohne Internet darf die Zeile mit `pip` scheitern, wenn `reportlab` und `pypdf` schon da sind. Gibt es die Datei nicht auf der Festplatte, den Python-Block unverändert als `karte.py` speichern. Bei `FEHLER` das JSON korrigieren, nicht das Skript.
+4. **Ansehen.** PDF als Bild rendern (`pdftoppm -r 150 -png`) und prüfen: alles lesbar, jede Zutat und jeder Schritt da, Mengen Zeile für Zeile mit dem Original verglichen. Danach die Schritte des Originals einzeln durchgehen, auch Klammern und Nebensätze: Steht jeder an der richtigen Stelle, und steht Vorbereitetes ganz oben?
+5. **Abgeben.** PDF anhängen und kurz sagen, wie es in die App kommt. Zwei Wege:
+   - **Direkt:** PDF sichern, dann in der App "Einstellungen", "Rezeptkarten einlesen", "PDFs".
+   - **Mit Dropbox:** Ist die App mit Dropbox verbunden, das PDF in der eigenen Dropbox unter "Apps", "Recipes for Engineers", "Rezepte" ablegen. Die App holt es beim nächsten Abgleich. Den Unterordner "Sicherung" nie anfassen.
+
+   Kannst du selbst auf diesen Ordner zugreifen, anbieten, das PDF dort zu speichern. Eine vorhandene Karte mit gleichem Namen nur nach Rückfrage ersetzen. Beim Ändern einer Karte den Titel möglichst gleich lassen: Kalender, Auswertung und gemessene Zeiten hängen am Dateinamen.
+
+## Vorhandene Karte ändern
+
+Der Nutzer kann Ernährung, Gang und Geräte in der App selbst ändern. Das steht nur in den Daten der aktuellen PDF. Deshalb vor dem Neuerstellen immer zuerst die aktuelle Karte holen, nicht eine ältere Kopie:
+
+1. **PDF (am einfachsten):** In der App beim Rezept "Teilen", dann "PDF senden", in "Dateien" sichern und hier anhängen.
+2. **Link:** "Teilen", dann "Link kopieren". Im Dropbox-Link `www.dropbox.com` durch `dl.dropboxusercontent.com` ersetzen, den Rest samt `rlkey` behalten, und die PDF laden. Ist die Adresse gesperrt, um die PDF bitten. Den Link nirgends speichern oder weitergeben.
+3. **Ordner:** Kannst du auf die Dropbox des Nutzers zugreifen, liegt sie unter "Apps", "Recipes for Engineers", "Rezepte".
+
+Geht nichts davon, vor dem Neuerstellen fragen, ob in der App etwas geändert wurde.
+
+Dann mit `pypdf` den Anhang `rezept.json` lesen (`json.loads(PdfReader(datei).attachments['rezept.json'][0])`) und `ernaehrung`, `gang` und `zubereitung` von dort übernehmen, außer der Nutzer möchte genau das ändern. Auch die übrigen Angaben (Zeiten, Nährwerte, `herkunft`, `quelle`) übernehmen. Ändern sich Zutaten, Mengen oder Portionen, die berechneten Werte neu berechnen. Das Feld `original` ist der Stand vor den Änderungen in der App, nicht benutzen. Die Texte der Schritte stehen nicht in den Daten, sie von der gerenderten Karte ablesen.
+
+## Inhalt
+
+- Mengen, Zeiten und Temperaturen **nie raten**. Steht nichts da: "etwas", "n. B." oder die Formulierung des Originals ("eine Weile"). Unklare oder widersprüchliche Stellen in der Antwort nennen.
+- Zutaten nach Gruppen sortieren (z. B. Teig, Füllung, Guss), Gruppen nach dem Abschnitt "Reihenfolge", innerhalb der Gruppe in der Reihenfolge, in der sie gebraucht werden. Kommt eine Zutat in zwei Gruppen vor, zweimal aufführen und die Mengen wie im Original aufteilen.
+- Schritte kurz: 1 bis 6 Wörter, das wichtigste Verb **fett**.
+- Gewürze ohne Menge in eine Zeile zusammenfassen.
+- Karten nirgends öffentlich hochladen.
+
+## Reihenfolge
+
+Die Karte wird von links nach rechts und von oben nach unten gelesen. Was zuerst getan wird, steht oben links. Die Zutatenliste des Originals gibt die Reihenfolge nicht vor, die Zubereitung schon.
+
+1. Alle Schritte des Originals der Reihe nach durchgehen, auch Klammern und Nebensätze wie "(erstmal zur Seite stellen)" oder "am Vortag".
+2. **Vorbereitetes zuerst:** Alles, was früh gemacht wird und dann wartet, bekommt eine eigene Gruppe ganz oben, mit dem ersten Schritt in Spalte 1. Dazu gehören zur Seite stellen, ruhen, gehen, ziehen, marinieren, einweichen, quellen, abkühlen und kalt stellen. Das gilt auch, wenn das Original es erst spät erwähnt ("die zuvor eingeweichten …").
+3. Der Kasten des Vorbereiteten reicht nach rechts bis zu dem Schritt, in dem es dazukommt. Nicht erst kurz vor diesem Schritt beginnen lassen.
+4. Gibt es mehreres Vorbereitetes, steht ganz oben, was zuletzt dazukommt, und direkt über der Hauptmasse, was zuerst dazukommt. Sonst liegen die gemeinsamen Zeilen nicht nebeneinander.
+5. Die übrigen Gruppen folgen in der Reihenfolge der Schritte. Was erst am Ende dazukommt und nicht warten muss (Garnitur, Wahlzutaten), steht unten.
+6. **Nichts dazuerfinden.** Nur Schritte und Wartezeiten aus dem Original. Nennt es eine Wartezeit ("30 min ziehen lassen"), gehört sie auf die Karte. Bloßes "zur Seite stellen" braucht keinen eigenen Text, die Stelle oben genügt.
+
+Beispiel Tofupfanne: "1. Tofu würfeln und in Sojasoße marinieren (zur Seite stellen), 2. Zwiebel und Paprika anbraten, 3. Kokosmilch zugeben und köcheln, 4. Tofu unterheben". Richtig: Gruppe "Tofu" ab Zeile 0, "würfeln, marinieren" ab Spalte 1 bis zum Schritt "Tofu unterheben". Darunter das Gemüse, dann die Soße. Falsch: Tofu unter dem Gemüse.
+
+## Felder
+
+| Feld | Regel |
+|---|---|
+| `titel`, `untertitel` | Titel kurz, er wird der Dateiname. Untertitel optional. |
+| `portionen` | Zahl oder Text ("12 Stück") |
+| `arbeitszeit_min`, `backzeit_min` | Zahl in Minuten, weglassen wenn unbekannt |
+| `gesamtzeit_min` | Pflicht, danach filtert die App. Arbeit + Backen + Warten. Nennt das Original etwas Widersprüchliches, die Summe nehmen und es sagen. Fehlen Zeiten ganz, nachfragen. |
+| `kcal_portion` | nur wenn angegeben, steht sichtbar auf der Karte |
+| `kcal_berechnet` | nur wenn das Original keine Kalorien nennt: kcal pro Portion, aus denselben Zutatenmengen berechnet wie das Eiweiß. Steht nicht sichtbar auf der Karte. |
+| `eiweiss_portion` | Gramm Eiweiß pro Portion als Zahl. Kommen mehr als 30 % der Kalorien aus Eiweiß, zeigt die App das Protein-Symbol, bei mehr als 40 % das High-Protein-Symbol. Dafür braucht sie auch `kcal_portion` oder `kcal_berechnet`. Angabe des Originals nehmen. Fehlt sie, aus den Zutatenmengen mit üblichen Nährwerten berechnen und in der Antwort als berechnet nennen. Weglassen, wenn wichtige Mengen oder die Portionen fehlen. Steht nicht sichtbar auf der Karte. |
+| `kohlenhydrate_portion`, `fett_portion` | Gramm pro Portion, gleiche Regeln wie `eiweiss_portion`. Immer alle drei zusammen angeben, daraus macht die App die obere Hälfte des Vorschaubilds. Fehlen sie, schätzt die App selbst. Nicht sichtbar auf der Karte. |
+| `herkunft` | Gramm im ganzen Rezept, fertig gekocht (Nudeln, Reis und Linsen also mit Wasser): `{"pflanzlich": 850, "beilage": 480, "milch": 0, "fleisch": 0}`. `pflanzlich` = Gemüse, Obst, Hülsenfrüchte, Nüsse, Tofu, Seitan, pflanzlicher Milch- und Fleischersatz. `beilage` = Kartoffeln, Nudeln, Reis, Brot, Mehl, Getreide. `milch` = Milchprodukte und Ei. `fleisch` = Fleisch und Fisch. Öl, Zucker, Brühe, Wasser und Gewürze zählen nicht. Weglassen, wenn wichtige Mengen fehlen. Nicht sichtbar auf der Karte. |
+| `kopf` | weitere Kopfeinträge `[Bezeichnung, Wert]`, z. B. `["Backen, Umluft", "180 °C, 30 min"]` |
+| `ernaehrung` | genau eins: `vegan`, `vegetarisch`, `fleisch`, `fisch` |
+| `gang` | Liste aus `Frühstück`, `Hauptgang`, `Dessert`, `Backen`, `Snack`. `Backen` für Kuchen, Muffins, Kekse, süßes Brot wie Bananenbrot usw., bei Bedarf zusammen mit weiteren Gängen. Herzhaftes aus dem Ofen (Quiche, Auflauf) bleibt `Hauptgang`. |
+| `zubereitung` | Liste aus `Ofen`, `Herd`, `Airfryer`, `Küchenmaschine`, `Nutriblender`, `Ohne Kochen`. Alle Geräte nennen, die gebraucht werden oder zur Wahl stehen. `Airfryer`, `Küchenmaschine` und `Nutriblender` nur, wenn das Rezept sie nennt oder der Nutzer sie möchte. Temperatur und Zeit dafür nicht raten. `Küchenmaschine` = Gerät wie der Thermomix, `Nutriblender` = kleiner Standmixer für Smoothies, Shakes und Pesto. Ein Stabmixer oder Handrührgerät zählt nicht. Wird nichts erhitzt, zusätzlich `Ohne Kochen` angeben, z. B. Smoothie: `["Nutriblender", "Ohne Kochen"]`. |
+| `quelle` | Link oder Name (z. B. von wem das Rezept ist), falls vorhanden |
+| `gruppen` | 1 bis 5 Namen |
+| `legende` | optional, z. B. `{"hitze": "Airfryer"}` oder `{"hitze": "Grill"}` statt "Ofen" |
+
+**Zutaten:** `menge`, `text` (steht auf der Karte), `namen` (liest die App), `gruppe` (Nummer ab 0), `bis` (optional, siehe Raster).
+`namen` einheitlich halten, sonst findet die Vorratssuche nichts: das übliche Einkaufswort ohne Menge, Zustand und Zubereitung. "Knoblauchzehe" wird `Knoblauch`, "Käse, gerieben" wird `Käse`, "Olivenöl zum Braten" wird `Olivenöl`, "Salz, Pfeffer" wird `["Salz", "Pfeffer"]`. Sorten behalten, wenn sie zählen (`Schafskäse`).
+
+## Raster
+
+Jede Zutat ist eine Zeile (ab 0). `spalten` ist die Anzahl der Spalten, Spalte 0 gehört den Zutaten. Ein Schritt belegt `zeilen: [von, bis]` und `spalten: [von, bis]`, wobei `bis` nicht mehr dazugehört.
+
+- Ein Schritt umfasst genau die Zeilen der Zutaten, die in ihm zusammenkommen. Deshalb müssen gemeinsam verarbeitete Zutaten direkt untereinander stehen.
+- Das Raster muss lückenlos sein. Passiert mit einer Zutat länger nichts, ihren Kasten nach rechts verlängern: bei Zutaten mit `bis`, bei Schritten über `spalten`.
+- `art`: Gruppennummer für Schritte innerhalb einer Gruppe, `"zusammen"` (weiß) wenn Gruppen zusammenkommen, `"hitze"` (rot) für den letzten Schritt im Ofen oder Airfryer, `"kalt"` (grau) für Kühlen oder Gefrieren. Braten und Köcheln auf dem Herd bleiben in der Gruppenfarbe.
+- Im Text: `**fett**`, `\n` neue Zeile, `~` Leerzeichen ohne Umbruch (`30~min`). Bei `hitze` und `kalt` ist die erste Zeile die Überschrift.
+
+## Beispiel
+
+Erfundenes Rezept, nur um den Aufbau zu zeigen:
+
+```json
+{
+  "titel": "Nudelauflauf",
+  "untertitel": "mit Brokkoli und Käse",
+  "portionen": 4,
+  "arbeitszeit_min": 25,
+  "backzeit_min": 25,
+  "gesamtzeit_min": 50,
+  "kopf": [["Backen, Umluft", "180 °C, 25 min"]],
+  "ernaehrung": "vegetarisch",
+  "gang": ["Hauptgang"],
+  "zubereitung": ["Ofen", "Herd"],
+  "quelle": "Beispielkarte",
+  "gruppen": ["Nudeln", "Gemüse", "Guss", "Belag"],
+  "zutaten": [
+    {"menge": "250 g", "text": "Nudeln", "namen": ["Nudeln"], "gruppe": 0},
+    {"menge": "etwas", "text": "Salz", "namen": ["Salz"], "gruppe": 0},
+    {"menge": "1 EL", "text": "Olivenöl zum Braten", "namen": ["Olivenöl"], "gruppe": 1, "bis": 2},
+    {"menge": "1", "text": "Zwiebel", "namen": ["Zwiebel"], "gruppe": 1},
+    {"menge": "1", "text": "Brokkoli", "namen": ["Brokkoli"], "gruppe": 1},
+    {"menge": "200 ml", "text": "Sahne", "namen": ["Sahne"], "gruppe": 2},
+    {"menge": "2", "text": "Eier", "namen": ["Ei"], "gruppe": 2},
+    {"menge": "n. B.", "text": "Salz, Pfeffer, Muskat", "namen": ["Salz", "Pfeffer", "Muskat"], "gruppe": 2},
+    {"menge": "150 g", "text": "Käse, gerieben", "namen": ["Käse"], "gruppe": 3, "bis": 5}
+  ],
+  "spalten": 7,
+  "schritte": [
+    {"zeilen": [0, 2], "spalten": [1, 3], "art": 0, "text": "in Salzwasser **kochen**, abgießen"},
+    {"zeilen": [3, 4], "spalten": [1, 2], "art": 1, "text": "würfeln"},
+    {"zeilen": [4, 5], "spalten": [1, 2], "art": 1, "text": "in Röschen teilen"},
+    {"zeilen": [2, 5], "spalten": [2, 3], "art": 1, "text": "**anbraten**"},
+    {"zeilen": [5, 8], "spalten": [1, 4], "art": 2, "text": "**verquirlen**"},
+    {"zeilen": [0, 5], "spalten": [3, 4], "art": "zusammen", "text": "in~der Form **mischen**"},
+    {"zeilen": [0, 8], "spalten": [4, 5], "art": "zusammen", "text": "Guss darüber **gießen**"},
+    {"zeilen": [0, 9], "spalten": [5, 6], "art": "zusammen", "text": "mit Käse **bestreuen**"},
+    {"zeilen": [0, 9], "spalten": [6, 7], "art": "hitze", "text": "**backen**\n\n180~°C Umluft\n\n25~min"}
+  ]
+}
+```
+
+## Skript
+
+```python
+"""Rezeptkarte: python3 karte.py rezept.json Ausgabeordner"""
+import io, json, os, re, sys, tarfile, urllib.request
+from pypdf import PdfReader, PdfWriter
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen import canvas
+
+B, H = 594.96, 420                       # A5 quer
+L, R, OBEN, HOEHE = 22.5, 572.2, 70.5, 307.0
+DUNKEL, GRAU = '#1F2A30', '#51606A'
+GRUPPE = ['#FBF0D3', '#E0EFDB', '#DFEAF5', '#FBE1DB', '#EAE2F5']
+FLAECHE = {'zusammen': '#FFFFFF', 'hitze': '#B5412A', 'kalt': '#E3E8EC'}
+GAENGE = {'Frühstück', 'Hauptgang', 'Dessert', 'Backen', 'Snack'}
+ERN = {'vegan', 'vegetarisch', 'fleisch', 'fisch'}
+ZUB = {'Ofen', 'Herd', 'Airfryer', 'Küchenmaschine', 'Nutriblender', 'Ohne Kochen'}
+
+
+def stopp(*texte):
+    sys.exit('FEHLER\n- ' + '\n- '.join(texte))
+
+
+def schriften():
+    ordner = os.path.expanduser('~/.cache/rezeptkarte')
+    ziel = {'N': f'{ordner}/Roboto-400.ttf', 'F': f'{ordner}/Roboto-600.ttf'}
+    if not all(map(os.path.exists, ziel.values())):
+        try:
+            os.makedirs(ordner, exist_ok=True)
+            url = 'https://registry.npmjs.org/@expo-google-fonts/roboto/-/roboto-0.4.3.tgz'
+            with urllib.request.urlopen(url, timeout=20) as r, tarfile.open(fileobj=io.BytesIO(r.read())) as t:
+                for k, name in (('N', '400Regular/Roboto_400Regular.ttf'), ('F', '600SemiBold/Roboto_600SemiBold.ttf')):
+                    inhalt = t.extractfile('package/' + name).read()
+                    with open(ziel[k], 'wb') as f:
+                        f.write(inhalt)
+        except Exception as e:
+            print('HINWEIS: Roboto nicht ladbar, Ersatzschrift wird benutzt:', e)
+            import reportlab
+            vera = os.path.join(os.path.dirname(reportlab.__file__), 'fonts')
+            for a, b in (('/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'),
+                         ('/System/Library/Fonts/Supplemental/Arial.ttf', '/System/Library/Fonts/Supplemental/Arial Bold.ttf'),
+                         ('C:/Windows/Fonts/arial.ttf', 'C:/Windows/Fonts/arialbd.ttf'),
+                         ('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'),
+                         (f'{vera}/Vera.ttf', f'{vera}/VeraBd.ttf')):
+                if os.path.exists(a) and os.path.exists(b):
+                    ziel = {'N': a, 'F': b}
+                    break
+            else:
+                stopp('Keine passende Schrift gefunden.')
+    for k, p in ziel.items():
+        pdfmetrics.registerFont(TTFont(k, p))
+
+
+breite = pdfmetrics.stringWidth
+
+
+def teile(text):
+    """'**fett** normal' -> Zeilen aus Wörtern, ein Wort = [(Text, Schrift), ...]"""
+    zeilen, fett = [], False
+    for z in text.split('\n'):
+        worte = [[]]
+        for stueck in re.split(r'(\*\*| )', z):
+            if stueck == '**':
+                fett = not fett
+            elif stueck == ' ':
+                worte.append([])
+            elif stueck:
+                worte[-1].append((stueck.replace('~', '\u00a0'), 'F' if fett else 'N'))
+        zeilen.append([w for w in worte if w])
+    return zeilen
+
+
+def wortbreite(w, g):
+    return sum(breite(t, s, g) for t, s in w)
+
+
+def umbruch(text, platz, g):
+    aus = []
+    for worte in teile(text):
+        zeile, voll = [], 0
+        for w in worte:
+            b = wortbreite(w, g)
+            if zeile and voll + breite(' ', 'N', g) + b > platz:
+                aus.append(zeile)
+                zeile, voll = [], 0
+            voll += b + (breite(' ', 'N', g) if zeile else 0)
+            zeile.append(w)
+        aus.append(zeile)
+    return aus
+
+
+def pruefe(d):
+    f = []
+    for k in ('titel', 'portionen', 'ernaehrung', 'gang', 'zubereitung', 'gesamtzeit_min', 'gruppen', 'zutaten', 'spalten', 'schritte'):
+        if not d.get(k):
+            f.append(f'Feld "{k}" fehlt.')
+    if f:
+        stopp(*f)
+    if d['ernaehrung'] not in ERN: f.append(f'ernaehrung muss eins sein von {sorted(ERN)}')
+    if not set(d['gang']) <= GAENGE: f.append(f'gang nur aus {sorted(GAENGE)}')
+    if not set(d['zubereitung']) <= ZUB: f.append(f'zubereitung nur aus {sorted(ZUB)}')
+    if len(d['gruppen']) > 5: f.append('Höchstens 5 Gruppen.')
+    n, s = len(d['zutaten']), d['spalten']
+    if not 3 <= s <= 12: f.append('spalten: 3 bis 12, Spalte 0 sind die Zutaten.')
+    feld, letzte = {}, 0
+    for i, z in enumerate(d['zutaten']):
+        if not z.get('menge') or not z.get('text') or not z.get('namen'):
+            f.append(f'Zutat {i}: menge, text und namen angeben.')
+        if z.get('gruppe', -1) not in range(len(d['gruppen'])): f.append(f'Zutat {i}: gruppe passt nicht.')
+        elif z['gruppe'] < letzte: f.append(f'Zutat {i}: Zutaten nach Gruppen sortieren.')
+        else: letzte = z['gruppe']
+    kaesten = [(f'Zutat {i}', i, i + 1, 0, z.get('bis', 1)) for i, z in enumerate(d['zutaten'])]
+    for i, c in enumerate(d['schritte']):
+        a, b = c['zeilen']; x, y = c['spalten']
+        art = c['art']
+        if not (art in FLAECHE or (isinstance(art, int) and 0 <= art < len(d['gruppen']))): f.append(f'Schritt {i}: art unbekannt.')
+        if not c.get('text'): f.append(f'Schritt {i}: text fehlt.')
+        if not (0 <= a < b <= n and 1 <= x < y <= s): f.append(f'Schritt {i} "{c.get("text")}": zeilen/spalten außerhalb.')
+        kaesten.append((f'Schritt {i} "{c.get("text")}"', a, b, x, y))
+    for name, a, b, x, y in kaesten:
+        for r in range(a, b):
+            for c in range(x, y):
+                if (r, c) in feld: f.append(f'{name} überlappt {feld[r, c]} bei Zeile {r}, Spalte {c}.')
+                feld[r, c] = name
+    luecken = [(r, c) for r in range(n) for c in range(s) if (r, c) not in feld]
+    if luecken: f.append(f'Lücken im Raster (Zeile, Spalte): {luecken}. Den Kasten links davon nach rechts verlängern.')
+    if f: stopp(*dict.fromkeys(f))
+
+
+def spaltenbreiten(d, zh, g):
+    """Schmalste Breiten, bei denen jeder Text in seinen Kasten passt. None = passt nicht."""
+    mg = g + .5
+    menge = max(breite(z['menge'], 'F', mg) for z in d['zutaten'])
+    xname = max(50.0, 6 + menge + 7)
+    br = [0.0] * d['spalten']
+    bedarf = []
+    for z in d['zutaten']:
+        bedarf.append((0, z.get('bis', 1), xname + breite(z['text'], 'N', mg) + 6))
+    for c in d['schritte']:
+        a, b = c['zeilen']; hoch = (b - a) * zh - 4
+        gg = g + 2 if c['art'] in ('hitze', 'kalt') else g
+        w = max(wortbreite(w, gg) for z in teile(c['text']) for w in z)
+        while len(umbruch(c['text'], w, gg)) * gg * 1.24 > hoch:
+            w += 2
+            if w > 400: return None
+        bedarf.append((*c['spalten'], w + 10))
+    for x, y, w in sorted(bedarf, key=lambda t: t[1] - t[0]):
+        fehlt = w - sum(br[x:y])
+        if fehlt > 0:
+            for i in range(x, y): br[i] += fehlt / (y - x)
+    br = [max(b, 24) for b in br]
+    rest = (R - L) - sum(br)
+    if rest < 0: return None
+    # übriger Platz geht überwiegend an die Schritte
+    gew = [.5] + [1] * (len(br) - 1)
+    return [b + rest * w / sum(gew) for b, w in zip(br, gew)], xname
+
+
+def male(d, puffer):
+    n = len(d['zutaten'])
+    zh = min(HOEHE / n, 40)
+    for g in (10, 9.5, 9, 8.5, 8, 7.5):
+        if (g + .5) * 1.15 > zh: continue
+        e = spaltenbreiten(d, zh, g)
+        if e: break
+    else:
+        stopp('Die Karte ist zu voll. Texte kürzen, Gewürze in eine Zeile legen oder Schritte zusammenfassen.')
+    br, xname = e
+    x = [L]
+    for b in br: x.append(x[-1] + b)
+    c = canvas.Canvas(puffer, pagesize=(B, H))
+    c.setTitle(d['titel']); c.setSubject('Rezeptkarte'); c.setAuthor(''); c.setCreator('Rezeptkarte')
+    c.setKeywords(', '.join(['Rezept', d['ernaehrung'], *d['gang']]))
+
+    def text(px, py, t, s, g, f=DUNKEL):
+        fehlt = [z for z in t if ord(z) not in pdfmetrics.getFont(s).face.charToGlyph]
+        if fehlt: stopp(f'Zeichen {fehlt} gibt es in der Schrift nicht, bitte ersetzen (z. B. 1/3 statt ⅓).')
+        c.setFont(s, g); c.setFillColor(f); c.drawString(px, H - py, t)
+
+    # Kopf
+    kopf = [('Portionen', str(d['portionen']))]
+    if d.get('arbeitszeit_min'): kopf.append(('Arbeitszeit', f"{d['arbeitszeit_min']} min"))
+    kopf += [tuple(k) for k in d.get('kopf', [])]
+    if d.get('kcal_portion'): kopf.append(('Pro Portion', f"{d['kcal_portion']} kcal"))
+    wk = [max(breite(a, 'N', 8), breite(b, 'F', 11)) for a, b in kopf]
+    px = R - sum(wk) - 20 * (len(kopf) - 1)
+    platz = px - L - 14
+    if platz < 150: stopp('Kopfzeile zu breit, Einträge in "kopf" kürzen.')
+    gt = 21.0
+    while breite(d['titel'], 'F', gt) > platz and gt > 13: gt -= .5
+    gu = 10.0
+    while breite(d.get('untertitel', ''), 'N', gu) > platz and gu > 7.5: gu -= .5
+    if breite(d['titel'], 'F', gt) > platz or breite(d.get('untertitel', ''), 'N', gu) > platz: stopp('Titel oder Untertitel zu lang.')
+    text(L, 39.7, d['titel'], 'F', gt)
+    text(L, 57, d.get('untertitel', ''), 'N', gu, GRAU)
+    for (a, b), w in zip(kopf, wk):
+        text(px, 44.2, a, 'N', 8, GRAU); text(px, 57.7, b, 'F', 11); px += w + 20
+
+    # Kästen
+    def kasten(z0, z1, s0, s1, art):
+        c.setFillColor(GRUPPE[art] if isinstance(art, int) else FLAECHE[art])
+        c.setStrokeColor(DUNKEL); c.setLineWidth(.75)
+        c.rect(x[s0], H - OBEN - z1 * zh, x[s1] - x[s0], (z1 - z0) * zh, fill=1, stroke=1)
+    for i, z in enumerate(d['zutaten']):
+        kasten(i, i + 1, 0, z.get('bis', 1), z['gruppe'])
+        y = OBEN + (i + .5) * zh + (g + .5) * .35
+        text(L + 6.3, y, z['menge'], 'F', g + .5); text(L + xname, y, z['text'], 'N', g + .5)
+    for s in d['schritte']:
+        (a, b), (s0, s1) = s['zeilen'], s['spalten']
+        kasten(a, b, s0, s1, s['art'])
+        heiss = s['art'] in ('hitze', 'kalt')
+        zeilen = umbruch(s['text'], x[s1] - x[s0] - 9.9, g)
+        za = g * 1.24
+        y = OBEN + (a + b) / 2 * zh - len(zeilen) * za / 2 + za / 2 + g * .35
+        for i, zeile in enumerate(zeilen):
+            gg = g + 2 if heiss and i == 0 else g
+            w = sum(wortbreite(t, gg) for t in zeile) + breite(' ', 'N', gg) * max(0, len(zeile) - 1)
+            px = (x[s0] + x[s1] - w) / 2
+            for wort in zeile:
+                for t, sch in wort:
+                    text(px, y, t, sch, gg, '#FFFFFF' if s['art'] == 'hitze' else DUNKEL); px += breite(t, sch, gg)
+                px += breite(' ', 'N', gg)
+            y += za
+    unten = OBEN + n * zh
+    c.setLineWidth(1); c.setStrokeColor(DUNKEL); c.rect(L, H - unten, R - L, n * zh, fill=0)
+
+    # Legende
+    arten = {s['art'] for s in d['schritte']}
+    leg = list(zip(GRUPPE, d['gruppen'])) + [(FLAECHE[a], d.get('legende', {}).get(a, t)) for a, t in (('hitze', 'Ofen'), ('kalt', 'Kühlen')) if a in arten]
+    px, y = L, unten + 15.7
+    for farbe, t in leg:
+        c.setFillColor(farbe); c.setLineWidth(.75); c.rect(px, H - y - 1.8, 9.4, 9.4, fill=1, stroke=1)
+        text(px + 13.2, y, t, 'N', 8, GRAU); px += 13.2 + breite(t, 'N', 8) + 11.5
+    quelle = d.get('quelle', '')
+    kurz = re.sub(r'^https?://(www\.)?', '', quelle)
+    kurz = re.sub(r'(chefkoch\.de/rezepte/\d+).*', r'\1', kurz)
+    kurz = 'Quelle: ' + kurz if kurz else ''
+    while breite(kurz, 'N', 8) > 200: kurz = kurz[:-2] + '…'
+    text(R - breite(kurz, 'N', 8), y, kurz, 'N', 8, GRAU)
+    c.save()
+    return [round(b, 1) for b in br], g
+
+
+def daten(d, br):
+    """Das liest die App. Feldnamen nicht ändern."""
+    aus = {k: d[k] for k in ('titel', 'untertitel', 'portionen', 'arbeitszeit_min', 'backzeit_min', 'gesamtzeit_min', 'kcal_portion', 'kcal_berechnet', 'eiweiss_portion',
+                             'kohlenhydrate_portion', 'fett_portion', 'herkunft',
+                             'ernaehrung', 'gang', 'zubereitung', 'quelle') if d.get(k)}
+    aus.update(format='rezeptkarte', version=2, gruppen=d['gruppen'])
+    aus['zutaten'] = [{'name': name, 'menge': z['menge'], 'gruppe': z['gruppe']} for z in d['zutaten'] for name in z['namen']]
+    zellen = [[i, i + 1, 0, z.get('bis', 1), z['gruppe']] for i, z in enumerate(d['zutaten'])]
+    zellen += [[*s['zeilen'], *s['spalten'], s['art']] for s in d['schritte']]
+    aus['schema'] = {'spalten': br, 'zeilen': len(d['zutaten']), 'zellen': zellen}
+    return aus
+
+
+def main():
+    with open(sys.argv[1], encoding='utf-8') as f: d = json.load(f)
+    pruefe(d); schriften()
+    puffer = io.BytesIO()
+    br, g = male(d, puffer)
+    w = PdfWriter(clone_from=PdfReader(puffer))
+    w.add_attachment('rezept.json', json.dumps(daten(d, br), ensure_ascii=False).encode())
+    datei = os.path.join(sys.argv[2], re.sub(r'[\\/:*?"<>|]', '-', d['titel']).strip() + '.pdf')
+    os.makedirs(sys.argv[2], exist_ok=True)
+    with open(datei, 'wb') as f: w.write(f)
+    p = PdfReader(datei)
+    assert len(p.pages) == 1 and json.loads(p.attachments['rezept.json'][0])['titel'] == d['titel']
+    print(f'OK: {datei} (Schriftgröße {g})')
+
+
+main()
+```
